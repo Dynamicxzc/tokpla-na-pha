@@ -948,8 +948,9 @@ NEWMAPS.push({id:'abyss', name:'ร่องลึกใต้สมุทร', 
 ฉลามปากอ้าเมกาเมาท์|Megachasma pelagios|shark|1200|242c38|c0c4c8|4|free shrimp h=.34`]});
 
 /* ---------- turn every map into one fish list, with bait and active time for each ---------- */
-const hex = v => v.length === 3 ? '#' + [...v].map(c => c+c).join('') : '#' + v;
+const hex = v => { if (typeof v !== 'string' || !v.trim()) return '#888888'; const s=v.trim().replace(/^#/,''); if (/^[0-9a-fA-F]{3}$/.test(s)) return '#' + [...s].map(c=>c+c).join(''); if (/^[0-9a-fA-F]{6}$/.test(s)) return '#' + s; return '#888888'; };
 const mix = (a,b,t) => {
+  a = hex(a); b = hex(b);
   const x = parseInt(a.slice(1),16), y = parseInt(b.slice(1),16);
   const ch = k => Math.round(lerp((x>>k)&255, (y>>k)&255, t)).toString(16).padStart(2,'0');
   return '#' + ch(16) + ch(8) + ch(0);
@@ -1026,6 +1027,13 @@ const FISH = MAPS.flatMap(m => (m.list || m.fish.flatMap((list,z) => list.split(
   f.time = f.time || timeOf(f, m);
   return f;
 }));
+// A featured legendary fish rotates every local calendar day on each unlocked water.
+const localDayKey = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+function featuredLegend(mapId){
+  const pool = FISH.filter(f => f.map === mapId && f.r === 4);
+  if (!pool.length) return null;
+  return pool[hash(localDayKey()+':'+mapId) % pool.length];
+}
 // the number a "heavy fish" quest asks for on each map
 for (const m of MAPS){
   const w = FISH.filter(f => f.map === m.id && f.r <= 2).map(f => f.max).sort((a,b) => a-b);
@@ -1064,8 +1072,12 @@ function outline(cv, color){
   for (let y=0;y<h;y++) for (let x=0;x<w;x++) if (!on(x,y) && (on(x-1,y)||on(x+1,y)||on(x,y-1)||on(x,y+1))) edge.push(x,y);
   g.fillStyle = color; for (let i=0;i<edge.length;i+=2) g.fillRect(edge[i],edge[i+1],1,1);
 }
-function shade(hex, amt){
-  const n = parseInt(hex.slice(1),16), ch = k => clamp(((n>>k)&255)+amt,0,255)|0;
+function shade(color, amt){
+  // Some optional fish/decoration colors may be absent; never let that stop rendering.
+  let value = typeof color === 'string' ? color.trim().replace(/^#/, '') : '';
+  if (/^[0-9a-f]{3}$/i.test(value)) value = value.split('').map(ch => ch + ch).join('');
+  if (!/^[0-9a-f]{6}$/i.test(value)) value = '647d75';
+  const n = parseInt(value, 16), ch = k => clamp(((n>>k)&255)+amt,0,255)|0;
   return 'rgb('+ch(16)+','+ch(8)+','+ch(0)+')';
 }
 
@@ -1334,7 +1346,7 @@ function resize(){
 }
 function repaint(){
   bg.width = Math.max(1,W); bg.height = Math.max(1,H);
-  const g = bg.getContext('2d'); if (g) paintScene(g, map(), W, H, WL);
+  const g = bg.getContext('2d'); if (g) paintScene(g, map(), W, H, WL, save.clock);
 }   // sky is drawn live, behind this
 function buildAmbient(){
   const here = FISH.filter(f => f.map === save.map);
@@ -1384,7 +1396,7 @@ function paintSky(g, m, W, WL, mins, time=0){
 /* ---------- land, water and bed ---------- */
 const NO_HILLS = ['gulf','reef','carib','andaman','arctic','abyss'];
 const TALL = {khuean:1.6, khong:1.6, lamthan:2, lakes:1.5, europe:1.3, alaska:1.4, swamp:1.3, amazon:1.4, japan:1.1, redsea:1.5};
-function paintScene(g, m, W, H, WL){
+function paintScene(g, m, W, H, WL, mins=save.clock){
   const k = Math.min(1, WL/62);
   const dither = (y,c) => { g.fillStyle = c; for (let j=0;j<2;j++) for (let x=j;x<W;x+=2) g.fillRect(x,y+j,1,1); };
   g.clearRect(0,0,W,H);
@@ -1501,8 +1513,12 @@ function paintScene(g, m, W, H, WL){
   };
   if (S[m.id]) S[m.id]();
 
-  const step = (H-WL)/m.colors.length;
-  m.colors.forEach((c,i) => { const y = Math.round(WL+i*step); R(g,0,y,W,Math.ceil(step)+1,c); if (i) dither(y-2,c); });
+  // Water palette follows the automatic in-game clock: warm dawn/dusk, bright day, deep blue night.
+  const hour = ((mins % 1440) + 1440) % 1440 / 60;
+  const waterMood = hour < 5 || hour >= 20 ? ['#101f50',.52] : hour < 7 ? ['#e9a18f',.22] : hour < 17 ? ['#8bd4cf',.06] : hour < 19 ? ['#d97870',.24] : ['#101f50',.52];
+  const waterColors = m.colors.map(c => mix(c, waterMood[0], waterMood[1]));
+  const step = (H-WL)/waterColors.length;
+  waterColors.forEach((c,i) => { const y = Math.round(WL+i*step); R(g,0,y,W,Math.ceil(step)+1,c); if (i) dither(y-2,c); });
   if (m.id === 'khuean') for (const [u,h] of [[.45,26],[.62,17],[.9,30]]){
     const x = X(u);
     R(g,x,WL-h*k,3,h*k,'#3a3340'); pline(g,x+1,WL-h*.6*k,x-5,WL-h*.85*k,'#3a3340'); pline(g,x+1,WL-h*.45*k,x+7,WL-h*.7*k,'#3a3340');
@@ -1565,7 +1581,7 @@ const flowName = c => FLOWS[Math.round(c)];
 /* ---------- game state ---------- */
 let state = 'idle', t = 0, st = 0, held = false;
 let power = 0, cast = null, catchF = null, tension = 0, dist = 1, slack = 0, running = false, warning = false, runT = 0;
-let msgHold = 0, splashes = [];
+let msgHold = 0, splashes = [], paintedWaterPhase = ''; 
 let lean = 0, lastMood = 'calm', moodT = 0;
 let auto = false, autoT = 0, toastT = 0;
 const dev = {on:false, instant:false, nosnap:false, fast:false, force:''};
@@ -1608,6 +1624,7 @@ function pickCatch(zone, buff, bait){
     let w = TIER_WEIGHT[f.r-1] * (d === 0 ? 1 : d === 1 ? .22 : 0) * timeFactor(f);
     if (f.r >= 3) w *= S.luck * (bait.rare || 1) * (buff.rare ? 3 : 1) * (E().luck || 1);
     if (f.r === 4) w *= S.legend * (bait.legend || 1) * (E().legend || 1);
+    if (f.r === 4 && featuredLegend(save.map)?.id === f.id) w *= 3; // today's featured legend
     if (f.r === 5) w *= S.magic * (bait.magic || 1) * (E().magic || 1);
     if (bait.diet === 'all' || bait.diet === f.diet) w *= bait.boost;
     if (night && f.time === 'night') w *= S.night * (E().night || 1);
@@ -1676,6 +1693,10 @@ function land(){
   if (f.magic === 'treasure'){ const bonus = Math.round(250*m.pay); coins += bonus; gift = 'สมบัติวิเศษ +' + num(bonus) + ' เหรียญ'; }
   else if (f.magic){ const B = BUFFS[f.magic]; save.buffs[f.magic] = (save.buffs[f.magic] || 0) + B.n; gift = 'พรวิเศษ: ' + B.label + ' อีก ' + B.n + ' ครั้ง'; }
   const isNew = fish && !old, record = fish && old && kg > old.best;
+  if (fish && isNew && f.r === 4){
+    save.legendClaims = save.legendClaims || {};
+    if (!save.legendClaims[f.id]){ const bonus = Math.round(500*m.pay); coins += bonus; gift = (gift ? gift+' · ' : '')+'ค้นพบตำนาน +' + num(bonus) + ' เหรียญ'; save.legendClaims[f.id] = true; }
+  }
   if (fish){ save.log[f.id] = {n:(old?old.n:0)+1, best:Math.max(kg, old?old.best:0)}; save.count++; }
   const before = level();
   save.score += points; save.coins += coins; save.xp += points;
@@ -1743,6 +1764,8 @@ function questProgress(f, kg, zone, manual){
 function update(dt){
   t += dt; st += dt;
   save.clock = (save.clock + dt*RATE) % 1440;
+  const waterPhase = phaseAt(save.clock);
+  if (waterPhase !== paintedWaterPhase){ paintedWaterPhase = waterPhase; repaint(); }
   evTick(dt);
   if (state === 'waiting' || state === 'nibble' || state === 'bite'){
     const cur = currentNow();
@@ -2625,6 +2648,24 @@ function render(){
 
   drawRaft();
   ctx.drawImage(actor, pose.ax-OX, pose.ay-OY);
+
+  // Companion stays on the raft beside the angler, never underneath the character.
+  const companion = activePet();
+  if (companion) {
+    const petEmoji = ({dog:'🐶',cat:'🐱',shiba:'🐕',siamese:'🐈',turtle:'🐢',parrot:'🦜'})[companion.id] || companion.emoji || '🐾';
+    const petX = Math.round(W * .265);
+    const petY = Math.round(WL - 10 + Math.sin(t * 3.2) * 1.2);
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `${Math.max(13, Math.round(W * .052))}px sans-serif`;
+    ctx.globalAlpha = .28;
+    disc(ctx, petX, WL - 1, 7, 2, '#14262d');
+    ctx.globalAlpha = 1;
+    ctx.fillText(petEmoji, petX, petY);
+    ctx.restore();
+  }
+
   const rod = rodOf(save.rod), cx = (hx+tx)/2, cy = Math.min(hy,ty)-(state === 'charging' ? 0 : 9);
   curve(ctx, hx-3,hy+2, cx,cy, tx,ty, rod.col, rod.i ? 2 : 1);
   for (const u of [.3,.55,.8]){ const v = 1-u; R(ctx, v*v*(hx-3)+2*v*u*cx+u*u*tx, v*v*(hy+2)+2*v*u*cy+u*u*ty, 1, 2, rod.grip); }
@@ -2812,6 +2853,16 @@ function skillShop(body){
 function bookView(body){
   const all = FISH.filter(f => save.log[f.id]).length, m = MAPS[bookMap], open = save.unlocked.includes(m.id);
   $('panelSub').textContent = 'สะสมแล้ว ' + num(all) + '/' + num(FISH.length) + ' ชนิด';
+  const featured = featuredLegend(m.id);
+  if (featured){
+    const fc = el('canvas', {width:'120',height:'64'}); portrait(fc, featured, null, 2.1);
+    const found = !!save.log[featured.id];
+    body.append(el('div', {class:'quest info'}, el('strong', {}, '🏆 ตำนานประจำวัน'), fc,
+      el('strong', {}, open ? featured.name : '???'),
+      el('small', {}, 'เพิ่มโอกาสพบ 3 เท่า · หมุนเวียนทุกวัน'),
+      el('small', {}, found ? 'ค้นพบแล้ว · สูงสุด '+kgText(save.log[featured.id].best) : 'ยังไม่เคยค้นพบ'),
+      el('small', {}, 'พบครั้งแรก รับโบนัส 500 เหรียญ (ตามตัวคูณแผนที่)')));
+  }
   const step = d => jump(() => { bookMap = (bookMap+d+MAPS.length)%MAPS.length; });
   const select = el('select', {id:'book-map', onchange:e => jump(() => { bookMap = +e.target.value; })()},
     ...MAPS.map((x,i) => el('option', {value:String(i)}, (i+1) + '. ' + x.name + ' ' + caughtIn(x.id) + '/' + totalIn(x.id))));
@@ -2872,8 +2923,6 @@ function questView(body){
   });
 }
 
-const REST = [['dawn','รุ่งเช้า',300],['day','กลางวัน',540],['dusk','เย็น',1020],['night','กลางคืน',1200]];
-function setClock(mins){ save.clock = mins; persist(); if (state !== 'idle') toIdle(); hud(); }
 function timeView(body){
   const cur = currentNow(), m = map(), p = phaseNow(), here = FISH.filter(f => f.map === m.id);
   $('panelSub').textContent = m.name;
@@ -2883,8 +2932,11 @@ function timeView(body){
     el('small', {}, 'กระแส' + flowName(cur.c) + (cur.tide ? ' · ' + cur.tide : '') + (cur.c >= .5 ? ' · ไหล' + (cur.dir > 0 ? 'ออกจากแพ' : 'เข้าหาแพ') : '')),
     el('small', {}, cur.c >= 2 ? 'น้ำแรง: ปลาตัวใหญ่ออกมามากขึ้น แต่สู้หนักและทุ่นไหลเร็ว' : cur.c < 1 ? 'น้ำนิ่ง: ปลาเล็กชุม สู้เบา' : 'น้ำเอื่อย: ปลากินไว'),
     el('small', {}, 'ปลาที่คึกตอนนี้ ' + active.length + '/' + here.length + ' ชนิด')));
-  body.append(el('p', {class:'mapname'}, 'พักรอเวลา'),
-    el('div', {class:'dev'}, ...REST.map(([key,label,mins]) => el('button', {id:'rest-'+key, disabled:p === key, onclick:() => { setClock(mins); closePanel(); toast('รอจนถึง' + label); }}, label + ' ' + clockText(mins)))));
+  body.append(el('div', {class:'quest info'},
+    el('strong', {}, 'เวลาเดินอัตโนมัติ'),
+    el('small', {}, 'เวลาในเกมจะเดินต่อเนื่องตามเวลาจริง ผู้เล่นไม่สามารถเลือกหรือข้ามเวลาได้'),
+    el('small', {}, 'กลางวัน น้ำจะสว่างขึ้น · ช่วงเช้าและเย็น น้ำจะอมสีอุ่น · กลางคืน น้ำจะเข้มและมืดลง'),
+    el('small', {}, 'หนึ่งวันในเกมใช้เวลาประมาณ 12 นาที')));
   diffRow(body);
 }
 
