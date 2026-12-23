@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ</title>
+<title>ตกปลาหน้าแพ v0.1.1</title>
+<meta name="game-version" content="0.1.1">
 <meta name="claude:search" content="เกมตกปลาแนวพิกเซลอาร์ต น้ำจืด น้ำกร่อย และทะเล 25 แผนที่ ปลา 594 ชนิด คันเบ็ด 25 คัน ร้านเหยื่อ กลางวันกลางคืน กระแสน้ำ ออโต้ฟาร์ม เควส สกิล และสมุดสะสมปลา (pixel art fishing game).">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500&display=swap">
 <style>
@@ -29,7 +30,7 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--float);outline
 #title{font:500 19px/1.5 var(--body);flex:1;min-width:0;white-space:nowrap;overflow:hidden}
 .chip{padding:4px 9px;font-size:13px;white-space:nowrap;box-shadow:3px 3px 0 var(--ink);border:2px solid var(--ink);background:var(--paper)}
 #devTag{background:var(--float);color:#fff}
-#tools{background:var(--sky);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:2px 10px 8px}
+#tools{background:var(--sky);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:2px 10px 8px}
 #tools button{padding:5px 0;font-size:11px;box-shadow:3px 3px 0 var(--ink)}
 #tools button.can{background:var(--sun)}
 #keep{display:block;width:100%;margin:0 0 8px;padding:9px 6px;font-size:15px;background:var(--mint);border:3px solid var(--ink)}
@@ -45,14 +46,14 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--float);outline
   <button class="chip" id="mute" aria-pressed="false">เสียง</button>
 </header>
 <nav id="tools">
-  <button id="mapBtn">แผนที่</button><button id="questBtn">เควส</button><button id="shopBtn">ร้านเบ็ด</button><button id="bookBtn">สมุดปลา</button><button id="tankBtn">ตู้ปลา</button><button id="petBtn">สัตว์เลี้ยง</button><button id="houseBtn">แต่งบ้าน</button>
+  <button id="mapBtn">แผนที่</button><button id="questBtn">เควส</button><button id="shopBtn">ร้านเบ็ด</button><button id="bookBtn">สมุดปลา</button><button id="tankBtn">ตู้ปลา</button><button id="petBtn">สัตว์เลี้ยง</button><button id="houseBtn">แต่งบ้าน</button><button id="museumBtn" aria-label="พิพิธภัณฑ์ปลา">พิพิธ</button><button id="treasureBtn" aria-label="สมบัติใต้น้ำ">หีบ</button>
 </nav>
 <style>
 #status{background:var(--deep);display:flex;gap:6px;padding:4px 12px}
 #status #timeBtn{flex:1.5}
 #status button{flex:1;min-width:0;background:transparent;color:var(--paper);border:1px solid rgba(244,251,249,.45);font-size:12px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
-<div id="status"><button id="timeBtn" aria-label="เวลาและกระแสน้ำ">เวลา</button><button id="baitBtn" aria-label="ร้านเหยื่อ">เหยื่อ</button><button id="charBtn" aria-label="เลือกตัวละคร">ตัวละคร</button></div>
+<div id="status"><button id="timeBtn" aria-label="เวลาและกระแสน้ำ">เวลา</button><button id="weatherBtn" aria-label="สภาพอากาศ">อากาศ</button><button id="baitBtn" aria-label="ร้านเหยื่อ">เหยื่อ</button><button id="charBtn" aria-label="เลือกตัวละคร">ตัวละคร</button></div>
 
 <style>
 #stage{position:relative;flex:1;min-height:0;touch-action:none;overflow:hidden}
@@ -233,7 +234,7 @@ function el(tag, attrs={}, ...kids){
 const KEY = 'fishing-raft-v1';
 const fresh = () => ({v:2,score:0,count:0,log:{},muted:false,coins:0,map:'khlong',unlocked:['khlong'],quests:[],buffs:{},power:.5,
   rod:'r0',rods:{r0:0},acc:{reel:0,line:0,hook:0,sinker:0},xp:0,skills:{power:0,speed:0,luck:0,trade:0},bait:'dough',baits:{},clock:420,char:'c0',chars:{c0:1},diff:'normal',
-  daily:{day:'',last:'',streak:0,claimed:false,bonus:false,quests:[]},
+  daily:{day:'',last:'',streak:0,claimed:false,bonus:false,quests:[]},museum:{donated:{},claimed:[]},treasure:{chests:0,opened:0},weather:{day:'',kind:'sun'},
   tank:{lv:0,filter:0,auto:0,fish:[],breed:{},cup:{g:0,s:0,b:0},entered:{}},pets:{owned:['dog'],active:'dog',care:{dog:100,cat:100,turtle:100,parrot:100}},house:{owned:['plant'],placed:['plant'],theme:'wood'}});
 let save = fresh();
 function loadSave(d){
@@ -249,12 +250,15 @@ function loadSave(d){
     save.xp = d.score || 0; save.v = 2; delete save.up;
   }
   const base = fresh();
-  for (const k of ['acc','skills','rods','tank','chars','daily','pets','house']) save[k] = Object.assign(base[k], save[k]);
+  for (const k of ['acc','skills','rods','tank','chars','daily','museum','treasure','weather','pets','house']) save[k] = Object.assign(base[k], save[k]);
   save.pets.owned = Array.isArray(save.pets.owned) ? save.pets.owned : ['dog'];
   save.pets.care = Object.assign(base.pets.care, save.pets.care || {});
   save.house.owned = Array.isArray(save.house.owned) ? save.house.owned : ['plant'];
   save.house.placed = Array.isArray(save.house.placed) ? save.house.placed : ['plant'];
   save.house.theme = save.house.theme || 'wood';
+  save.museum.donated = save.museum.donated || {}; save.museum.claimed = Array.isArray(save.museum.claimed) ? save.museum.claimed : [];
+  save.treasure.chests = Math.max(0, save.treasure.chests|0); save.treasure.opened = Math.max(0, save.treasure.opened|0);
+  save.weather.day = save.weather.day || ''; save.weather.kind = save.weather.kind || 'sun';
 }
 function persist(){ try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
 
@@ -1557,10 +1561,21 @@ function timeFactor(f){
   if (f.time === 'dusk') return edge ? 2.2 : .4;
   return 1;
 }
+/* ---------- daily weather: one local forecast per day ---------- */
+const WEATHER = {
+  sun:{name:'แดดออก',icon:'☀️',desc:'ปลากินเบ็ดไวขึ้นเล็กน้อย',bite:.92,luck:1,legend:1,big:1,cur:0},
+  rain:{name:'ฝนตก',icon:'🌧️',desc:'ปลาหายากมีโอกาสเข้ามามากขึ้น',bite:1.08,luck:1.35,legend:1.15,big:1.05,cur:.25},
+  fog:{name:'หมอกลง',icon:'🌫️',desc:'ปลาวิเศษและปลากลางคืนชุกขึ้น',bite:1.12,luck:1.12,legend:1.2,big:1,cur:0},
+  storm:{name:'พายุ',icon:'⛈️',desc:'ปลาใหญ่ชุกขึ้น แต่กระแสน้ำแรง',bite:1.2,luck:1.08,legend:1,big:1.45,cur:.65}
+};
+function weatherCheck(){ const d=todayKey(); if(save.weather.day!==d){ save.weather.day=d; save.weather.kind=pick(Object.keys(WEATHER)); persist(); } }
+const weatherNow=()=>WEATHER[save.weather.kind]||WEATHER.sun;
+const weatherFactor=f=>{ const w=weatherNow(); let v=1; if(save.weather.kind==='rain'&&f.r>=3)v*=w.luck; if(save.weather.kind==='fog'&&(f.magic||f.time==='night'))v*=w.legend; if(save.weather.kind==='storm'&&f.max>=10)v*=w.big; return v; };
+
 // c: 0 still .. 3 torrent, dir: +1 pushes the float away, -1 back toward the raft
 function currentNow(m = map(), mins = save.clock){
   const o = baseCurrent(m, mins), x = E().cur;
-  if (x && m === map()) o.c = clamp(o.c + x, 0, 3);
+  if (m === map()) o.c = clamp(o.c + (x || 0) + weatherNow().cur, 0, 3);
   return o;
 }
 function baseCurrent(m, mins){
@@ -1616,7 +1631,7 @@ function pickCatch(zone, buff, bait){
   const weight = f => {
     if (f === JUNK) return [5,4,3][zone];
     const d = Math.abs(f.z - zone);
-    let w = TIER_WEIGHT[f.r-1] * (d === 0 ? 1 : d === 1 ? .22 : 0) * timeFactor(f);
+    let w = TIER_WEIGHT[f.r-1] * (d === 0 ? 1 : d === 1 ? .22 : 0) * timeFactor(f) * weatherFactor(f);
     if (f.r >= 3) w *= S.luck * (bait.rare || 1) * (buff.rare ? 3 : 1) * (E().luck || 1);
     if (f.r === 4) w *= S.legend * (bait.legend || 1) * (E().legend || 1);
     if (f.r === 5) w *= S.magic * (bait.magic || 1) * (E().magic || 1);
@@ -1644,7 +1659,7 @@ function startWait(){
   cast.bait = useBait();
   persist(); hud();
   catchF = pickCatch(cast.zone, cast.buff, cast.bait);
-  cast.wait = dev.instant ? .2 : rnd(2.2,5.5) * stats().bite * (phaseNow() === 'night' ? stats().nightBite : 1) * cast.bait.bite * [1,.85,.92,1.12][Math.round(currentNow().c)] * (cast.buff.bite ? .5 : 1) * (E().bite || 1);
+  cast.wait = dev.instant ? .2 : rnd(2.2,5.5) * weatherNow().bite * stats().bite * (phaseNow() === 'night' ? stats().nightBite : 1) * cast.bait.bite * [1,.85,.92,1.12][Math.round(currentNow().c)] * (cast.buff.bite ? .5 : 1) * (E().bite || 1);
   cast.nibbles = dev.instant || catchF.f.id === 'junk' ? 0 : Math.floor(rnd(0, catchF.f.r >= 3 ? 4 : 3));
   splash(cast.x, 10); tone(240,.15);
   say(ZONES[cast.zone] + ' ' + cast.meters + ' ม. · รอทุ่นจมแล้วค่อยกด');
@@ -1683,13 +1698,14 @@ function land(){
   const {f,kg} = catchF, m = map(), fish = f.id !== 'junk', old = save.log[f.id];
   const points = fish ? Math.round(f.pts + Math.min(kg,100)*3) : 1;
   const sale = fish
-    ? Math.round(worth(f, kg) * 2 * stats().coin * diffOf().pay * (E().coin || 1) * (cast.buff.coins ? 2 : 1))
+    ? Math.round(worth(f, kg) * FISH_PRICE_MULTIPLIER * 2 * stats().coin * diffOf().pay * (E().coin || 1) * (cast.buff.coins ? 2 : 1))
     : 2;
   let coins = sale, gift = '';
   if (f.magic === 'treasure'){ const bonus = Math.round(250*m.pay); coins += bonus; gift = 'สมบัติวิเศษ +' + num(bonus) + ' เหรียญ'; }
   else if (f.magic){ const B = BUFFS[f.magic]; save.buffs[f.magic] = (save.buffs[f.magic] || 0) + B.n; gift = 'พรวิเศษ: ' + B.label + ' อีก ' + B.n + ' ครั้ง'; }
   const isNew = fish && !old, record = fish && old && kg > old.best;
   if (fish){ save.log[f.id] = {n:(old?old.n:0)+1, best:Math.max(kg, old?old.best:0)}; save.count++; }
+  let chestFound = false; if (fish && Math.random() < (f.r>=4 ? .075 : .035)){ save.treasure.chests++; chestFound = true; }
   const before = level();
   save.score += points; save.coins += coins; save.xp += points;
   const up = level() > before ? 'เลเวลอัป! เลเวล ' + level() + ' ได้แต้มสกิล' : '';
@@ -1701,14 +1717,14 @@ function land(){
   let kept = false;
   if (auto && fish && f.r >= AUTO_KEEP[save.tank.auto][1] && keepFish(f, kg)){ save.coins -= sale; coins -= sale; kept = true; persist(); hud(); }
   if (auto){
-    toast((f.r >= 3 ? RARITY[f.r-1] + '! ' : '') + f.name + (fish ? ' ' + kgText(kg) : '') + (kept ? ' · ลงตู้เลี้ยง' : ' · +' + num(coins)) + (gift ? ' · ' + gift : '') + (done ? ' · เควสสำเร็จ!' : '') + (up ? ' · ' + up : ''), f.r >= 4 || up ? 4.5 : 2.4);
+    toast((f.r >= 3 ? RARITY[f.r-1] + '! ' : '') + f.name + (fish ? ' ' + kgText(kg) : '') + (kept ? ' · ลงตู้เลี้ยง' : ' · +' + num(coins)) + (gift ? ' · ' + gift : '') + (chestFound ? ' · พบหีบสมบัติ!' : '') + (done ? ' · เควสสำเร็จ!' : '') + (up ? ' · ' + up : ''), f.r >= 4 || up ? 4.5 : 2.4);
     toIdle(); lastMood = 'happy'; moodT = 1.2; return;
   }
   state = 'result'; drawButton();
   $('fishName').textContent = f.name;
   $('fishKg').textContent = fish ? kgText(kg) : 'เก็บขยะ';
   const story = f.alien ? 'ปลาต่างถิ่นรุกราน ไม่ปล่อยคืน' : f.free ? 'ถ่ายรูปแล้วปล่อยคืนสู่น้ำ' : f.r === 4 ? 'ตำนานแห่ง' + m.name : '';
-  $('fishNote').replaceChildren(...[f.sci, story, gift, '+' + num(points) + ' แต้ม · +' + num(coins) + ' เหรียญ', up, done ? 'เควสสำเร็จ! ไปรับรางวัลได้' : ''].filter(Boolean).map(line => el('div', {}, line)));
+  $('fishNote').replaceChildren(...[f.sci, story, gift, '+' + num(points) + ' แต้ม · +' + num(coins) + ' เหรียญ', up, done ? 'เควสสำเร็จ! ไปรับรางวัลได้' : '', chestFound ? 'พบหีบสมบัติใต้น้ำ 1 ใบ! ไปเปิดได้ที่เมนูสมบัติ' : ''].filter(Boolean).map(line => el('div', {}, line)));
   $('tags').replaceChildren(...[fish && RARITY[f.r-1], isNew && 'เจอครั้งแรก', record && 'สถิติใหม่'].filter(Boolean).map(x => el('span', {class:'tag r'+f.r}, x)));
   keepOffer = fish ? {f, kg, sale} : null; keepButton();
   $('card').hidden = false;
@@ -2167,6 +2183,7 @@ const RATE_PER_MIN = .01, FEED_COST = .03, BREED_CHANCE = [.55,.4,.28,.15,.07];
 const AUTO_KEEP = [['ปิด', 99], ['หายากขึ้นไป', 3], ['ตำนานขึ้นไป', 4]];
 const tankCap = () => 4 + 3*save.tank.lv;
 const hungerMs = () => HUNGER_MS*(1 + .25*save.tank.filter);
+const FISH_PRICE_MULTIPLIER = 1.30; // v0.1.1: เพิ่มราคาขายปลาและรายได้จากตู้ปลา 30%
 const payOf = f => (MAPS.find(m => m.id === f.map) || MAPS[0]).pay;
 const mapOfFish = f => (MAPS.find(m => m.id === f.map) || MAPS[0]).name;
 const goalKg = (f, k0) => Math.max(f.max*1.1, k0*1.05);
@@ -2181,9 +2198,9 @@ const worth = (f, kg) => {
   return Math.round(rarityBase * weightFactor * progression);
 };
 const sizeMul = t => 1 + .8*t.g;
-const sellPrice = t => { const f = FISH_BY_ID.get(t.id); return Math.round(worth(f, kgOf(f,t))*2*sizeMul(t)*stats().coin); };
+const sellPrice = t => { const f = FISH_BY_ID.get(t.id); return Math.round(worth(f, kgOf(f,t))*FISH_PRICE_MULTIPLIER*2*sizeMul(t)*stats().coin); };
 const feedCost = t => { const f = FISH_BY_ID.get(t.id); return Math.max(5, Math.ceil(worth(f, kgOf(f,t))*FEED_COST)); };
-const incomeMin = t => { const f = FISH_BY_ID.get(t.id); return worth(f, kgOf(f,t))*RATE_PER_MIN*sizeMul(t)*stats().tank*trophyMul(); };
+const incomeMin = t => { const f = FISH_BY_ID.get(t.id); return worth(f, kgOf(f,t))*FISH_PRICE_MULTIPLIER*RATE_PER_MIN*sizeMul(t)*stats().tank*trophyMul(); };
 
 // what one fish looks like at time `now`, without changing it
 function peek(t, now = Date.now()){
@@ -2721,6 +2738,8 @@ function hud(){
   $('buffs').replaceChildren(...Object.entries(BUFFS).filter(([k]) => save.buffs[k] > 0).map(([k,B]) => el('span', {}, B.label + ' · ' + save.buffs[k])));
   $('tankBtn').classList.toggle('can', tankAlert());
   $('petBtn').classList.toggle('can', !!save.pets.active);
+  $('museumBtn').classList.toggle('can', FISH.some(f=>save.log[f.id]&&!save.museum.donated[f.id]));
+  $('treasureBtn').classList.toggle('can', save.treasure.chests>0);
   $('devTag').hidden = !dev.on;
   statusBar();
 }
@@ -2729,11 +2748,12 @@ let statusText = '';
 function statusBar(){
   const cur = currentNow(), b = baitOf(save.bait);
   const time = clockText(save.clock) + ' ' + PHASES[phaseNow()] + ' · ' + flowName(cur.c) + (cur.c >= .5 ? (cur.dir > 0 ? ' ▶' : ' ◀') : '');
+  const weather = weatherNow().icon+' '+weatherNow().name;
   const bait = 'เหยื่อ: ' + b.name + (b.pack ? ' ×' + (save.baits[b.id] || 0) : '');
-  if (time + bait + save.char === statusText) return;
-  statusText = time + bait + save.char; $('timeBtn').textContent = time; $('baitBtn').textContent = bait; $('charBtn').textContent = curChar().name;
+  if (time + weather + bait + save.char === statusText) return;
+  statusText = time + weather + bait + save.char; $('timeBtn').textContent = time; $('weatherBtn').textContent = weather; $('baitBtn').textContent = bait; $('charBtn').textContent = curChar().name;
 }
-const TITLES = {shop:'ร้านเบ็ด', book:'สมุดปลา', map:'แผนที่', quest:'เควส', time:'เวลา กระแสน้ำ ความยาก', tank:'ตู้ปลา', pets:'บ้านสัตว์เลี้ยง', house:'แต่งบ้าน', chars:'ตัวละคร', dev:'เมนู Dev'};
+const TITLES = {shop:'ร้านเบ็ด', book:'สมุดปลา', map:'แผนที่', quest:'เควส', time:'เวลา กระแสน้ำ ความยาก', tank:'ตู้ปลา', pets:'บ้านสัตว์เลี้ยง', house:'แต่งบ้าน', chars:'ตัวละคร', museum:'พิพิธภัณฑ์ปลา', treasure:'สมบัติใต้น้ำ', dev:'เมนู Dev'};
 function openPanel(kind){
   if (!$('card').hidden) return;
   panel = kind; held = false; $('act').classList.remove('down');
@@ -2746,7 +2766,7 @@ function closePanel(){ $('panel').hidden = true; panel = ''; tankNews = []; hud(
 function renderPanel(){
   const body = $('panelBody'), y = body.scrollTop;
   $('panelTitle').textContent = TITLES[panel]; $('panelSub').textContent = ''; body.replaceChildren();
-  ({shop:shopView, book:bookView, map:mapView, quest:questView, time:timeView, tank:tankView, pets:petView, house:houseView, chars:charView, dev:devView})[panel](body);
+  ({shop:shopView, book:bookView, map:mapView, quest:questView, time:timeView, tank:tankView, pets:petView, house:houseView, chars:charView, museum:museumView, treasure:treasureView, dev:devView})[panel](body);
   body.scrollTop = y;
 }
 function chime(){ wakeAudio(); [784,988,1319].forEach((f,i) => tone(f,.16,'square',i*.08,.07)); }
@@ -2898,6 +2918,19 @@ function bookView(body){
   }
 }
 
+/* ---------- museum: permanently donate discovered species and claim collection milestones ---------- */
+const MILESTONES=[10,25,50,100,200,400];
+function museumView(body){
+  const donated=Object.keys(save.museum.donated).filter(id=>save.museum.donated[id]).length, discovered=FISH.filter(f=>save.log[f.id]).length;
+  $('panelSub').textContent='บริจาคแล้ว '+num(donated)+' ชนิด · ค้นพบ '+num(discovered)+'/'+num(FISH.length);
+  body.append(el('div',{class:'quest info'},el('strong',{},'หอจัดแสดงปลา'),el('small',{},'บริจาคปลาที่เคยจับได้เพื่อบันทึกเข้าพิพิธภัณฑ์ ปลาในพิพิธภัณฑ์จะไม่ถูกขายหรือหายไปจากสมุดปลา'),el('small',{},'ทุกครั้งที่สะสมครบตามเป้าจะได้รับรางวัลเหรียญ')));
+  for(const n of MILESTONES){const key=String(n),claimed=save.museum.claimed.includes(key),ready=donated>=n;body.append(el('div',{class:'quest'},el('strong',{},'สะสม '+n+' ชนิด'),el('small',{},'รางวัล '+num(n*180)+' เหรียญ'),el('div',{class:'qbar'},el('i',{style:'width:'+Math.min(100,donated/n*100)+'%'})),el('small',{},Math.min(donated,n)+'/'+n),el('button',{disabled:claimed||!ready,onclick:()=>{if(!ready||claimed)return;save.coins+=n*180;save.museum.claimed.push(key);done(true);}},claimed?'รับแล้ว':ready?'รับรางวัล':'สะสมต่อ')));}
+  const grid=el('div',{class:'grid'});body.append(el('p',{class:'mapname'},'ปลาที่ค้นพบ · แตะบริจาคเพื่อจัดแสดง'),grid);
+  for(const f of FISH.filter(f=>save.log[f.id])){const yes=!!save.museum.donated[f.id],c=el('canvas');const cell=el('div',{class:'cell r'+f.r},c,el('strong',{},f.name),el('small',{},RARITY[f.r-1]+' · '+ZONES[f.z]),el('button',{disabled:yes,onclick:()=>{save.museum.donated[f.id]=true;done(true);}},yes?'จัดแสดงแล้ว':'บริจาค'));portrait(c,f,null,2.2);grid.append(cell);}
+}
+function openTreasure(){const T=save.treasure;if(T.chests<1)return false;T.chests--;T.opened++;const roll=Math.random();let msg='';if(roll<.48){const c=Math.round((250+Math.random()*750)*map().pay);save.coins+=c;msg='พบ '+num(c)+' เหรียญ';}else if(roll<.78){const id=pick(['worm','shrimp','pellet','lure','glow']);const n=rint(3,12);save.baits[id]=(save.baits[id]||0)+n;msg='พบ'+baitOf(id).name+' '+n+' ชิ้น';}else if(roll<.94){const id=pick(Object.keys(BUFFS));save.buffs[id]=(save.buffs[id]||0)+BUFFS[id].n;msg='ได้รับพรวิเศษ '+BUFFS[id].label;}else{const c=Math.round(1800*map().pay);save.coins+=c;msg='สมบัติหายาก! '+num(c)+' เหรียญ';}persist();hud();toast('เปิดหีบสมบัติ: '+msg,4);renderPanel();return true;}
+function treasureView(body){const T=save.treasure;$('panelSub').textContent='เปิดแล้ว '+num(T.opened)+' หีบ';body.append(el('div',{class:'quest info'},el('strong',{},'หีบสมบัติใต้น้ำ'),el('small',{},'ระหว่างตกปลาอาจพบหีบสมบัติ หีบมีเหรียญ เหยื่อ พรวิเศษ หรือรางวัลหายาก'),el('div',{class:'big'},'🧰 × '+num(T.chests)),el('button',{disabled:T.chests<1,onclick:()=>openTreasure()},T.chests>0?'เปิดหีบสมบัติ':'ยังไม่มีหีบ')));}
+
 function mapView(body){
   $('panelSub').textContent = 'มี ' + num(save.coins) + ' เหรียญ · ปลดล็อกแล้ว ' + save.unlocked.length + '/' + MAPS.length;
   MAPS.forEach((m,i) => {
@@ -2942,11 +2975,12 @@ function questView(body){
 const REST = [['dawn','รุ่งเช้า',300],['day','กลางวัน',540],['dusk','เย็น',1020],['night','กลางคืน',1200]];
 function setClock(mins){ save.clock = mins; persist(); if (state !== 'idle') toIdle(); hud(); }
 function timeView(body){
-  const cur = currentNow(), m = map(), p = phaseNow(), here = FISH.filter(f => f.map === m.id);
+  const cur = currentNow(), m = map(), p = phaseNow(), here = FISH.filter(f => f.map === m.id), w=weatherNow();
   $('panelSub').textContent = m.name;
   const active = here.filter(f => timeFactor(f) >= 1);
   body.append(el('div', {class:'quest info'},
     el('strong', {}, clockText(save.clock) + ' น. · ' + PHASES[p]),
+    el('small', {}, w.icon+' '+w.name+' · '+w.desc),
     el('small', {}, 'กระแส' + flowName(cur.c) + (cur.tide ? ' · ' + cur.tide : '') + (cur.c >= .5 ? ' · ไหล' + (cur.dir > 0 ? 'ออกจากแพ' : 'เข้าหาแพ') : '')),
     el('small', {}, cur.c >= 2 ? 'น้ำแรง: ปลาตัวใหญ่ออกมามากขึ้น แต่สู้หนักและทุ่นไหลเร็ว' : cur.c < 1 ? 'น้ำนิ่ง: ปลาเล็กชุม สู้เบา' : 'น้ำเอื่อย: ปลากินไว'),
     el('small', {}, 'ปลาที่คึกตอนนี้ ' + active.length + '/' + here.length + ' ชนิด')));
@@ -3009,6 +3043,9 @@ tap('timeBtn', () => openPanel('time'));
 tap('tankBtn', () => openPanel('tank'));
 tap('petBtn', () => openPanel('pets'));
 tap('houseBtn', () => openPanel('house'));
+tap('museumBtn', () => openPanel('museum'));
+tap('treasureBtn', () => openPanel('treasure'));
+tap('weatherBtn', () => openPanel('time'));
 tap('charBtn', () => openPanel('chars'));
 tap('keep', () => {
   if (!keepOffer || !tankRoom() || !keepFish(keepOffer.f, keepOffer.kg)) return;
@@ -3034,13 +3071,13 @@ function frame(now){
   const dt = Math.min(.05, Math.max(0,(now-last)/1000)); last = now;
   if ($('panel').hidden) for (let i=0;i<(dev.fast?3:1);i++) update(dt);
   statusBar(); evBar();
-  if (now - kept > 10000){ kept = now; persist(); $('tankBtn').classList.toggle('can', tankAlert());
+  if (now - kept > 10000){ kept = now; weatherCheck(); persist(); $('tankBtn').classList.toggle('can', tankAlert());
   $('petBtn').classList.toggle('can', !!save.pets.active); }      // keeps the clock even when nothing is caught
   render();
   requestAnimationFrame(frame);
 }
 function start(data){
-  loadSave(data); fillQuests(); dailyCheck(); persist(); resize(); buildAmbient(); hud(); toIdle();
+  loadSave(data); fillQuests(); dailyCheck(); weatherCheck(); persist(); resize(); buildAmbient(); hud(); toIdle();
 window.addEventListener('pageshow', () => requestAnimationFrame(resize));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) requestAnimationFrame(resize); });
   new RO(resize).observe($('stage'));
@@ -3070,7 +3107,7 @@ body{background:radial-gradient(ellipse at 50% -15%,#397b83 0%,#163b49 58%,#0d26
 #title{font-size:clamp(18px,4.5vw,22px);letter-spacing:.1px;text-shadow:1px 2px 0 #ffffff9c}
 .chip{border-radius:999px;box-shadow:0 3px 0 #17343d;border-width:1.5px;padding:5px 10px;font-size:12px;font-weight:500}
 #devTag{border-radius:10px}
-#tools{background:linear-gradient(180deg,#b8e7e3,#a7d9d7);grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:5px 11px 10px}
+#tools{background:linear-gradient(180deg,#b8e7e3,#a7d9d7);grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:5px 11px 10px}
 #tools button{font-size:11px;border-radius:10px;border-width:1.5px;box-shadow:0 3px 0 #17343d;font-weight:500;transition:transform .12s,filter .12s}
 #tools button:active{transform:translateY(2px);box-shadow:0 1px 0 #17343d}
 #tools button.can{background:linear-gradient(145deg,#ffe58b,#ffc94b)}
