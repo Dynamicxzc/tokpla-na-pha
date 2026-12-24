@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.13</title>
-<meta name="game-version" content="0.1.13">
+<title>ตกปลาหน้าแพ v0.1.14</title>
+<meta name="game-version" content="0.1.14">
 <meta name="claude:search" content="เกมตกปลาแนวพิกเซลอาร์ต น้ำจืด น้ำกร่อย และทะเล 25 แผนที่ ปลา 594 ชนิด คันเบ็ด 25 คัน ร้านเหยื่อ กลางวันกลางคืน กระแสน้ำ ออโต้ฟาร์ม เควส สกิล และสมุดสะสมปลา (pixel art fishing game).">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500&display=swap">
 <style>
@@ -166,7 +166,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.13</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.14</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 เหรียญ</span>
 </header>
@@ -260,7 +260,7 @@ const fresh = () => ({v:2,score:0,count:0,log:{},muted:false,coins:0,map:'khlong
   tank:{lv:0,filter:0,auto:0,fish:[],breed:{},cup:{g:0,s:0,b:0},entered:{}},pets:{owned:['dog'],active:'dog',care:{dog:100,cat:100,turtle:100,parrot:100}},house:{owned:['plant'],placed:['plant'],theme:'wood',themes:['wood'],pos:{}}});
 let save = fresh();
 function loadSave(d){
-  if (!d || typeof d !== 'object') return;
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return;
   const old = d.v !== 2;
   Object.assign(save, d);
   if (old){                       // carry a save from the earlier version over to the new gear
@@ -271,17 +271,38 @@ function loadSave(d){
     save.coins += [60,180,450,1000].slice(0, up.bait|0).reduce((a,b) => a+b, 0);   // old bait upgrades are refunded
     save.xp = d.score || 0; save.v = 2; delete save.up;
   }
-  const base = fresh();
-  for (const k of ['acc','skills','rods','tank','chars','daily','museum','treasure','weather','pets','house']) save[k] = Object.assign(base[k], save[k]);
+  const base = fresh(), isRecord = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  // Merge only plain record-like save sections. A malformed section should not
+  // prevent the rest of the player's progress from loading.
+  for (const k of ['acc','skills','rods','tank','chars','daily','museum','treasure','weather','pets','house'])
+    save[k] = Object.assign(base[k], isRecord(save[k]) ? save[k] : {});
+  save.log = isRecord(save.log) ? save.log : {};
+  save.buffs = isRecord(save.buffs) ? save.buffs : {};
+  save.baits = isRecord(save.baits) ? save.baits : {};
+  save.unlocked = Array.isArray(save.unlocked) ? [...new Set(save.unlocked.filter(id => MAPS.some(m => m.id === id)))] : ['khlong'];
+  if (!save.unlocked.includes('khlong')) save.unlocked.unshift('khlong');
+  save.quests = Array.isArray(save.quests) ? save.quests.filter(q => isRecord(q) && MAPS.some(m => m.id === q.map) && Number.isFinite(+q.need) && +q.need > 0) : [];
+  save.quests.forEach(q => { q.need = Math.max(1, +q.need); q.have = Math.max(0, Number.isFinite(+q.have) ? +q.have : 0); });
+  if (!MAPS.some(m => m.id === save.map) || !save.unlocked.includes(save.map)) save.map = 'khlong';
+  if (!RODS.some(r => r.id === save.rod)) save.rod = 'r0';
+  if (!BAITS.some(b => b.id === save.bait)) save.bait = 'dough';
+  if (!CHARS.some(c => c.id === save.char)) save.char = 'c0';
+  save.diff = DIFFS[save.diff] ? save.diff : 'normal';
   save.pets.owned = Array.isArray(save.pets.owned) ? save.pets.owned : ['dog'];
-  save.pets.care = Object.assign(base.pets.care, save.pets.care || {});
+  save.pets.care = Object.assign(base.pets.care, isRecord(save.pets.care) ? save.pets.care : {});
   save.house.owned = Array.isArray(save.house.owned) ? save.house.owned : ['plant'];
   save.house.placed = Array.isArray(save.house.placed) ? save.house.placed : ['plant'];
   save.house.theme = save.house.theme || 'wood';
   save.house.themes = Array.isArray(save.house.themes) ? save.house.themes : ['wood'];
   if (!save.house.themes.includes('wood')) save.house.themes.unshift('wood');
-  save.house.pos = save.house.pos && typeof save.house.pos === 'object' ? save.house.pos : {};
-  save.museum.donated = save.museum.donated || {}; save.museum.claimed = Array.isArray(save.museum.claimed) ? save.museum.claimed : [];
+  save.house.pos = isRecord(save.house.pos) ? save.house.pos : {};
+  save.tank.fish = Array.isArray(save.tank.fish) ? save.tank.fish.filter(isRecord) : [];
+  save.tank.breed = isRecord(save.tank.breed) ? save.tank.breed : {};
+  save.tank.cup = Object.assign(base.tank.cup, isRecord(save.tank.cup) ? save.tank.cup : {});
+  save.tank.entered = isRecord(save.tank.entered) ? save.tank.entered : {};
+  save.daily.quests = Array.isArray(save.daily.quests) ? save.daily.quests : [];
+  save.museum.donated = isRecord(save.museum.donated) ? save.museum.donated : {};
+  save.museum.claimed = Array.isArray(save.museum.claimed) ? save.museum.claimed : [];
   save.treasure.chests = Math.max(0, save.treasure.chests|0); save.treasure.opened = Math.max(0, save.treasure.opened|0);
   save.weather.day = save.weather.day || ''; save.weather.kind = save.weather.kind || 'sun';
 }
@@ -1747,4 +1768,1799 @@ function paintScene(g, m, W, H, WL){
       palm(.72,30); palm(.84,22); palm(.96,34);
       const x = X(.42); pline(g,x,WL+2,x+7,WL-26*k,'#4a3424',2); pline(g,x-3,WL-17*k,x+14,WL-21*k,'#4a3424'); pline(g,x+1,WL-16*k,x+10,WL-12*k,'#d8d0c0'); R(g,x-10,WL-2,24,4,'#4a3424'); },
     med(){ const x0 = X(.54); for (let x=x0;x<W;x++){ const h = Math.round((8+Math.min(18,(x-x0)*.55))*k); R(g,x,WL-h,1,h,'#c8b080'); R(g,x,WL-h,1,1,'#e0c898'); }
-      for (const [u,d,w] of [[.66,14,11],[.75,21,13],[.85,26,12],[.92,19,12]]){ const x = X(u), y = WL-d*k; R(g,x,y-8*k,w,8*k+2,'#f8f8f4
+      for (const [u,d,w] of [[.66,14,11],[.75,21,13],[.85,26,12],[.92,19,12]]){ const x = X(u), y = WL-d*k; R(g,x,y-8*k,w,8*k+2,'#f8f8f4'); disc(g,x+w/2,y-8*k,w*.36,4*k,'#2870d8'); R(g,x+3,y-5*k,2,3,'#2870d8'); }
+      for (const u of [.58,.98]){ const x = X(u); disc(g,x,WL-20*k,3,10*k,m.tree[0]); } },
+    alaska(){ for (const [u,h] of [[.48,22],[.56,30],[.8,26],[.89,34],[.99,24]]) pine(u,h); },
+    andaman(){ for (const [u,w,h] of [[.55,8,26],[.86,11,40],[.98,8,28]]){ const x = X(u);
+        for (let i=0;i<h*k;i++){ const half = Math.round(w*(.55+.45*i/(h*k))+((i*3)%5)*.3); R(g,x-half,WL-h*k+i,half*2,1,i%5 ? '#7a8478' : '#667064'); }
+        bush(x,WL-h*k,w,m.tree[0],m.tree[1]); }
+      boat(X(.62),'#f4fbf9','#ff5a36'); },
+    arctic(){ for (const [u,w,h] of [[.52,14,18],[.76,24,30],[.98,16,22]]){ const x = X(u);
+        for (let i=0;i<h*k;i++){ const half = Math.round(w*(i+3)/(h*k+3)); R(g,x-half,WL-h*k+i,half*2,1,'#eef8ff'); R(g,x+half*.2,WL-h*k+i,half*.8,1,'#b8dcf4'); } }
+      for (const u of [.6,.65,.9]){ const x = X(u); R(g,x,WL-7,4,7,'#1a2030'); R(g,x+1,WL-5,2,5,'#fff'); R(g,x+4,WL-6,1,1,'#ff9a30'); } },
+    abyss(){ boat(X(.64),'#3a4460','#ff5a36'); }
+  };
+  if (S[m.id]) S[m.id]();
+
+  const step = (H-WL)/m.colors.length;
+  m.colors.forEach((c,i) => { const y = Math.round(WL+i*step); R(g,0,y,W,Math.ceil(step)+1,c); if (i) dither(y-2,c); });
+  if (m.id === 'khuean') for (const [u,h] of [[.45,26],[.62,17],[.9,30]]){
+    const x = X(u);
+    R(g,x,WL-h*k,3,h*k,'#3a3340'); pline(g,x+1,WL-h*.6*k,x-5,WL-h*.85*k,'#3a3340'); pline(g,x+1,WL-h*.45*k,x+7,WL-h*.7*k,'#3a3340');
+    g.globalAlpha = .4; R(g,x,WL,3,(bedAt(x,W,H,WL)-WL),'#221d2a'); g.globalAlpha = 1;
+  }
+  if (m.id === 'pier'){ g.globalAlpha = .45; for (let x=X(.56)+3;x<W;x+=14) R(g,x,WL,3,bedAt(x,W,H,WL)-WL,'#1a1410'); g.globalAlpha = 1; }
+  if (m.id === 'mangrove') for (const u of [.64,.9]) for (const d of [-9,-4,4,8]) curve(g,X(u),WL,X(u)+d*.5,WL+10,X(u)+d,WL+20,'#3a2a1c');
+  for (let x=0;x<W;x++){
+    const y = Math.round(bedAt(x,W,H,WL)+Math.sin(x*.09)*2+Math.sin(x*.23));
+    R(g,x,y,1,H-y,m.bed[0]); R(g,x,y,1,2,m.bed[1]);
+  }
+  for (let i=0;i<30;i++){ const x = (i*47)%W, y = bedAt(x,W,H,WL)+5+(i*13)%30; R(g,x,y,i%3?2:3,1,m.bed[1]); }
+  if (['lamthan','alaska','lakes','japan','arctic'].includes(m.id)) for (let i=0;i<9;i++){
+    const x = (i*37+12)%W, y = bedAt(x,W,H,WL)+1, r = 4+(i*3)%6;
+    disc(g,x,y,r,r*.7,'#4a5860'); disc(g,x-1,y-1,r*.6,r*.35,'#7c8c94');
+  }
+  if (['reef','redsea','carib','med','andaman'].includes(m.id)){
+    const tones = ['#f0607a','#ffa030','#b060d8','#40c8a0','#ffd040','#e84830'], many = m.id === 'reef' ? 18 : 8;
+    for (let i=0;i<many;i++){
+      const x = (i*31+9)%W, y = bedAt(x,W,H,WL)+2, c = tones[i%tones.length], h = 6+(i*5)%10;
+      if (i%3 === 0){ disc(g,x,y,5+i%4,3+i%3,c); for (let d=-3;d<=3;d+=3) R(g,x+d,y-2,1,1,shade(c,50)); }
+      else if (i%3 === 1){ pline(g,x,y,x,y-h,c,2); for (const [d,from] of [[-4,.3],[4,.55]]){ pline(g,x,y-h*from,x+d,y-h*(from+.2),c,2); pline(g,x+d,y-h*(from+.2),x+d,y-h*(from+.55),c,2); R(g,x+d-1,y-h*(from+.55)-1,2,2,shade(c,60)); } R(g,x-1,y-h-1,2,2,shade(c,60)); }
+      else { disc(g,x,y-h*.6,h*.5,h*.45,c); pline(g,x,y,x,y-h*.4,c,2); for (let d=-2;d<=2;d+=2) pline(g,x+d,y-h*.9,x+d,y-h*.4,shade(c,-40)); }
+    }
+  }
+  if (m.id === 'carib'){ const x = X(.6), y = bedAt(x,W,H,WL)+4; disc(g,x,y,20,8,'#4a3424'); R(g,x-20,y,40,10,m.bed[0]); for (let d=-14;d<=14;d+=7) R(g,x+d,y-6,2,6,'#2a1c14'); pline(g,x+4,y-6,x+10,y-22,'#4a3424',2); R(g,x+22,y-2,9,6,'#c89820'); R(g,x+22,y-3,9,2,'#ffd34d'); }
+}
+
+/* ---------- game clock and water current ---------- */
+const RATE = 2;                       // game minutes per real second, so a full day takes 12 minutes
+const PHASES = {dawn:'รุ่งเช้า', day:'กลางวัน', dusk:'เย็น', night:'กลางคืน'};
+const TIMES = {any:'ทั้งวัน', day:'กลางวัน', night:'กลางคืน', dusk:'เช้ามืดและเย็น'};
+const FLOWS = ['น้ำนิ่ง','น้ำเอื่อย','น้ำแรง','น้ำเชี่ยว'];
+const phaseAt = mins => { const h = mins/60; return h >= 5 && h < 7 ? 'dawn' : h >= 7 && h < 17 ? 'day' : h >= 17 && h < 19 ? 'dusk' : 'night'; };
+const phaseNow = () => phaseAt(save.clock);
+const clockText = m => String(Math.floor(m/60)).padStart(2,'0') + ':' + String(Math.floor(m%60/10)*10).padStart(2,'0');
+function timeFactor(f){
+  const p = phaseNow(), edge = p === 'dawn' || p === 'dusk';
+  if (f.time === 'day') return p === 'day' ? 1.4 : edge ? .8 : .12;
+  if (f.time === 'night') return p === 'night' ? 1.6 : edge ? .6 : .12;
+  if (f.time === 'dusk') return edge ? 2.2 : .4;
+  return 1;
+}
+/* ---------- daily weather: one local forecast per day ---------- */
+const WEATHER = {
+  sun:{name:'แดดออก',icon:'☀️',desc:'ปลากินเบ็ดไวขึ้นเล็กน้อย',bite:.92,luck:1,legend:1,big:1,cur:0},
+  rain:{name:'ฝนตก',icon:'🌧️',desc:'ปลาหายากมีโอกาสเข้ามามากขึ้น',bite:1.08,luck:1.35,legend:1.15,big:1.05,cur:.25},
+  fog:{name:'หมอกลง',icon:'🌫️',desc:'ปลาวิเศษและปลากลางคืนชุกขึ้น',bite:1.12,luck:1.12,legend:1.2,big:1,cur:0},
+  storm:{name:'พายุ',icon:'⛈️',desc:'ปลาใหญ่ชุกขึ้น แต่กระแสน้ำแรง',bite:1.2,luck:1.08,legend:1,big:1.45,cur:.65}
+};
+function weatherCheck(){ const d=todayKey(); if(save.weather.day!==d){ save.weather.day=d; save.weather.kind=pick(Object.keys(WEATHER)); persist(); } }
+const weatherNow=()=>WEATHER[save.weather.kind]||WEATHER.sun;
+const weatherFactor=f=>{ const w=weatherNow(); let v=1; if(save.weather.kind==='rain'&&f.r>=3)v*=w.luck; if(save.weather.kind==='fog'&&(f.magic||f.time==='night'))v*=w.legend; if(save.weather.kind==='storm'&&f.max>=10)v*=w.big; return v; };
+
+// c: 0 still .. 3 torrent, dir: +1 pushes the float away, -1 back toward the raft
+function currentNow(m = map(), mins = save.clock){
+  const o = baseCurrent(m, mins), x = E().cur;
+  if (m === map()) o.c = clamp(o.c + (x || 0) + weatherNow().cur, 0, 3);
+  return o;
+}
+function baseCurrent(m, mins){
+  const i = MAPS.indexOf(m);
+  if (m.water !== 'fresh'){
+    const k = Math.cos(mins/1440*Math.PI*4 + i);
+    return {c:clamp(m.flow*(.3+.9*Math.abs(k)), 0, 3), dir:k >= 0 ? 1 : -1, tide:k >= 0 ? 'น้ำขึ้น' : 'น้ำลง'};
+  }
+  return {c:clamp(m.flow + Math.sin(mins/1440*Math.PI*2 + i*1.7)*.7*(m.flow ? 1 : .4), 0, 3), dir:-1, tide:''};
+}
+const flowName = c => FLOWS[Math.round(c)];
+
+/* ---------- game state ---------- */
+let state = 'idle', t = 0, st = 0, held = false;
+let power = 0, cast = null, catchF = null, tension = 0, dist = 1, slack = 0, running = false, warning = false, runT = 0;
+let msgHold = 0, splashes = [];
+let lean = 0, lastMood = 'calm', moodT = 0;
+let auto = false, autoT = 0, toastT = 0;
+const dev = {on:false, instant:false, nosnap:false, fast:false, force:''};
+const IDLE_TIP = 'กดค้างไว้ แล้วปล่อยตอนเป้าอยู่จุดที่อยากตก';
+
+function say(text, hot){ if ($('msgText').textContent !== text) $('msgText').textContent = text; $('msg').classList.toggle('hot', !!hot); }
+function toast(text, secs=2.4){ $('toast').textContent = text; $('toast').hidden = false; toastT = secs; }
+function splash(x, n){ for (let i=0;i<n;i++) splashes.push({x, y:WL, vx:rnd(-20,20), vy:rnd(-52,-16), life:rnd(.35,.7)}); }
+function drawButton(){
+  const danger = state === 'reel' && (running || warning || tension > .75);
+  const [text,hot] = auto ? ['หยุดออโต้',false]
+    : state === 'charging' ? ['ปล่อยเพื่อเหวี่ยง',false] : state === 'casting' ? ['รอทุ่นลงน้ำ',false]
+    : state === 'waiting' || state === 'nibble' ? ['รอปลากินเบ็ด…',false] : state === 'bite' ? ['ตวัดเบ็ด!',true]
+    : state === 'reel' ? (danger ? ['ปล่อยก่อน!',true] : ['กดค้างเพื่อสาว',false]) : ['กดค้างเพื่อเหวี่ยง',false];
+  const b = $('act'); if (b.textContent !== text) b.textContent = text; b.classList.toggle('hot', hot);
+  $('meters').hidden = state !== 'reel'; $('hint').hidden = state === 'reel';
+}
+function toIdle(message){
+  state = 'idle'; st = 0; cast = null; catchF = null; running = warning = false;
+  say(message || (auto ? 'ออโต้ฟาร์มกำลังทำงาน' : IDLE_TIP));
+  msgHold = message ? 2.2 : 0; autoT = 1.3;
+  if (message){ lastMood = 'sad'; moodT = 2.2; }
+  drawButton();
+}
+function setAuto(on){
+  auto = on; held = false; autoT = .3; $('act').classList.remove('down');
+  $('autoBtn').setAttribute('aria-pressed', String(on));
+  if (state === 'charging' || state === 'idle') toIdle(); else drawButton();
+  autoT = .3;
+  if (on) toast('ออโต้ฟาร์มจะสุ่มตกทั้งน้ำตื้น กลางน้ำ และน้ำลึก ใช้' + baitOf(save.bait).name);
+}
+
+function pickCatch(zone, buff, bait){
+  if (dev.force){ const f = FISH.find(f => f.id === dev.force); dev.force = ''; if (f) return roll(f); }
+  const S = stats(), cur = currentNow(), night = phaseNow() === 'night';
+  const all = FISH.filter(f => f.map === save.map).concat(JUNK);
+  const weight = f => {
+    if (f === JUNK) return [5,4,3][zone];
+    const d = Math.abs(f.z - zone);
+    let w = TIER_WEIGHT[f.r-1] * (d === 0 ? 1 : d === 1 ? .22 : 0) * timeFactor(f) * weatherFactor(f);
+    if (f.r >= 3) w *= S.luck * (bait.rare || 1) * (buff.rare ? 3 : 1) * (E().luck || 1);
+    if (f.r === 4) w *= S.legend * (bait.legend || 1) * (E().legend || 1);
+    if (f.r === 5) w *= S.magic * (bait.magic || 1) * (E().magic || 1);
+    if (bait.diet === 'all' || bait.diet === f.diet) w *= bait.boost;
+    if (night && f.time === 'night') w *= S.night * (E().night || 1);
+    if (E().big && f.max >= 10) w *= E().big;
+    if (cur.c >= 2 && f.max >= 10) w *= 1.5;          // strong water brings the big ones out
+    if (cur.c < 1 && f.max < 1) w *= 1.3;
+    return w;
+  };
+  let n = Math.random() * all.reduce((a,f) => a+weight(f), 0);
+  for (const f of all){ n -= weight(f); if (n <= 0) return roll(f); }
+  return roll(all[0]);
+}
+const roll = f => ({f, kg: f.min + (f.max-f.min)*Math.pow(Math.random(),2)});
+
+function startCast(p){
+  const zone = zoneOf(p);
+  cast = {p, x:castX(p), zone, meters:Math.round(5+p*25), manual:!auto, buff:{}};
+  state = 'casting'; st = 0; tone(520,.2,'triangle'); say(auto ? 'ออโต้: เหวี่ยงไป' + ZONES[zone] : 'เหวี่ยง!');
+}
+function startWait(){
+  state = 'waiting'; st = 0;
+  for (const k of Object.keys(BUFFS)) if (save.buffs[k] > 0){ cast.buff[k] = true; save.buffs[k]--; }
+  cast.bait = useBait();
+  persist(); hud();
+  catchF = pickCatch(cast.zone, cast.buff, cast.bait);
+  cast.wait = dev.instant ? .2 : rnd(2.2,5.5) * weatherNow().bite * stats().bite * (phaseNow() === 'night' ? stats().nightBite : 1) * cast.bait.bite * [1,.85,.92,1.12][Math.round(currentNow().c)] * (cast.buff.bite ? .5 : 1) * (E().bite || 1);
+  cast.nibbles = dev.instant || catchF.f.id === 'junk' ? 0 : Math.floor(rnd(0, catchF.f.r >= 3 ? 4 : 3));
+  splash(cast.x, 10); tone(240,.15);
+  say(ZONES[cast.zone] + ' ' + cast.meters + ' ม. · รอทุ่นจมแล้วค่อยกด');
+}
+function startReel(){
+  state = 'reel'; st = 0; cast.saved = false; tension = .25; dist = 1; slack = 0; running = warning = false; runT = rnd(.6,1.3); autoT = 0;
+  splash(cast.x, 14); tone(660,.12,'square'); buzz(60);
+}
+const biteWindow = () => (catchF.f.r >= 4 ? .65 : .8) + stats().window;
+
+function press(){
+  if (overlayOpen() || houseMode) return;
+  wakeAudio();
+  if (auto){ setAuto(false); return; }
+  if (held) return;
+  held = true; $('act').classList.add('down');
+  if (state === 'idle'){ state = 'charging'; st = 0; power = 0; msgHold = 0; say('ยิ่งไกล น้ำยิ่งลึก ปลายิ่งใหญ่'); }
+  else if (state === 'waiting' || state === 'nibble'){ held = false; $('act').classList.remove('down'); tone(180,.18,'triangle'); toIdle('ดึงเร็วไป ปลาตกใจหนีแล้ว'); }
+  else if (state === 'bite') startReel();
+  drawButton();
+}
+function release(){
+  if (!held || auto) return;
+  held = false; $('act').classList.remove('down');
+  if (state === 'charging'){ save.power = power; persist(); startCast(power); drawButton(); }
+}
+
+let keepOffer = null;
+function keepButton(){
+  const b = $('keep'); b.hidden = !keepOffer;
+  if (!keepOffer) return;
+  b.disabled = !tankRoom();
+  b.textContent = tankRoom() ? 'เก็บเลี้ยงในตู้ (ไม่ขาด ' + num(keepOffer.sale) + ' เหรียญ)' : 'ตู้เต็ม ขยายได้ที่ เมนู › ตู้ปลา';
+}
+function land(){
+  const {f,kg} = catchF, m = map(), fish = f.id !== 'junk', old = save.log[f.id];
+  const points = fish ? Math.round(f.pts + Math.min(kg,100)*3) : 1;
+  const sale = fish
+    ? Math.round(worth(f, kg) * FISH_PRICE_MULTIPLIER * 2 * stats().coin * diffOf().pay * (E().coin || 1) * (cast.buff.coins ? 2 : 1))
+    : 2;
+  const tax = fish ? fishTax(sale) : 0, netSale = sale - tax;
+  let coins = netSale, gift = '';
+  if (f.magic === 'treasure'){ const bonus = Math.round(250*m.pay); coins += bonus; gift = 'สมบัติวิเศษ +' + num(bonus) + ' เหรียญ'; }
+  else if (f.magic){ const B = BUFFS[f.magic]; save.buffs[f.magic] = (save.buffs[f.magic] || 0) + B.n; gift = 'พรวิเศษ: ' + B.label + ' อีก ' + B.n + ' ครั้ง'; }
+  const isNew = fish && !old, record = fish && old && kg > old.best;
+  if (fish){ save.log[f.id] = {n:(old?old.n:0)+1, best:Math.max(kg, old?old.best:0)}; save.count++; }
+  let chestFound = false; if (fish && Math.random() < (f.r>=4 ? .075 : .035)){ save.treasure.chests++; chestFound = true; }
+  const before = level();
+  save.score += points; save.coins += coins; save.xp += points;
+  const up = level() > before ? 'เลเวลอัป! เลเวล ' + level() + ' ได้แต้มสกิล' : '';
+  const qd = fish && questProgress(f, kg, cast.zone, cast.manual), dd = fish && dailyProgress(f, kg, cast.zone, cast.manual), done = qd || dd;
+  persist(); hud();
+  [523,659,784,1047].forEach((n,i) => tone(n,.22,'triangle',i*.09)); if (f.r >= 4) [1319,1568,2093].forEach((n,i) => tone(n,.3,'square',.4+i*.11,.06));
+  buzz([40,40,90]); held = false; $('act').classList.remove('down');
+
+  let kept = false;
+  if (auto && fish && f.r >= AUTO_KEEP[save.tank.auto][1] && keepFish(f, kg)){ save.coins -= netSale; coins -= netSale; kept = true; persist(); hud(); }
+  if (auto){
+    toast((f.r >= 3 ? RARITY[f.r-1] + '! ' : '') + f.name + (fish ? ' ' + kgText(kg) : '') + (kept ? ' · ลงตู้เลี้ยง' : ' · +' + num(coins)) + (gift ? ' · ' + gift : '') + (chestFound ? ' · พบหีบสมบัติ!' : '') + (done ? ' · เควสสำเร็จ!' : '') + (up ? ' · ' + up : ''), f.r >= 4 || up ? 4.5 : 2.4);
+    toIdle(); lastMood = 'happy'; moodT = 1.2; return;
+  }
+  state = 'result'; drawButton();
+  $('fishName').textContent = f.name;
+  $('fishKg').textContent = fish ? kgText(kg) : 'เก็บขยะ';
+  const story = f.alien ? 'ปลาต่างถิ่นรุกราน ไม่ปล่อยคืน' : f.free ? 'ถ่ายรูปแล้วปล่อยคืนสู่น้ำ' : f.r === 4 ? 'ตำนานแห่ง' + m.name : '';
+  $('fishNote').replaceChildren(...[f.sci, story, fish ? 'ราคาปลา ' + num(sale) + ' · ภาษี ' + num(tax) + ' (5%) · รับสุทธิ ' + num(netSale) : '', gift, '+' + num(points) + ' แต้ม · +' + num(coins) + ' เหรียญ', up, done ? 'เควสสำเร็จ! ไปรับรางวัลได้' : '', chestFound ? 'พบหีบสมบัติใต้น้ำ 1 ใบ! ไปเปิดได้ที่เมนูสมบัติ' : ''].filter(Boolean).map(line => el('div', {}, line)));
+  $('tags').replaceChildren(...[fish && RARITY[f.r-1], isNew && 'เจอครั้งแรก', record && 'สถิติใหม่'].filter(Boolean).map(x => el('span', {class:'tag r'+f.r}, x)));
+  keepOffer = fish ? {f, kg, sale} : null; keepButton();
+  $('card').hidden = false;
+  $('fishPic').classList.toggle('dark', f.r >= 4);
+  portrait($('fishPic'), f, null, 3.5);
+  $('again').focus({preventScroll:true});
+}
+
+/* ---------- quests ---------- */
+function newQuest(){
+  const open = MAPS.filter(m => save.unlocked.includes(m.id));
+  const m = (Math.random() < .5 ? open[open.length-1] : pick(open)) || MAPS[0];
+  const used = save.quests.map(q => q.type);
+  const type = pick(['count','species','species','deep','manual','heavy','rare','magic','night'].filter(x => !used.includes(x)));
+  const q = {type, map:m.id, need:1, have:0, reward:0};
+  const extra = n => n + Math.floor(rnd(0,3));
+  if (type === 'count'){ q.need = 5+Math.floor(rnd(0,6)); q.reward = q.need*15; }
+  if (type === 'species'){ const f = pick(FISH.filter(f => f.map === m.id && f.r <= 2)); q.fish = f.id; q.need = f.r === 1 ? 2 : 1; q.reward = f.r === 1 ? 90 : 130; }
+  if (type === 'deep'){ q.need = extra(3); q.reward = q.need*35; }
+  if (type === 'manual'){ q.need = extra(4); q.reward = q.need*30; }
+  if (type === 'heavy'){ q.kg = m.heavy; q.reward = 150; }
+  if (type === 'night'){ q.need = extra(3); q.reward = q.need*40; }
+  if (type === 'rare'){ q.reward = 250; }
+  if (type === 'magic'){ q.reward = 500; }
+  q.reward = Math.round(q.reward * m.pay);
+  return q;
+}
+function fillQuests(){ if (!Array.isArray(save.quests)) save.quests = []; while (save.quests.length < 3) save.quests.push(newQuest()); }
+function questText(q){
+  const f = FISH.find(f => f.id === q.fish);
+  return {count:'จับปลาอะไรก็ได้ ' + q.need + ' ตัว', species:'จับ' + (f ? f.name : 'ปลา') + ' ' + q.need + ' ตัว', deep:'จับปลาที่น้ำลึก ' + q.need + ' ตัว',
+    manual:'จับด้วยมือ (ไม่ใช้ออโต้) ' + q.need + ' ตัว', heavy:'จับปลาหนัก ' + q.kg + ' กก. ขึ้นไป', rare:'จับปลาระดับหายากขึ้นไป 1 ตัว', night:'จับปลาตอนกลางคืน ' + q.need + ' ตัว', magic:'จับปลาวิเศษ 1 ตัว'}[q.type];
+}
+function questProgress(f, kg, zone, manual){
+  let done = false;
+  for (const q of save.quests){
+    if (q.map !== save.map || q.have >= q.need) continue;
+    const hit = {count:true, species:q.fish === f.id, deep:zone === 2, manual, heavy:kg >= q.kg, rare:f.r >= 3, magic:f.r === 5, night:phaseNow() === 'night'}[q.type];
+    if (hit && ++q.have >= q.need) done = true;
+  }
+  return done;
+}
+
+/* ---------- update ---------- */
+function update(dt){
+  t += dt; st += dt;
+  save.clock = (save.clock + dt*RATE) % 1440;
+  if (!houseMode) evTick(dt);
+  if (state === 'waiting' || state === 'nibble' || state === 'bite'){
+    const cur = currentNow();
+    cast.x = clamp(cast.x + cur.dir*cur.c*(1-stats().control)*2.2*dt, castX(0)-4, W*.97);
+  }
+  if (msgHold > 0){ msgHold -= dt; if (msgHold <= 0 && state === 'idle') say(auto ? 'ออโต้ฟาร์มกำลังทำงาน' : IDLE_TIP); }
+  if (toastT > 0){ toastT -= dt; if (toastT <= 0) $('toast').hidden = true; }
+  for (const a of ambient){ a.x += a.v*(.5+a.z)*dt; a.p += dt*(4+a.z*3); if (a.x > 1.15) a.x = -.15; if (a.x < -.15) a.x = 1.15; }
+  for (const b of bubbles){ b.y -= b.v*dt; if (b.y < 0){ b.y = 1; b.x = Math.random(); } }
+  moodT = Math.max(0, moodT-dt);
+  lean += (leanTarget()*((curChar().pose || {}).lm || 1)-lean)*Math.min(1,dt*10);
+  for (const s of splashes){ s.x += s.vx*dt; s.y += s.vy*dt; s.vy += 128*dt; s.life -= dt; }
+  splashes = splashes.filter(s => s.life > 0);
+
+  if (state === 'idle' && auto){
+    autoT -= dt;
+    if (autoT <= 0){ startCast(autoFarmPower()); }
+  } else if (state === 'charging'){ const c = (st/1.5)%2; power = c < 1 ? c : 2-c; }
+  else if (state === 'casting' && st > .65) startWait();
+  else if (state === 'waiting' && st > cast.wait){
+    if (cast.nibbles > 0){ cast.nibbles--; state = 'nibble'; st = 0; say('ตอดอยู่… ยังไม่ต้องกด'); tone(330,.07); }
+    else {
+      state = 'bite'; st = 0; cast.hookAt = rnd(.2,.45); say('ทุ่นจมแล้ว กดเลย!', true);
+      tone(880,.1,'square'); tone(1175,.14,'square',.12); buzz([80,40,80]); splash(cast.x, 8);
+    }
+  }
+  else if (state === 'nibble' && st > .55){ state = 'waiting'; st = 0; cast.wait = rnd(.5,1.8); }
+  else if (state === 'bite'){
+    if (auto && st > cast.hookAt){ cast.manual = false; startReel(); }
+    else if (st > biteWindow()) toIdle('ช้าไปนิด ปลากินเหยื่อแล้วหนีไป');
+  }
+  else if (state === 'reel') updateReel(dt);
+  drawButton();
+}
+function updateReel(dt){
+  const s = catchF.f.s, d = map().diff*diffOf().fight, S = stats(), drag = currentNow().c*(1-S.control);
+  if (auto){
+    cast.manual = false; autoT -= dt;
+    // the helper reacts slowly on purpose, so big fish can still beat it
+    if (autoT <= 0){ autoT = .3; if (running || tension > .72) held = false; else if (tension < .5 || slack > .4) held = true; }
+  }
+  runT -= dt;
+  if (s > .3 && runT <= 0){
+    if (warning){ warning = false; running = true; runT = rnd(.6, 1+.2*s); splash(lerp(W*.37,cast.x,dist), 8); buzz(50); tone(150,.25,'sawtooth',0,.07); }
+    else if (running){ running = false; runT = rnd(.7, Math.max(1, 2.2-.45*s)); }
+    else { warning = true; runT = .4; tone(300,.1,'square',0,.06); }
+  }
+  if (held){
+    tension += dt*Math.min(running ? 1.5 : .9, (running ? .42+.32*s : .19+.085*s)*d*(1+.09*drag)/S.power);
+    dist -= dt*(.25/(.7+.45*s))/(1+.05*(d-1))*(running ? .2 : 1) * S.speed * (1-.08*drag) * (cast.buff.reel ? 1.6 : 1) * (auto ? .8 : 1);
+    slack = 0;
+  } else {
+    tension -= dt*.65;
+    dist += dt*(running ? .045*s*Math.min(1.6,d)/Math.sqrt(S.power) : .008*(1+drag*.5));
+    slack = tension <= .02 ? slack+dt : 0;
+  }
+  tension = clamp(tension,0,1); dist = clamp(dist,0,1.15);
+  if (dev.nosnap || cast.buff.shield) tension = Math.min(tension,.97);
+  if (tension >= 1 && S.save && !cast.saved){ cast.saved = true; tension = .55; toast('คันเบ็ดช่วยไว้! สายรอดมาได้'); }
+
+  const danger = tension > .75;
+  $('tension').style.width = (Math.round(tension*20)*5) + '%';
+  $('tension').style.background = danger ? '#FF5A36' : tension > .5 ? '#FFC93C' : '#7FE0B0';
+  $('dist').textContent = 'อีก ' + Math.max(0, Math.ceil(dist*cast.meters)) + ' ม.';
+  if (danger) say('สายจะขาด ปล่อยนิ้ว!', true);
+  else if (running) say('ปลาดิ้น! ผ่อนมือก่อน', true);
+  else if (warning) say('ปลากำลังจะดิ้น…', true);
+  else if (slack > .7) say('สายหย่อน กดสาวต่อเร็ว', true);
+  else say(auto ? 'ออโต้กำลังสาว' : 'ปลาอ่อนแรง กดค้างสาวเข้ามา');
+
+  if (dist <= 0) return land();
+  if (tension >= 1){ tone(110,.4,'sawtooth'); buzz(200); held = false; $('act').classList.remove('down'); if (auto) toast('สายขาด! ตีบวกคันเบ็ดหรืออัพสายเอ็นช่วยได้'); return toIdle('สายขาด! ตอนปลาดิ้นต้องปล่อยนิ้ว'); }
+  if (slack > 2){ tone(180,.25,'triangle'); return toIdle('สายหย่อนนานไป ปลาสลัดเบ็ดหลุด'); }
+}
+
+function currentMood(){
+  if (state === 'charging' || state === 'casting' || state === 'nibble') return 'focus';
+  if (state === 'bite') return 'surprise';
+  if (state === 'reel') return tension > .75 ? 'panic' : 'strain';
+  if (state === 'result') return 'happy';
+  return moodT > 0 ? lastMood : 'calm';
+}
+function leanTarget(){
+  if (state === 'charging') return -.24;
+  if (state === 'casting') return .26;
+  if (state === 'bite') return .2;
+  if (state === 'reel') return -.06 - tension*.32 + (running ? Math.sin(t*28)*.05 : 0);
+  if (currentMood() === 'sad') return .2;
+  return .02 + Math.sin(t*2)*.03;
+}
+const actor = mk(64,64), actorG = actor.getContext('2d', {willReadFrequently:true}), OX = 24, OY = 46;
+function anglerPose(){
+  const c = state === 'charging' ? Math.min(1,st*3) : state === 'casting' ? clamp(1-st/.22,0,1) : 0;
+  const mood = currentMood(), PZ = curChar().pose || {};
+  return {c, mood, sh:Math.round(lean*13), ax:Math.round(W*.13), ay:WL-5,
+    t, st:state, fx:true,
+    hop: mood === 'happy' ? -Math.round(Math.abs(Math.sin(t*(PZ.hs || 9)))*(PZ.ha || 2)) : Math.round(Math.sin(t*(PZ.ib || 0))*(PZ.ia || 0)),
+    hand: {x:Math.round(lerp(11+lean*7,-3,c)), y:Math.round(lerp(-12,-26,c))}};
+}
+function face(g,x,y,mood){
+  const I = '#2a140c', P = (a,b,c=I) => R(g,a,b,1,1,c);
+  [x+1,x+5].forEach((ex,i) => {
+    const d = i ? 1 : -1;
+    if (mood === 'surprise' || mood === 'panic'){ R(g,ex-1,y-2,3,3,'#fff'); P(ex,y-1); }
+    else if (mood === 'strain'){ P(ex+d,y-2); P(ex,y-1); P(ex+d,y); }
+    else if (mood === 'happy'){ P(ex-1,y); P(ex,y-1); P(ex+1,y); }
+    else if ((t%3.6) < .13) R(g,ex-1,y,2,1,I);
+    else R(g,ex,y-1,1,2,I);
+    if (mood === 'focus'){ P(ex+d,y-3); P(ex,y-2); }
+    if (mood === 'sad'){ P(ex+d,y-2); P(ex,y-3); }
+  });
+  R(g,x+5,y+2,2,1,'#e0705a');
+  if (mood === 'surprise') R(g,x+2,y+2,2,3,I);
+  else if (mood === 'panic'){ R(g,x+1,y+2,5,3,I); R(g,x+2,y+4,3,1,'#e4673c'); }
+  else if (mood === 'strain'){ R(g,x+1,y+2,5,3,I); R(g,x+2,y+3,3,1,'#fff'); }
+  else if (mood === 'happy'){ R(g,x+1,y+2,5,2,I); R(g,x+2,y+4,3,1,I); R(g,x+2,y+3,3,1,'#ff6b5a'); }
+  else if (mood === 'sad'){ P(x+2,y+4); R(g,x+3,y+3,2,1,I); P(x+5,y+4); }
+  else if (mood === 'focus') R(g,x+2,y+3,3,1,I);
+  else { P(x+2,y+3); R(g,x+3,y+4,2,1,I); P(x+5,y+3); }
+}
+function paintAngler(p, C = curChar(), g = actorG, cv = actor){
+  const {sh, mood, hand, c} = p; g.clearRect(0,0,64,64);
+  const X = x => OX+x, Y = y => OY+y+p.hop, S = C.sk, T = C.sh, P = C.pa;
+  const shear = y => Math.round(sh*clamp(-y/15,0,1.5));
+  const limb = (a,b,col,w) => pline(g, X(a[0]),Y(a[1]), X(b[0]),Y(b[1]), col, w);
+  const arm = (s,h,sleeve,skin) => {
+    const e = [Math.round((s[0]+h[0])/2-1-c*3), Math.round((s[1]+h[1])/2+5-c*3)];
+    limb(e,h,skin,2); limb(s,e,sleeve,3);
+  };
+  limb([0,-3],[9,-5],P[0],3); limb([9,-5],[11,4],P[0],3); R(g,X(10),Y(5),4,2,S[0]);
+  arm([-3+sh,-13], [hand.x-1,hand.y-1], T[3], S[0]);
+  for (let y=-16;y<=0;y++){
+    const o = shear(y), l = y < -14 ? -3 : y < -12 ? -4 : -5, r = -l;
+    R(g,X(l+o),Y(y),r-l+1,1,T[0]); R(g,X(l+o),Y(y),3,1,T[1]); R(g,X(r+o-1),Y(y),2,1,T[2]);
+  }
+  if (C.hat === 'hood') for (let y=-12;y<=-4;y++) R(g,X(-6+shear(y)),Y(y),3,1,T[1]);       // cloak hem
+  for (let y=-3;y<=-1;y++) for (let x=-5;x<=5;x++) R(g,X(x+shear(y)),Y(y),1,1, ((x+y)&1) ? C.belt[0] : C.belt[1]);
+  R(g,X(-7),Y(-1),2,3,C.belt[1]); R(g,X(-8),Y(2),2,2,C.belt[0]);
+  const hx = 1+shear(-22), hy = -22, hat = C.hat;
+  R(g,X(hx-2),Y(hy+5),4,2,S[0]);
+  if (hat === 'hood') disc(g,X(hx-1),Y(hy-1),8,8,T[1]);
+  const sw = p.fx === false ? 0 : Math.round(Math.sin((p.t || 0)*6 + lean*9)*1.2);
+  if (hat === 'pigtail'){ R(g,X(hx-8+sw),Y(hy-1),3,6,C.hair); R(g,X(hx-8+sw*2),Y(hy+5),3,1,C.hair); R(g,X(hx-8),Y(hy-2),3,1,'#ff5a7a'); }
+  disc(g,X(hx),Y(hy),6,6,S[1]); disc(g,X(hx+1),Y(hy),5,5,S[2]); disc(g,X(hx+2),Y(hy+1),4,4,S[3]);
+  R(g,X(hx-5),Y(hy),2,3,S[0]);
+  face(g, X(hx), Y(hy), mood);
+  if (C.beard){ R(g,X(hx-4),Y(hy+2),2,4,'#e6e6e6'); R(g,X(hx-2),Y(hy+5),7,2,'#e6e6e6'); R(g,X(hx+3),Y(hy+4),2,1,'#e6e6e6'); }
+  if (hat === 'straw'){
+    R(g,X(hx-5),Y(hy-3),12,1,S[0]);
+    R(g,X(hx-10),Y(hy-4),21,1,'#8a6420'); R(g,X(hx-11),Y(hy-5),23,1,'#d9ae55');
+    [8,7,6,4,3,2,1,0].forEach((w,i) => {
+      const y = Y(hy-6-i); R(g,X(hx-w),y,w+1,1,'#c3933a'); R(g,X(hx+1),y,w,1,'#f2d58a');
+      if (i%2 === 0 && w > 2){ R(g,X(hx-w+2),y,1,1,'#8a6420'); R(g,X(hx+w-2),y,1,1,'#c3933a'); }
+    });
+  } else if (hat === 'pigtail'){
+    R(g,X(hx-5),Y(hy-6),12,3,C.hair); R(g,X(hx-6),Y(hy-4),3,5,C.hair); R(g,X(hx+4),Y(hy-3),3,1,C.hair); R(g,X(hx-3),Y(hy-7),8,1,C.hair);
+    R(g,X(hx+1),Y(hy-6),2,1,'#8a5a3c'); R(g,X(hx-8),Y(hy-2),3,1,'#ff5a7a');
+  } else if (hat === 'scarf'){
+    R(g,X(hx-6),Y(hy-6),13,4,'#d94f7e'); R(g,X(hx-5),Y(hy-7),11,1,'#d94f7e'); R(g,X(hx-4),Y(hy-8),8,1,'#d94f7e');
+    for (const [dx,dy] of [[-3,-6],[0,-7],[3,-5],[5,-6],[-1,-4]]) R(g,X(hx+dx),Y(hy+dy),1,1,'#ffe3ec');
+    R(g,X(hx-8),Y(hy-3),3,3,'#b83a66'); R(g,X(hx-9),Y(hy-1),2,1,'#b83a66');
+    R(g,X(hx+1),Y(hy+4),1,2,'#ffd34d');
+  } else if (hat === 'sailor'){
+    R(g,X(hx-6),Y(hy-5),14,2,'#f4fbf9'); R(g,X(hx-6),Y(hy-3),14,1,'#1b2f55');
+    R(g,X(hx-5),Y(hy-8),12,3,'#f4fbf9'); R(g,X(hx-4),Y(hy-9),10,1,'#f4fbf9'); R(g,X(hx+7),Y(hy-3),4,1,'#1b2f55');
+    R(g,X(hx+1),Y(hy-6),2,2,'#ffd34d');
+  } else if (hat === 'hood'){
+    R(g,X(hx-6),Y(hy-5),13,3,T[1]); R(g,X(hx-5),Y(hy-7),11,2,T[1]); R(g,X(hx-3),Y(hy-8),7,1,T[1]); R(g,X(hx-6),Y(hy-3),2,6,T[1]);
+    R(g,X(hx+1),Y(hy-6),3,1,T[2]);
+    R(g,X(hx+2),Y(hy+1),2,1,'#ffe36b');                       // glowing eyes
+  } else if (hat === 'wizard'){
+    R(g,X(hx-10),Y(hy-4),21,2,'#3d1a78'); R(g,X(hx-9),Y(hy-5),19,1,T[0]);
+    for (let i=0;i<10;i++){ const w = 8 - Math.floor(i*.8); R(g,X(hx-w+Math.floor(i*.3)),Y(hy-6-i),w*2-Math.floor(i*.4),1, i%3 === 0 ? T[1] : T[0]); }
+    R(g,X(hx+2),Y(hy-6),1,1,'#ffd34d'); R(g,X(hx-3),Y(hy-10),1,1,'#ffd34d'); R(g,X(hx+1),Y(hy-13),1,1,'#fff2c6');
+    R(g,X(hx-6),Y(hy-4),14,1,'#ffd34d');
+  }
+  limb([0,-1],[12,-2],P[1],4); limb([12,-2],[14,7],P[2],4);
+  R(g,X(13),Y(9),5,2,C.foot[0]); R(g,X(13),Y(11),6,1,C.foot[1]);
+  arm([3+sh,-12], [hand.x,hand.y], T[4], S[2]);
+  R(g,X(hand.x-1),Y(hand.y-1),3,3,S[3]);
+  outline(cv, INK);
+  if (p.fx !== false) anglerFx(g, p, C, X, Y, hx, hy);
+  return {hx, hy};
+}
+// little effects drawn after the outline, one set per character
+function anglerFx(g, p, C, X, Y, hx, hy){
+  const tt = p.t || 0, spark = (x, y, col) => { R(g,x,y-1,1,3,col); R(g,x-1,y,3,1,col); };
+  if (C.id === 'c5'){                                           // wizard: stars circle the rod hand while fighting
+    const on = p.st === 'reel' || p.st === 'bite' || p.st === 'charging';
+    for (let i=0;i<(on ? 4 : 2);i++){
+      const a = tt*(on ? 5 : 1.6) + i*(6.283/(on ? 4 : 2)), r = on ? 9 : 14;
+      spark(Math.round(X(on ? p.hand.x : hx) + Math.cos(a)*r), Math.round(Y(on ? p.hand.y : hy-13) + Math.sin(a)*r*.6), ['#ffd34d','#fff2c6','#c59bff','#ffd34d'][i]);
+    }
+  } else if (C.id === 'c2'){                                    // aunt: a coin spins over her head when she is happy
+    if (p.mood === 'happy'){
+      const w = 1 + Math.round(Math.abs(Math.cos(tt*8))*3), y = Y(hy-17) - Math.round(Math.abs(Math.sin(tt*9))*2);
+      R(g,X(hx+1)-Math.floor(w/2),y,w,5,'#8a5a10'); R(g,X(hx+1)-Math.floor(w/2),y+1,Math.max(1,w-1),3,'#ffd34d'); if (w > 2) R(g,X(hx+1),y+2,1,1,'#8a5a10');
+    }
+  } else if (C.id === 'c3'){                                    // captain: pipe and smoke while he waits
+    R(g,X(hx+6),Y(hy+3),4,1,'#5a3a22'); R(g,X(hx+9),Y(hy+1),2,3,'#3e2413');
+    if (p.st === 'idle' || p.st === 'waiting' || p.st === 'nibble') for (let i=0;i<3;i++){
+      const k = (tt*5 + i*5) % 15; g.globalAlpha = 1 - k/15; R(g,X(hx+10)+Math.round(Math.sin(k*.7+i)*2),Y(hy)-Math.round(k),2,2,'#e8eef0'); g.globalAlpha = 1;
+    }
+  } else if (C.id === 'c4'){                                    // shadow: a pale wisp follows her
+    const y = Y(hy-4) + Math.round(Math.sin(tt*2.4)*3), x = X(hx-12) + Math.round(Math.cos(tt*1.7)*2), b = .55 + .45*Math.sin(tt*4);
+    g.globalAlpha = .35*b; R(g,x-2,y-2,5,5,'#a56bff'); g.globalAlpha = 1; R(g,x-1,y-1,3,3,'#d9c2ff'); R(g,x,y,1,1,'#fff');
+    if (p.st === 'reel') spark(X(hx+7), Y(hy-2), '#ffe36b');
+  } else if (C.id === 'c1' && p.mood === 'happy'){              // mint: confetti hops
+    for (let i=0;i<3;i++) R(g,X(hx-8+i*8),Y(hy-14) - Math.round(Math.abs(Math.sin(tt*10+i))*3),1,2,['#ffd34d','#ff6b9a','#6fe0cd'][i]);
+  }
+}
+function drawRaft(){
+  const rw = Math.round(W*.32);
+  for (let i=0;i<3;i++){
+    const x = Math.round(rw*(.17+i*.31));
+    disc(ctx,x,WL+2,7,4,INK); disc(ctx,x,WL+2,6,3,'#2f6fa8'); R(ctx,x-4,WL+1,6,1,'#8cc4ea'); R(ctx,x-3,WL+4,7,1,'#1b466f');
+  }
+  R(ctx,0,WL-6,rw+1,9,INK);
+  R(ctx,0,WL-5,rw,3,'#b9794a'); R(ctx,0,WL-2,rw,1,'#dda270'); R(ctx,0,WL-1,rw,3,'#6a3f22');
+  for (let x=6;x<rw;x+=8){ R(ctx,x,WL-5,1,3,'#6a3f22'); R(ctx,x+1,WL-1,1,3,'#3e2413'); }
+  R(ctx,1,WL-14,9,9,INK); R(ctx,2,WL-13,7,8,'#e4673c'); R(ctx,2,WL-13,2,8,'#a8431f'); R(ctx,7,WL-13,1,8,'#ff9a70'); R(ctx,2,WL-13,7,1,'#48a9a0');
+}
+function bobber(x,y){
+  x = Math.round(x); y = Math.round(y);
+  R(ctx,x-1,y-4,3,7,INK); R(ctx,x-2,y-3,5,5,INK); R(ctx,x-1,y-3,3,2,'#ff5a36'); R(ctx,x-1,y-1,3,3,'#f4fbf9'); R(ctx,x-1,y-3,1,1,'#ffc0ae'); R(ctx,x,y-6,1,2,INK);
+}
+
+
+/* ---------- rods: [name, price, power, reel speed, luck, current control, rod colour, grip colour, perks] ---------- */
+const RODS = [
+  ['คันไม้ไผ่',0,1,1,1,0,'#6b4a1e','#c99a4a'],
+  ['คันไฟเบอร์',60,1.14,1.02,1,.05,'#c9472f','#f4fbf9'],
+  ['คันกราไฟต์',240,1.3,1.05,1.05,.08,'#2f6fa8','#14262d'],
+  ['คันคาร์บอน',700,1.52,1.08,1.1,.1,'#14181d','#e4572e'],
+  ['คันทองคำ',1700,1.82,1.12,1.2,.12,'#e8a100','#7a4a10'],
+  ['คันไผ่เหลาลุงแพ',2500,1.7,1.1,1.45,.1,'#8a7a30','#c9502a'],
+  ['คันสปินสายน้ำ',3800,1.75,1.35,1.15,.2,'#1fa7a0','#f4fbf9'],
+  ['คันรากโกงกาง',5500,1.95,1.1,1.2,.5,'#6a4028','#4a8a62'],
+  ['คันโซลิดกลาสยักษ์',7500,2.3,1,1.05,.25,'#dfe8ea','#2f6fa8'],
+  ['คันนักล่าราตรี',10000,2,1.2,1.3,.2,'#3a2a78','#c9f24a',{night:1.8}],
+  ['คันสะพานปลา',13000,2.1,1.3,1.25,.3,'#7a8a94','#ff5a36',{bite:.85}],
+  ['คันทรอลลิ่งเรือใหญ่',17000,2.55,1.08,1.15,.4,'#203a68','#d5dde0'],
+  ['คันสายลม',22000,2.1,1.6,1.3,.25,'#bfeee0','#3fb8a0'],
+  ['คันนางกวัก',28000,2.15,1.25,1.65,.3,'#d8344a','#ffd34d',{coin:1.15}],
+  ['คันฝ่าเกลียวคลื่น',36000,2.35,1.3,1.25,.85,'#1868c8','#f4fbf9'],
+  ['คันไทเทเนียม',46000,2.65,1.32,1.35,.45,'#a8b4bc','#2a3a44'],
+  ['คันฟลายหางนกยูง',56000,2.4,1.55,1.65,.3,'#108878','#8828b0'],
+  ['คันปะการังแดง',68000,2.65,1.38,1.6,.5,'#f0604a','#fff0d0',{bite:.8}],
+  ['คันเถ้าแก่เรือ',82000,2.55,1.32,1.35,.55,'#5a3420','#ffd34d',{coin:1.35}],
+  ['คันเคฟลาร์',98000,3,1.28,1.4,.6,'#c8b820','#14181d'],
+  ['คันเขี้ยวฉลาม',120000,3.15,1.38,1.45,.6,'#68788a','#f4f8f8',{save:1}],
+  ['คันจันทร์เสี้ยว',150000,2.85,1.45,1.8,.5,'#b9c4ff','#4a3aa0',{magic:2.5}],
+  ['คันพญานาค',190000,3.15,1.5,1.75,.75,'#0f9a58','#ffd34d',{save:1}],
+  ['คันราชามังกร',260000,3.3,1.52,1.95,.68,'#c81828','#ffd34d',{legend:2}],
+  ['คันเทพสมุทร',400000,3.55,1.65,2.2,.85,'#18d0e8','#ffffff',{legend:2,magic:2,coin:1.25,save:1}]
+].map(([name,price,power,speed,luck,control,col,grip,perk={}], i) => ({id:'r'+i, i, name, price, power, speed, luck, control, col, grip, perk}));
+const rodOf = id => RODS.find(r => r.id === id) || RODS[0];
+function perkText(p){
+  return [p.night && 'ปลากลางคืนกินเก่ง', p.bite && 'ปลากินไวขึ้น', p.coin && 'เหรียญ +' + Math.round((p.coin-1)*100) + '%',
+    p.magic && 'ปลาวิเศษ x' + p.magic, p.legend && 'ปลาตำนาน x' + p.legend, p.save && 'กันสายขาด 1 ครั้งต่อปลา 1 ตัว'].filter(Boolean).join(' · ');
+}
+
+/* ---------- accessories, angler skills ---------- */
+const ACC = {
+  reel:{label:'รอก', effect:l => 'สาวสายเร็ว +' + l*4 + '%'},
+  line:{label:'สายเอ็น', effect:l => 'ทนแรงดึง +' + l*3 + '%'},
+  hook:{label:'ตะขอ', effect:l => 'ตวัดทันง่ายขึ้น +' + (l*.03).toFixed(2) + ' วิ · กินไว +' + l*2 + '%'},
+  sinker:{label:'ตะกั่วถ่วง', effect:l => 'ต้านกระแสน้ำ +' + l*6 + '%'}
+};
+const ACC_PRICE = [60,150,300,600,1200,2500,5000,10000,20000,40000];
+const SKILLS = {power:['พลังแขน','แรงคันเบ็ด +1.5% ต่อแต้ม'], speed:['มือไว','สาวสายเร็ว +1% ต่อแต้ม'], luck:['ดวงดี','ปลาหายาก +3% ต่อแต้ม'], trade:['พ่อค้าปลา','เหรียญ +3% ต่อแต้ม']};
+const SKILL_MAX = 20;
+const level = () => Math.min(100, Math.floor(Math.sqrt(save.xp/60))+1);
+const xpFor = l => 60*(l-1)*(l-1);
+const freePoints = () => level()-1 - Object.values(save.skills).reduce((a,b) => a+b, 0);
+
+function stats(){
+  const r = rodOf(save.rod), p = save.rods[r.id] || 0, A = save.acc, K = save.skills, k = r.perk;
+  const C = charPerk();
+  const pet = activePet();
+  const petMood = pet ? (save.pets.care[pet.id] ?? 100) / 100 : 0;
+  const petCoin = pet ? ({dog:.10,cat:0,shiba:.09,siamese:0,turtle:.08,parrot:.05}[pet.id] || 0) * petMood : 0;
+  const petLuck = pet ? ({dog:0,cat:.08,shiba:0,siamese:.12,turtle:.04,parrot:.02}[pet.id] || 0) * petMood : 0;
+  return {
+    power: (C.power||1)*r.power*(1+.03*p)*(1+.03*A.line)*(1+.015*K.power),
+    speed: (C.speed||1)*r.speed*(1+.01*p)*(1+.04*A.reel)*(1+.01*K.speed),
+    luck: (C.luck||1)*r.luck*(1+.02*p)*(1+.03*K.luck)*(1+petLuck),
+    control: clamp(r.control + (C.control||0) + .06*A.sinker, 0, .92),
+    window: .03*A.hook, bite: (C.bite||1)*(k.bite || 1)*(1-.02*A.hook),
+    coin: (C.coin||1)*(k.coin || 1)*(1+.03*K.trade)*(1+petCoin),
+    night: (C.night||1)*(k.night || 1), magic: (C.magic||1)*(k.magic || 1), legend: (C.legend||1)*(k.legend || 1), save: !!(k.save || C.save), nightBite: C.nightBite || 1, thrift: C.thrift || 0, tank: C.tank || 1
+  };
+}
+const enhanceCost = (r, p) => priceUp(Math.round(((r.price/ECONOMY_PRICE_MULTIPLIER)*.12+40)*(p+1)/10)*10);
+function buyRod(id){
+  const r = rodOf(id);
+  if (save.rods[id] === undefined){ if (save.coins < r.price) return false; save.coins -= r.price; save.rods[id] = 0; }
+  save.rod = id; return true;
+}
+function enhance(id){
+  const p = save.rods[id], cost = enhanceCost(rodOf(id), p);
+  if (p === undefined || p >= 10 || save.coins < cost) return false;
+  save.coins -= cost; save.rods[id] = p+1; return true;
+}
+function buyAcc(k){
+  const l = save.acc[k];
+  if (l >= 10 || save.coins < ACC_PRICE[l]) return false;
+  save.coins -= ACC_PRICE[l]; save.acc[k] = l+1; return true;
+}
+
+/* ---------- bait: one piece per cast, dough never runs out ---------- */
+const BAITS = [
+  {id:'dough', name:'ขนมปัง', price:0, pack:0, diet:'veg', boost:2, bite:1, col:'#f2d58a', note:'ฟรี ไม่มีวันหมด'},
+  {id:'worm', name:'ไส้เดือน', price:60, pack:20, diet:'worm', boost:3, bite:.9, col:'#d9606a'},
+  {id:'cricket', name:'จิ้งหรีด', price:80, pack:20, diet:'bug', boost:3, bite:.9, col:'#7a5a28'},
+  {id:'pellet', name:'รำหมักสูตรลุงแพ', price:150, pack:20, diet:'veg', boost:3.5, bite:.75, col:'#b9794a'},
+  {id:'shrimp', name:'กุ้งฝอย', price:220, pack:20, diet:'shrimp', boost:3, bite:.85, col:'#ff9a70'},
+  {id:'minnow', name:'ปลาเหยื่อ', price:400, pack:20, diet:'fish', boost:3, bite:.9, col:'#b7c6c4'},
+  {id:'squid', name:'หมึกสด', price:500, pack:20, diet:'squid', boost:3, bite:.85, col:'#e8c8e0'},
+  {id:'lure', name:'เหยื่อปลอมสะท้อนแสง', price:2000, pack:20, diet:'all', boost:1.3, bite:.8, rare:1.7, col:'#3fe0d0', note:'ปลาหายาก x1.7'},
+  {id:'gold', name:'เหยื่อทองคำ', price:6000, pack:10, diet:'all', boost:1.3, bite:.8, rare:1.5, legend:3, col:'#ffd34d', note:'ปลาตำนาน x3'},
+  {id:'glow', name:'รำเรืองแสง', price:8000, pack:10, diet:'all', boost:1.3, bite:.7, magic:5, col:'#b06be0', note:'ปลาวิเศษ x5'}
+];
+const baitOf = id => BAITS.find(b => b.id === id) || BAITS[0];
+const baitText = b => [b.diet !== 'all' && 'ปลาที่ชอบ' + DIETS[b.diet] + ' x' + b.boost, b.note, b.bite < 1 && 'กินไว +' + Math.round((1-b.bite)*100) + '%'].filter(Boolean).join(' · ');
+function buyBait(id, packs=1){
+  const b = baitOf(id), cost = b.price*packs;
+  if (!b.pack || save.coins < cost) return false;
+  save.coins -= cost; save.baits[id] = (save.baits[id] || 0) + b.pack*packs; save.bait = id; return true;
+}
+// takes one piece of the chosen bait and returns what actually went on the hook
+function useBait(){
+  const b = baitOf(save.bait);
+  if (!b.pack || Math.random() < stats().thrift) return b;
+  if (!(save.baits[b.id] > 0)){ save.bait = 'dough'; return BAITS[0]; }
+  if (--save.baits[b.id] === 0){ save.bait = 'dough'; toast(b.name + 'หมดแล้ว เปลี่ยนเป็นขนมปัง', 3); }
+  return b;
+}
+
+/* ---------- little pixel icons ---------- */
+function rodIcon(c, r){
+  const g = c.getContext('2d'); c.width = c.height = 20;
+  curve(g,3,16,5,3,17,3,r.col,2); pline(g,2,17,6,13,r.grip,3); disc(g,8,13,2,2,'#14262d'); R(g,8,13,1,1,r.grip);
+  pline(g,17,3,17,11,INK); R(g,16,11,3,3,'#ff5a36');
+  if (r.price >= 36000){ R(g,8,4,3,1,r.grip); R(g,9,3,1,3,r.grip); }
+}
+function accIcon(c, k){
+  const g = c.getContext('2d'); c.width = c.height = 20;
+  if (k === 'reel'){ disc(g,9,10,6,6,'#d5dde0'); disc(g,9,10,3,3,INK); disc(g,9,10,1,1,'#ffd34d'); pline(g,9,10,16,5,'#14262d',2); R(g,15,3,3,3,'#14262d'); R(g,8,1,3,3,'#14262d'); }
+  else if (k === 'line'){ R(g,4,4,12,3,'#c9472f'); R(g,4,14,12,3,'#c9472f'); R(g,6,7,8,7,'#f4fbf9'); for (let y=8;y<14;y+=2) R(g,6,y,8,1,'#8cc4ea'); pline(g,14,9,18,18,'#8cc4ea'); }
+  else if (k === 'hook'){ pline(g,11,2,11,13,'#d5dde0',2); curve(g,11,13,10,19,5,15,'#d5dde0',2); pline(g,5,15,4,10,'#d5dde0'); pline(g,4,10,7,13,'#d5dde0'); R(g,9,1,4,3,'#ffd34d'); }
+  else { pline(g,10,1,10,6,'#14262d'); disc(g,10,12,5,6,'#8f9aa0'); disc(g,8,10,2,2,'#d5dde0'); }
+  outline(c, INK);
+}
+function baitIcon(c, b){
+  const g = c.getContext('2d'), col = b.col; c.width = c.height = 20;
+  if (b.id === 'dough'){ disc(g,10,8,7,4,'#c98f45'); R(g,3,8,15,9,'#c98f45'); R(g,5,8,11,7,col); R(g,7,10,1,1,'#c98f45'); R(g,12,12,1,1,'#c98f45'); }
+  else if (b.id === 'worm'){ curve(g,3,12,7,2,10,10,col,3); curve(g,10,10,13,18,17,8,col,3); R(g,16,7,1,1,INK); }
+  else if (b.id === 'cricket'){ disc(g,9,11,6,3,col); disc(g,15,10,2,2,col); pline(g,6,11,2,5,col); pline(g,2,5,5,16,col); pline(g,12,13,13,17,col); pline(g,15,8,18,3,col); R(g,16,9,1,1,'#fff'); }
+  else if (b.id === 'pellet' || b.id === 'glow'){ disc(g,10,11,7,6,col); for (let i=0;i<14;i++) R(g,5+(i*7)%11,7+(i*5)%9,1,1, b.id === 'glow' ? '#eaffff' : '#f2d58a'); }
+  else if (b.id === 'shrimp'){ curve(g,4,6,18,0,14,14,col,4); curve(g,14,14,11,19,6,15,col,2); R(g,6,6,2,2,INK); pline(g,4,6,1,2,'#e4572e'); pline(g,4,7,1,11,'#e4572e'); }
+  else if (b.id === 'squid'){ disc(g,10,7,4,6,col); R(g,5,5,3,2,col); R(g,13,5,3,2,col); for (const x of [6,8,10,12,14]) pline(g,x,12,x+(x<10?-2:2),18,col); R(g,8,9,1,2,INK); R(g,12,9,1,2,INK); }
+  else { disc(g,9,9,7,3,col); R(g,15,6,3,7,col); R(g,4,8,1,2,INK); R(g,7,7,6,1,'#fff'); pline(g,8,12,8,16,'#d5dde0'); pline(g,8,16,11,15,'#d5dde0'); }
+  outline(c, INK);
+}
+
+/* ---------- characters: each one looks different and has its own knack ---------- */
+// sk: skin [shade, mid, light, bright] · sh: shirt [main, dark, light, sleeve back, sleeve front] · pa: trousers [back leg, front, front shade] · belt, foot
+const CHARS = [
+  {id:'c0', name:'ลุงหมวกสาน', price:0, hat:'straw', desc:'นักตกปลาประจำแพ ใจเย็น ประหยัดเหยื่อ', pose:{}, perk:{thrift:.15}, perkText:'เหยื่อไม่หมด 15% ของการเหวี่ยง',
+    sk:['#8e5b3d','#a86f4a','#d99e74','#efb98e'], sh:['#d9503a','#8f291d','#ff8a66','#6e2018','#b8392a'], pa:['#16303d','#356784','#2a536d'], belt:['#2f6fa8','#f4fbf9'], foot:['#c98b62','#e4673c']},
+  {id:'c1', name:'น้องมิ้นต์', price:2500, hat:'pigtail', hair:'#5a3320', desc:'ตัวเล็กแต่มือไว สาวสายเร็ว ปลากินเบ็ดไว', pose:{ha:4, hs:12, ib:5, ia:.7}, perk:{speed:1.15, bite:.85}, perkText:'สาวสายเร็ว +15% · ปลากินเบ็ดเร็วขึ้น 15%',
+    sk:['#a8744f','#c48a5e','#e8b48a','#f7cfa8'], sh:['#2bb5a0','#1c7a6c','#6fe0cd','#17665a','#22998a'], pa:['#2a2f5c','#3e4a8c','#2f3a73'], belt:['#ffd34d','#f4fbf9'], foot:['#f4fbf9','#ff6b9a']},
+  {id:'c2', name:'ป้าแก้ว', price:9000, hat:'scarf', desc:'แม่ค้าตลาดปลา ต่อราคาเก่ง ตู้ปลาก็ให้เงินดี', pose:{ha:2, hs:7}, perk:{coin:1.2, tank:1.3}, perkText:'เหรียญจากปลา +20% · ปลาในตู้ให้เหรียญ +30%',
+    sk:['#8a5a3c','#a2694a','#cf9870','#e6b48c'], sh:['#e8a21f','#a8700f','#ffd36a','#8a5a10','#c98616'], pa:['#6b2d5c','#8f3f7c','#74315f'], belt:['#ff5a8a','#fff2c6'], foot:['#6a3f22','#c9a35f']},
+  {id:'c3', name:'กัปตันเคน', price:30000, hat:'sailor', beard:true, desc:'ลูกเรือเก๋า ต้านกระแสน้ำและแรงคันดี สายไม่ขาดง่าย', pose:{lm:.55, ha:1, hs:5}, perk:{control:.18, power:1.08, save:true}, perkText:'ต้านกระแสน้ำ +0.18 · แรงคัน +8% · สายรอดขาด 1 ครั้งต่อตัว',
+    sk:['#8f5a3c','#ab6f4c','#dba27a','#f1bf96'], sh:['#f4fbf9','#b7c9d2','#ffffff','#9db3bd','#dfeaee'], pa:['#1b2f55','#2c4a85','#223b6b'], belt:['#c9472f','#f4fbf9'], foot:['#2a1a12','#6a3f22']},
+  {id:'c4', name:'เงาราตรี', price:90000, hat:'hood', desc:'นักล่ากลางคืน ปลากลางคืนมาก กลางคืนปลากินเร็ว', pose:{lm:1.35, ha:1, hs:6, ib:2, ia:.6}, perk:{night:1.8, nightBite:.75}, perkText:'ปลากลางคืนมาบ่อย x1.8 · กลางคืนปลากินเร็วขึ้น 25%',
+    sk:['#7a6a78','#a08ca0','#d2bfd0','#ece0ea'], sh:['#3b3358','#231d38','#5e5388','#1c1730','#2e2748'], pa:['#14122a','#262248','#1c1938'], belt:['#a56bff','#d9c2ff'], foot:['#14122a','#a56bff']},
+  {id:'c5', name:'พ่อมดน้อยโมจิ', price:250000, hat:'wizard', desc:'ผู้วิเศษ เรียกปลาวิเศษและปลาตำนานได้ง่ายกว่าใคร', pose:{ha:3, hs:9, ib:2.4, ia:1.3}, perk:{magic:2, legend:1.5, luck:1.1}, perkText:'ปลาวิเศษ x2 · ปลาตำนาน x1.5 · โชค +10%',
+    sk:['#b27d5a','#cc946c','#f0bf98','#fbd9b8'], sh:['#7a3fd0','#4d2290','#a56bff','#3d1a78','#5f2fb0'], pa:['#2b1b52','#4d2e8a','#3b2270'], belt:['#ffd34d','#fff2c6'], foot:['#ffd34d','#7a3fd0']},
+];
+const charOf = id => CHARS.find(c => c.id === id) || CHARS[0];
+const curChar = () => charOf(save.char);
+const charPerk = () => curChar().perk;
+function buyChar(id){
+  const c = charOf(id);
+  if (!save.chars[id]){ if (save.coins < c.price) return false; save.coins -= c.price; save.chars[id] = 1; }
+  save.char = id; return true;
+}
+// a small picture of the character for the shop list
+function charIcon(cv, C){
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+  const pose = {sh:0, mood:'happy', hand:{x:11,y:-12}, c:0, hop:0};
+  const tmp = mk(64,64), tg = tmp.getContext('2d', {willReadFrequently:true});
+  paintAngler(Object.assign(pose, {fx:false}), C, tg, tmp);
+  const b = bounds(tmp);
+  cv.width = 56; cv.height = 64;
+  g.drawImage(tmp, b.x, b.y, b.w, b.h, Math.round((56-b.w)/2), Math.round((64-b.h)/2), b.w, b.h);
+}
+
+/* ---------- fish tank: keep what you catch, feed it, let it grow, collect rent, breed ---------- */
+// Everything runs on the real clock (Date.now), so the tank keeps working while the game is closed.
+const FISH_BY_ID = new Map(FISH.map(f => [f.id, f]));
+const TANK_PRICE = [800, 2400, 6500, 16000, 40000, 100000, 240000, 560000];      // each step adds 3 places
+const FILTER_PRICE = [500, 2000, 7000, 22000, 70000];                           // each step: fish stay fed 25% longer
+const HUNGER_MS = 60*60000, BREED_MS = 25*60000, GROW_MS = 6*3600000, BANK_CAP_MS = 8*3600000;
+const RATE_PER_MIN = .01, FEED_COST = .03, BREED_CHANCE = [.55,.4,.28,.15,.07];
+const AUTO_KEEP = [['ปิด', 99], ['หายากขึ้นไป', 3], ['ตำนานขึ้นไป', 4]];
+const tankCap = () => 4 + 3*save.tank.lv;
+const hungerMs = () => HUNGER_MS*(1 + .25*save.tank.filter);
+const payOf = f => (MAPS.find(m => m.id === f.map) || MAPS[0]).pay;
+const mapOfFish = f => (MAPS.find(m => m.id === f.map) || MAPS[0]).name;
+const goalKg = (f, k0) => Math.max(f.max*1.1, k0*1.05);
+const kgOf = (f, t) => t.k0 + (goalKg(f, t.k0) - t.k0)*t.g;
+// ราคาปลาคิดจากทั้งน้ำหนักและความหายาก: ตัวใหญ่ขึ้น/หายากขึ้นจะมีมูลค่าสูงขึ้น
+const worth = (f, kg) => {
+  const rarityBase = [20, 50, 130, 420, 1200][Math.max(0, Math.min(4, (f.r || 1)-1))];
+  const weightFactor = 0.6 + Math.pow(Math.max(0.01, kg), 0.65) * 0.9;
+  // ราคาปลาโตตามความก้าวหน้าของแผนที่ เพื่อให้ซื้ออุปกรณ์ระดับสูงได้สมเหตุสมผล
+  // ใช้เส้นโค้ง 1.25: ช่วงต้นแทบไม่เปลี่ยน แต่แผนที่ท้ายเกมให้ราคาสูงขึ้นตามต้นทุนอุปกรณ์
+  const progression = Math.pow(Math.max(1, payOf(f)), 1.25);
+  return Math.round(rarityBase * weightFactor * progression);
+};
+const sizeMul = t => 1 + .8*t.g;
+const sellPrice = t => { const f = FISH_BY_ID.get(t.id); return Math.round(worth(f, kgOf(f,t))*FISH_PRICE_MULTIPLIER*2*sizeMul(t)*stats().coin); };
+const feedCost = t => { const f = FISH_BY_ID.get(t.id); return priceUp(Math.max(5, Math.ceil(worth(f, kgOf(f,t))*FEED_COST))); };
+const incomeMin = t => { const f = FISH_BY_ID.get(t.id); return worth(f, kgOf(f,t))*FISH_PRICE_MULTIPLIER*RATE_PER_MIN*sizeMul(t)*stats().tank*trophyMul(); };
+
+// what one fish looks like at time `now`, without changing it
+function peek(t, now = Date.now()){
+  const dt = Math.max(0, now - t.ts), fed = Math.min(dt, t.full*hungerMs());
+  const full = Math.max(0, t.full - dt/hungerMs());
+  const g = 1 - (1-t.g)*Math.exp(-fed/GROW_MS);
+  const earn = Math.min(BANK_CAP_MS/60000*incomeMin(t), t.bank + fed/60000*incomeMin(t));
+  return {fed, full, g, bank:earn};
+}
+function tankSettle(now = Date.now()){
+  const T = save.tank, news = [], fedBy = {};
+  for (const t of T.fish){
+    const p = peek(t, now);
+    (fedBy[t.id] = fedBy[t.id] || []).push(p.fed);
+    t.full = p.full; t.g = p.g; t.bank = p.bank; t.ts = now;
+  }
+  for (const [id, list] of Object.entries(fedBy)){            // two of a kind, both fed: eggs
+    if (list.length < 2) continue;
+    list.sort((a,b) => b-a);
+    T.breed[id] = (T.breed[id] || 0) + list[1];
+    const f = FISH_BY_ID.get(id);
+    for (let n = 0; T.breed[id] >= BREED_MS && n < 12; n++){
+      T.breed[id] -= BREED_MS;
+      if (T.fish.length < tankCap() && Math.random() < BREED_CHANCE[f.r-1]){
+        T.fish.push({id, k0:f.max*.06, g:0, ts:now, full:1, bank:0, fry:true}); news.push('ลูกปลา' + f.name + 'ฟักออกมาแล้ว');
+      }
+    }
+  }
+  return news;
+}
+const tankRoom = () => save.tank.fish.length < tankCap();
+function keepFish(f, kg){
+  if (!tankRoom() || f.id === 'junk') return false;
+  save.tank.fish.push({id:f.id, k0:kg, g:0, ts:Date.now(), full:1, bank:0}); return true;
+}
+function feedFish(t){
+  const f = FISH_BY_ID.get(t.id), c = feedCost(t); tankSettle();
+  if (t.full > .95 || save.coins < c) return false;
+  save.coins -= c; t.full = 1; dailyTank('feed', 1); return true;
+}
+function feedAll(){
+  tankSettle(); let sum = 0; const hungry = save.tank.fish.filter(t => t.full < .95);
+  for (const t of hungry) sum += feedCost(t);
+  if (!hungry.length || save.coins < sum) return false;
+  save.coins -= sum; hungry.forEach(t => t.full = 1); dailyTank('feed', hungry.length); return true;
+}
+function collectBank(){
+  tankSettle(); let sum = 0;
+  for (const t of save.tank.fish){ sum += Math.floor(t.bank); t.bank -= Math.floor(t.bank); }
+  if (sum <= 0) return 0;
+  save.coins += sum; return sum;
+}
+function sellFish(t){
+  tankSettle(); const i = save.tank.fish.indexOf(t); if (i < 0) return 0;
+  const gross = sellPrice(t) + Math.floor(t.bank), c = fishNet(gross); save.coins += c; save.tank.fish.splice(i,1); return c;
+}
+function buyTank(){
+  const T = save.tank, p = TANK_PRICE[T.lv]; if (p === undefined || save.coins < p) return false;
+  save.coins -= p; T.lv++; return true;
+}
+function buyFilter(){
+  const T = save.tank, p = FILTER_PRICE[T.filter]; if (p === undefined || save.coins < p) return false;
+  tankSettle(); save.coins -= p; T.filter++; return true;
+}
+// the bell on the Tank button: something to collect, or somebody is hungry
+function tankAlert(){
+  const now = Date.now(); let bank = 0, hungry = 0;
+  for (const t of save.tank.fish){ const p = peek(t, now); bank += p.bank; if (p.full < .25) hungry++; }
+  return bank >= 50 || hungry > 0;
+}
+
+/* ---------- the glass: little pixel scene with the fish swimming in it ---------- */
+const TW = 168, TH = 84;
+let tankRun = 0, tankNews = [];
+function tankPaint(cv, swimmers){
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+  const now = performance.now()/1000;
+  for (let y=0;y<TH;y++){ g.fillStyle = mix(y < 10 ? '#7fd0e8' : '#2f86b4', '#103c5c', clamp(y/TH, 0, 1)); g.fillRect(0, y, TW, 1); }
+  for (let i=0;i<5;i++){ g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(((i*37 + now*3) % (TW+30)) - 20, 0, 6, TH - 8); }
+  g.fillStyle = '#d9c28b'; g.fillRect(0, TH-8, TW, 8); g.fillStyle = '#b79f68';
+  for (let x=0;x<TW;x+=5) g.fillRect(x + (x*7)%3, TH-7+(x*3)%4, 2, 1);
+  for (const [x, h, c] of [[14,22,'#2f9e5b'],[22,14,'#3fbf73'],[132,26,'#2f9e5b'],[140,16,'#3fbf73'],[100,12,'#e86b8f']]){
+    for (let y=0;y<h;y++){ g.fillStyle = c; g.fillRect(x + Math.round(Math.sin(now*1.5 + y*.35 + x)*1.4), TH-8-y, 2, 1); }
+  }
+  g.fillStyle = '#6b6f78'; g.fillRect(70, TH-12, 14, 5); g.fillRect(74, TH-14, 8, 3);
+  for (const s of swimmers.slice().sort((a,b) => a.y-b.y)){
+    putFish(g, s.f, s.x, s.y + Math.sin(now*2 + s.ph)*1.5, s.L, s.dir, now*(s.hungry ? 4 : 9) + s.ph, null, s.hungry ? .72 : 1);
+    if (s.hungry){ g.fillStyle = '#fff'; g.fillRect(Math.round(s.x)-1, Math.round(s.y - s.L*.3 - 7), 3, 4); g.fillRect(Math.round(s.x)-1, Math.round(s.y - s.L*.3 - 2), 3, 1); }
+  }
+  if (!swimmers.length){ g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(34, 36, 100, 11); g.fillStyle = '#103c5c'; g.font = '8px monospace'; g.fillText('ตู้ว่าง', 78, 45); }
+  for (let i=0;i<6;i++){ const b = (now*9 + i*17) % 70; g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(40 + i*21 + Math.sin(now+i)*2, TH-10-b, 1+(i%2), 1+(i%2)); }
+}
+function tankLoop(cv, id){
+  if (id !== tankRun) return;
+  if (panel !== 'tank' || !cv.isConnected || $('panel').hidden) return;
+  const fish = save.tank.fish, now = Date.now(), sw = cv._sw = cv._sw || new Map();
+  for (const t of fish){
+    let s = sw.get(t);
+    const f = FISH_BY_ID.get(t.id), p = peek(t, now), kg = t.k0 + (goalKg(f,t.k0) - t.k0)*p.g;
+    const L = clamp(Math.round(10 + f.L*.5*(.55 + .45*kg/goalKg(f,t.k0))), 10, 34);
+    if (!s) sw.set(t, s = {x:rnd(20,TW-20), y:rnd(14,TH-24), dir:Math.random() < .5 ? -1 : 1, tx:rnd(16,TW-16), ty:rnd(12,TH-22), ph:rnd(0,6)});
+    s.f = f; s.L = L; s.hungry = p.full < .25;
+    const sp = s.hungry ? .15 : .4;
+    if (Math.hypot(s.tx-s.x, s.ty-s.y) < 3){ s.tx = rnd(16,TW-16); s.ty = rnd(12,TH-22); }
+    const dx = s.tx - s.x, dy = s.ty - s.y, d = Math.hypot(dx,dy) || 1;
+    s.x += dx/d*sp; s.y += dy/d*sp*.7; if (Math.abs(dx) > 2) s.dir = dx > 0 ? 1 : -1;
+  }
+  for (const k of [...sw.keys()]) if (!fish.includes(k)) sw.delete(k);
+  tankPaint(cv, [...sw.values()]);
+  requestAnimationFrame(() => tankLoop(cv, id));
+}
+let tankTab = 'tank';
+function tankView(body){
+  body.append(el('div', {class:'tabs d2'}, ...[['tank','ตู้ปลา'],['contest','ประกวด']].map(([k,l]) =>
+    el('button', {id:'ttab-'+k, 'aria-pressed':String(tankTab === k), onclick:() => { tankTab = k; renderPanel(); }}, l))));
+  if (tankTab === 'contest') return contestView(body);
+  tankNews = tankNews.concat(tankSettle()); persist();
+  const T = save.tank, now = Date.now(), cap = tankCap(), N = T.fish.length;
+  $('panelSub').textContent = 'มี ' + num(save.coins) + ' เหรียญ · ตู้ ' + N + '/' + cap + ' ตัว';
+  let bank = 0, hungry = 0, feedSum = 0;
+  for (const t of T.fish){ bank += Math.floor(t.bank); if (t.full < .95){ hungry++; feedSum += feedCost(t); } }
+  const cv = el('canvas', {id:'tankCv', width:TW, height:TH, 'aria-label':'ตู้ปลา'});
+  if (tankNews.length) body.append(el('div', {class:'quest info', id:'tankNews'}, ...tankNews.map(x => el('small', {}, x))));
+  body.append(cv);
+  const id = ++tankRun; requestAnimationFrame(() => tankLoop(cv, id));
+  body.append(el('div', {class:'btns'},
+    el('button', {id:'tank-collect', disabled:bank < 1, onclick:() => { const c = collectBank(); if (c) done(true); }}, 'เก็บเงินจากตู้ +' + num(bank)),
+    el('button', {id:'tank-feed', disabled:!hungry || save.coins < feedSum, onclick:() => done(feedAll())}, hungry ? 'ให้อาหารทั้งตู้ ' + num(feedSum) : 'ทุกตัวอิ่มแล้ว')));
+  const up = (id, name, lv, max, price, effect, buy) => el('div', {class:'quest'}, el('strong', {}, name + ' Lv.' + lv), el('small', {}, effect),
+    el('button', {id, disabled:price === undefined || save.coins < price, onclick:() => done(buy())}, price === undefined ? 'สูงสุดแล้ว' : 'อัพเกรด ' + num(price)));
+  body.append(
+    up('tank-size', 'ขยายตู้', T.lv, 8, TANK_PRICE[T.lv], 'ตอนนี้ใส่ได้ ' + cap + ' ตัว' + (T.lv < 8 ? ' → ' + (cap+3) + ' ตัว' : ''), buyTank),
+    up('tank-filter', 'ปั๊มกรองน้ำ', T.filter, 5, FILTER_PRICE[T.filter], 'ปลาอิ่มนาน ' + Math.round(hungerMs()/60000) + ' นาทีต่อมื้อ' + (T.filter < 5 ? ' → ' + Math.round(HUNGER_MS*(1 + .25*(T.filter+1))/60000) + ' นาที' : ''), buyFilter),
+    el('div', {class:'quest'}, el('strong', {}, 'ออโต้ฟาร์มเก็บปลาลงตู้'), el('small', {}, 'ตอนใช้ออโต้ ปลาที่เข้าเกณฑ์จะลงตู้แทนการขาย (ถ้าตู้ยังไม่เต็ม)'),
+      el('button', {id:'tank-auto', onclick:() => { T.auto = (T.auto+1) % AUTO_KEEP.length; done(true); }}, 'เก็บอัตโนมัติ: ' + AUTO_KEEP[T.auto][0])),
+    el('div', {class:'quest info'}, el('small', {}, 'ปลากินอาหารแล้วจะโต ให้เหรียญเรื่อย ๆ แม้ปิดเกม · ปลาชนิดเดียวกัน 2 ตัวที่อิ่มอยู่จะมีลูก · ปลาไม่ตาย แค่หิวแล้วหยุดโตและหยุดให้เหรียญ')));
+  if (!N) body.append(el('div', {class:'quest info'}, el('small', {}, 'ตู้ยังว่าง ตอนจับปลาได้ กด "เก็บเลี้ยง" ที่หน้าการ์ดปลา (จะไม่ได้เหรียญจากตัวนั้น)')));
+  for (const t of T.fish.slice().sort((a,b) => FISH_BY_ID.get(b.id).r - FISH_BY_ID.get(a.id).r || kgOf(FISH_BY_ID.get(b.id),b) - kgOf(FISH_BY_ID.get(a.id),a))){
+    const f = FISH_BY_ID.get(t.id), p = peek(t, now), kg = t.k0 + (goalKg(f,t.k0) - t.k0)*p.g;
+    body.append(el('div', {class:'gear', 'data-fish':t.id}, canvasIcon(c => portrait2(c, f)),
+      el('div', {}, el('strong', {}, f.name + (t.fry ? ' (ลูกปลา)' : '')), el('small', {class:'sci'}, RARITY[f.r-1] + ' · ' + mapOfFish(f)),
+        el('small', {}, kgText(kg) + ' · โต ' + Math.round(p.g*100) + '% · ให้ ' + incomeMin(t).toFixed(1) + '/นาที'),
+        el('div', {class:'stats'}, meter('อิ่ม', p.full), el('span', {class:'stat'}, 'สะสม ' + num(Math.floor(p.bank))))),
+      el('div', {class:'btns'},
+        el('button', {class:'feed', disabled:p.full > .95 || save.coins < feedCost(t), onclick:() => done(feedFish(t))}, p.full > .95 ? 'อิ่มแล้ว' : 'ให้อาหาร ' + num(feedCost(t))),
+        el('button', {class:'sell', onclick:() => { const c = sellFish(t); if (c){ done(true); } }}, 'ขายสุทธิ ' + num(fishNet(sellPrice(t) + Math.floor(p.bank)))))));
+  }
+}
+function portrait2(c, f){ c.width = c.height = 40; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  let L = Math.min(34, 12 + f.L*.5), s, b; for (;;){ s = fishSprite(f, Math.round(L), 0); b = bounds(s.cv); if ((b.w <= 38 && b.h <= 38) || L <= 8) break; L *= .9; }
+  g.drawImage(s.cv, b.x, b.y, b.w, b.h, Math.round((40-b.w)/2), Math.round((40-b.h)/2), b.w, b.h); }
+
+/* ---------- difficulty, daily login + daily quests, random events ---------- */
+const DIFFS = {
+  easy:{label:'ง่าย', fight:.85, pay:.85, desc:'ปลาสู้เบากว่า 15% · เหรียญจากปลา -15%'},
+  normal:{label:'ปกติ', fight:1, pay:1, desc:'ตามที่ออกแบบไว้'},
+  hard:{label:'ยาก', fight:1.2, pay:1.3, desc:'ปลาสู้แรงกว่า 20% · เหรียญจากปลา +30%'}};
+const diffOf = () => DIFFS[save.diff] || DIFFS.normal;
+const rint = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+
+/* ----- random events (only count down while you are on the water) ----- */
+const EVENTS = {
+  shoal:{name:'ฝูงปลามาแล้ว!', desc:'ปลากินเบ็ดเร็วขึ้น 45% · ปลาหายากมาบ่อยขึ้น', bite:.55, luck:1.4, col:'#1f8f80'},
+  storm:{name:'พายุเข้า!', desc:'กระแสน้ำแรงขึ้น · ปลาใหญ่ออกมา · เหรียญ +25%', cur:1, big:1.6, coin:1.25, col:'#56688c'},
+  gold:{name:'ชั่วโมงทอง!', desc:'เหรียญจากปลาคูณ 2', coin:2, col:'#b8860b'},
+  moon:{name:'จันทร์เต็มดวง!', desc:'ปลาวิเศษ x2 · ปลาตำนาน x1.5 · ปลากลางคืนมาก', magic:2, legend:1.5, night:1.5, col:'#7a3fd0', needNight:true}};
+let ev = null, evCool = 100;
+const E = () => (ev && EVENTS[ev.id]) || {};
+function evStart(id){
+  ev = {id, left:id === 'moon' ? 150 : 100}; toast(EVENTS[id].name + ' ' + EVENTS[id].desc, 4.5); chime();
+}
+function evTick(dt){
+  if (ev){ ev.left -= dt; if (ev.left <= 0){ toast('จบ' + EVENTS[ev.id].name.replace('!','') + 'แล้ว', 2.5); ev = null; evCool = rnd(240,420); } return; }
+  evCool -= dt; if (evCool > 0) return;
+  const night = phaseNow() === 'night', pool = Object.keys(EVENTS).filter(k => !EVENTS[k].needNight || night);
+  if (night) pool.push('moon');
+  evStart(pick(pool));
+}
+let evText = '';
+function evBar(){
+  const b = $('evBar'), s = ev ? EVENTS[ev.id].name + ' ' + Math.ceil(ev.left) + ' วิ' : '';
+  if (s === evText) return; evText = s; b.hidden = !ev; b.textContent = s; if (ev) b.style.background = EVENTS[ev.id].col;
+}
+
+/* ----- daily login and daily quests (local date, so it resets at midnight) ----- */
+const dayKey = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+const todayKey = () => dayKey(new Date());
+const yesterdayKey = () => { const d = new Date(); d.setDate(d.getDate()-1); return dayKey(d); };
+const dayBase = () => Math.round(400 + .04*Math.max(0, ...save.unlocked.map(id => (MAPS.find(m => m.id === id) || {price:0}).price / ECONOMY_PRICE_MULTIPLIER)));
+const DQ = {
+  count:{text:q => 'จับปลาอะไรก็ได้ ' + q.need + ' ตัว', need:() => rint(12,20), k:1.2, hit:() => true},
+  rare:{text:q => 'จับปลาระดับหายากขึ้นไป ' + q.need + ' ตัว', need:() => rint(1,2), k:1.6, hit:f => f.r >= 3},
+  night:{text:q => 'จับปลากลางคืน ' + q.need + ' ตัว', need:() => 5, k:1.4, hit:() => phaseNow() === 'night'},
+  deep:{text:q => 'จับปลาน้ำลึก ' + q.need + ' ตัว', need:() => 6, k:1.3, hit:(f,kg,z) => z === 2},
+  manual:{text:q => 'จับด้วยมือ (ไม่ใช้ออโต้) ' + q.need + ' ตัว', need:() => 8, k:1.4, hit:(f,kg,z,manual) => manual},
+  feed:{text:q => 'ให้อาหารปลาในตู้ ' + q.need + ' ครั้ง', need:() => 3, k:.8},
+  contest:{text:q => 'ส่งปลาเข้าประกวด ' + q.need + ' รอบ', need:() => 1, k:1.2}};
+const LOGIN = [
+  {c:1}, {c:1, b:{worm:10}}, {c:1.5}, {c:1, b:{shrimp:10}}, {c:2, b:{pellet:10}}, {c:1.5, b:{lure:5}}, {c:4, b:{gold:3, glow:2}}];
+const rewardText = r => num(Math.round(dayBase()*r.c)) + ' เหรียญ' + Object.entries(r.b || {}).map(([id,n]) => ' + ' + baitOf(id).name + ' ' + n).join('');
+function dailyCheck(){
+  const D = save.daily, today = todayKey();
+  if (D.day === today) return;
+  D.day = today; D.claimed = false; D.bonus = false;
+  D.quests = shuffle(Object.keys(DQ)).slice(0,3).map(type => ({type, need:DQ[type].need(), have:0, got:false}));
+}
+const streakNow = () => { const D = save.daily; return D.last === todayKey() || D.last === yesterdayKey() ? D.streak : 0; };
+function claimLogin(){
+  const D = save.daily; if (D.claimed) return false;
+  const s = (D.last === yesterdayKey() ? D.streak : 0) + 1, r = LOGIN[(s-1) % 7];
+  save.coins += Math.round(dayBase()*r.c);
+  for (const [id,n] of Object.entries(r.b || {})) save.baits[id] = (save.baits[id] || 0) + n;
+  D.streak = s; D.last = todayKey(); D.claimed = true; return true;
+}
+const dqReward = q => Math.round(dayBase()*DQ[q.type].k);
+function claimDq(i){
+  const q = save.daily.quests[i]; if (!q || q.got || q.have < q.need) return false;
+  q.got = true; save.coins += dqReward(q); return true;
+}
+function claimBonus(){
+  const D = save.daily; if (D.bonus || !D.quests.every(q => q.got)) return false;
+  D.bonus = true; save.coins += dayBase()*2; save.baits.gold = (save.baits.gold || 0) + 1; return true;
+}
+function dailyProgress(f, kg, zone, manual){
+  let fin = false;
+  for (const q of save.daily.quests){
+    const d = DQ[q.type]; if (q.have >= q.need || !d.hit) continue;
+    if (d.hit(f, kg, zone, manual) && ++q.have >= q.need) fin = true;
+  }
+  return fin;
+}
+function dailyTank(type, n = 1){
+  for (const q of save.daily.quests) if (q.type === type && q.have < q.need) q.have = Math.min(q.need, q.have + n);
+}
+const dailyAlert = () => !save.daily.claimed || save.daily.quests.some(q => q.have >= q.need && !q.got) || (!save.daily.bonus && save.daily.quests.every(q => q.got));
+function dailyView(body){
+  dailyCheck(); const D = save.daily;
+  $('panelSub').textContent = 'รีเซ็ตทุกเที่ยงคืน · ล็อกอินต่อเนื่อง ' + streakNow() + ' วัน';
+  const next = LOGIN[streakNow() % 7], got = streakNow() % 7 || (streakNow() ? 7 : 0);
+  body.append(el('div', {class:'quest act'}, el('strong', {}, D.claimed ? 'รับรางวัลวันนี้แล้ว' : 'รางวัลล็อกอินวันนี้'),
+    el('small', {}, (D.claimed ? 'พรุ่งนี้: ' : 'วันนี้: ') + rewardText(next)),
+    el('div', {class:'pips'}, ...LOGIN.map((r,i) => el('span', {style:'margin-right:6px;' + (i === streakNow() % 7 && !D.claimed ? 'color:#c9472f' : '')}, (i < got ? '■' : '□') + (i+1)))),
+    el('button', {id:'daily-login', disabled:D.claimed, onclick:() => done(claimLogin())}, D.claimed ? 'รับแล้ว' : 'รับรางวัล')));
+  D.quests.forEach((q,i) => body.append(el('div', {class:'quest act'},
+    el('strong', {}, DQ[q.type].text(q)), el('small', {}, 'รางวัล ' + num(dqReward(q)) + ' เหรียญ'),
+    el('div', {class:'qbar'}, el('i', {style:'width:' + Math.min(100, q.have/q.need*100) + '%'})), el('small', {}, q.have + '/' + q.need),
+    el('button', {id:'dq-'+i, disabled:q.got || q.have < q.need, onclick:() => done(claimDq(i))}, q.got ? 'รับแล้ว' : q.have >= q.need ? 'รับรางวัล' : 'ยังไม่สำเร็จ'))));
+  const all = D.quests.every(q => q.got);
+  body.append(el('div', {class:'quest act'}, el('strong', {}, 'โบนัสทำครบทั้ง 3 ข้อ'), el('small', {}, num(dayBase()*2) + ' เหรียญ + เหยื่อทองคำ 1'),
+    el('button', {id:'dq-bonus', disabled:!all || D.bonus, onclick:() => done(claimBonus())}, D.bonus ? 'รับแล้ว' : all ? 'รับโบนัส' : 'ทำให้ครบก่อน')));
+}
+function diffRow(body){
+  body.append(el('p', {class:'mapname'}, 'ความยาก'),
+    el('div', {class:'tabs d3'}, ...Object.entries(DIFFS).map(([k,D]) => el('button', {id:'diff-'+k, 'aria-pressed':String((save.diff || 'normal') === k), onclick:() => { save.diff = k; persist(); renderPanel(); }}, D.label))),
+    el('div', {class:'quest info'}, el('small', {}, diffOf().desc + ' · เปลี่ยนได้ทุกเมื่อ เซฟไม่เสีย')));
+}
+
+/* ---------- fish contests: send a fish from the tank, win coins, bait and trophies ---------- */
+const SLOT_MS = 3*3600000;
+const slotNow = () => Math.floor(Date.now()/SLOT_MS);
+const seeded = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const WATER_NAME = {fresh:'น้ำจืด', brackish:'น้ำกร่อย', sea:'น้ำทะเล'};
+const waterOf = f => (MAPS.find(m => m.id === f.map) || MAPS[0]).water;
+const TIER = ['ทองแดง','เงิน','ทอง'];
+function contestsFor(slot){
+  const R = seeded(slot*7919 + 13), P = a => a[Math.floor(R()*a.length)], list = [];
+  const water = P([null, 'fresh', 'brackish', 'sea']);
+  list.push({key:slot+'-0', kind:'size', water, title:'ประกวดปลาตัวโต' + (water ? ' (' + WATER_NAME[water] + ')' : ''), thr:[45,65,85], prize:1,
+    rule:'คิดคะแนนจากความโตเทียบกับขนาดเต็มวัยของสายพันธุ์ ยิ่งโตเต็มที่ยิ่งได้คะแนน'});
+  const minR = P([2,2,3]);
+  list.push({key:slot+'-1', kind:'rare', minR, title:'ประกวดปลาหายาก (ระดับ ' + RARITY[minR-1] + ' ขึ้นไป)', thr:[50,70,90], prize:1.6,
+    rule:'คะแนนมาจากระดับความหายาก และความโตของปลา'});
+  const map = P(MAPS);
+  list.push({key:slot+'-2', kind:'local', map:map.id, title:'ประกวดปลาประจำถิ่น: ' + map.name, thr:[40,62,82], prize:2.2,
+    rule:'เฉพาะปลาที่มาจากแมพนี้ รางวัลสูงกว่าปกติ'});
+  return list;
+}
+function eligible(c, t){
+  const f = FISH_BY_ID.get(t.id);
+  if (c.kind === 'size') return !c.water || waterOf(f) === c.water;
+  if (c.kind === 'rare') return f.r >= c.minR;
+  return f.map === c.map;
+}
+function scoreOf(c, t){
+  const f = FISH_BY_ID.get(t.id), p = peek(t), kg = t.k0 + (goalKg(f,t.k0) - t.k0)*p.g, ratio = clamp(kg/(f.max*1.1), 0, 1);
+  if (c.kind === 'size') return Math.round(ratio*100);
+  if (c.kind === 'rare') return Math.round(f.r*16 + p.g*20);
+  return Math.round(ratio*80 + f.r*4);
+}
+const tierOf = (c, s) => s >= c.thr[2] ? 2 : s >= c.thr[1] ? 1 : s >= c.thr[0] ? 0 : -1;
+const trophyMul = () => 1 + .02*Math.min(25, save.tank.cup.g);
+function prizeFor(c, t, tier){
+  const base = Math.max(Math.round(dayBase()*.5), sellPrice(t));
+  return Math.round(base*c.prize*[.4,1,2.2][tier]);
+}
+function enterContest(c, t){
+  const T = save.tank; tankSettle();
+  if (T.entered[c.key] || !T.fish.includes(t) || !eligible(c, t) || t.full < .5) return null;
+  const score = clamp(scoreOf(c, t) + rint(-3,3), 0, 100), tier = tierOf(c, score), r = {score, tier, name:FISH_BY_ID.get(t.id).name, coins:0, bait:''};
+  t.full = Math.max(0, t.full - .35);
+  if (tier >= 0){
+    r.coins = prizeFor(c, t, tier); save.coins += r.coins;
+    if (tier >= 1){ const id = tier === 2 ? 'lure' : pick(['worm','cricket','pellet','shrimp']); save.baits[id] = (save.baits[id] || 0) + 3; r.bait = baitOf(id).name + ' 3'; }
+    T.cup[['b','s','g'][tier]]++;
+  }
+  T.entered[c.key] = r;
+  const live = new Set([slotNow(), slotNow()-1].map(String));            // forget old results
+  for (const k of Object.keys(T.entered)) if (!live.has(k.split('-')[0])) delete T.entered[k];
+  dailyTank('contest', 1);
+  return r;
+}
+let contestPick = {};
+function contestView(body){
+  tankSettle(); const T = save.tank, slot = slotNow(), left = (slot+1)*SLOT_MS - Date.now(), now = Date.now();
+  $('panelSub').textContent = 'ถ้วย ทอง ' + T.cup.g + ' · เงิน ' + T.cup.s + ' · ทองแดง ' + T.cup.b + ' · ตู้ +' + Math.round((trophyMul()-1)*100) + '%';
+  body.append(el('div', {class:'quest info'}, el('small', {}, 'รายการใหม่ทุก 3 ชั่วโมง (อีก ' + Math.floor(left/3600000) + ' ชม. ' + Math.floor(left%3600000/60000) + ' นาที) · ปลาต้องอิ่มอย่างน้อยครึ่งหนึ่ง และจะเหนื่อยหลังประกวด · ถ้วยทองทุกใบเพิ่มรายได้ตู้ 2%')));
+  for (const c of contestsFor(slot)){
+    const done = T.entered[c.key], opts = T.fish.filter(t => eligible(c, t));
+    const kids = [el('strong', {}, c.title), el('small', {}, c.rule),
+      el('small', {}, 'เกณฑ์: ทองแดง ' + c.thr[0] + ' · เงิน ' + c.thr[1] + ' · ทอง ' + c.thr[2] + ' คะแนน')];
+    if (done){
+      kids.push(el('small', {class:'perk'}, done.tier < 0 ? done.name + ' ได้ ' + done.score + ' คะแนน ไม่ติดอันดับ' : 'ถ้วย' + TIER[done.tier] + '! ' + done.name + ' ' + done.score + ' คะแนน · +' + num(done.coins) + ' เหรียญ' + (done.bait ? ' · ' + done.bait : '')),
+        el('button', {disabled:true}, 'ส่งประกวดแล้ว'));
+    } else if (!opts.length){
+      kids.push(el('small', {}, 'ไม่มีปลาในตู้ที่เข้าเงื่อนไข'), el('button', {disabled:true}, 'ไม่มีปลาที่ส่งได้'));
+    } else {
+      const sel = el('select', {id:'cs-'+c.key, onchange:e => { contestPick[c.key] = e.target.value; }},
+        ...opts.map((t,i) => { const f = FISH_BY_ID.get(t.id), hungry = peek(t, now).full < .5;
+          return el('option', {value:String(T.fish.indexOf(t)), disabled:hungry}, f.name + ' · ' + scoreOf(c,t) + ' คะแนน' + (hungry ? ' (หิว)' : '')); }));
+      const first = opts.findIndex(t => peek(t, now).full >= .5);
+      sel.value = contestPick[c.key] !== undefined && opts.some(t => String(T.fish.indexOf(t)) === contestPick[c.key]) ? contestPick[c.key] : first >= 0 ? String(T.fish.indexOf(opts[first])) : sel.value;
+      kids.push(sel, el('button', {id:'ce-'+c.key, disabled:first < 0, onclick:() => { const r = enterContest(c, T.fish[+sel.value]); if (r){ done_(r); } }}, first < 0 ? 'ปลาหิวทุกตัว ให้อาหารก่อน' : 'ส่งเข้าประกวด'));
+    }
+    body.append(el('div', {class:'quest act', 'data-contest':c.key}, ...kids));
+  }
+}
+function done_(r){ persist(); hud(); chime(); toast(r.tier < 0 ? 'ไม่ติดอันดับ ' + r.score + ' คะแนน' : 'ถ้วย' + TIER[r.tier] + '! +' + num(r.coins) + ' เหรียญ', 3.5); renderPanel(); }
+
+/* ---------- render ---------- */
+function sparkle(x,y,color){ R(ctx,x-1,y,3,1,color); R(ctx,x,y-1,1,3,color); R(ctx,x,y,1,1,'#fff'); }
+function render(){
+  if(houseMode){drawHouseScene();return;}
+  const m = map(), sky = skyAt(m, save.clock), cur = currentNow();
+  paintSky(ctx, m, W, WL, save.clock, t);
+  if (m.id === 'arctic' && sky.night > .5){
+    ctx.globalAlpha = .28*sky.night;
+    for (let x=0;x<W;x+=2){ const y = WL*.18+Math.sin(x*.07+t*.6)*7; R(ctx,x,y,2,10+Math.sin(x*.19+t)*5,'#4affa0'); R(ctx,x,y+12,2,5,'#b060ff'); }
+    ctx.globalAlpha = 1;
+  }
+  if (bg.width > 0 && bg.height > 0) ctx.drawImage(bg,0,0);
+  if (sky.night > 0){ ctx.globalAlpha = .42*sky.night; R(ctx,0,0,W,H,'#080e2c'); ctx.globalAlpha = 1; }
+  if (m.id === 'pier' && sky.night > .3){
+    ctx.globalAlpha = .3*sky.night; const k = Math.min(1,WL/62), y = WL-Math.round(8*k)-16*k-2;
+    for (const u of [.64,.9]){ disc(ctx,W*u,y,8,8,'#ffd34d'); R(ctx,W*u-1,y-1,3,3,'#fff0a8'); }
+    ctx.globalAlpha = 1;
+  }
+  if (m.id === 'lamthan'){
+    const x = Math.round(W*.66), top = WL-36*Math.min(1,WL/62);
+    for (let i=0;i<10;i++) R(ctx, x+3+(i*7)%9, top+((t*38+i*13)%Math.max(1,WL-top)), 1, 4, '#ffffff');
+    for (let i=0;i<7;i++) R(ctx, x+i*2, WL-3+Math.sin(t*7+i*2)*1.5, 3, 2, '#f4fffd');
+  }
+  if (m.id === 'khong'){
+    const x = Math.round((t*7)%(W+70))-35, y = WL-4;
+    R(ctx,x,y,28,3,'#3e2a20'); R(ctx,x+2,y+3,23,1,'#3e2a20'); pline(ctx,x+28,y,x+33,y-4,'#3e2a20'); pline(ctx,x,y,x-6,y+2,'#3e2a20');
+    R(ctx,x+9,y-7,13,2,'#e4573c'); R(ctx,x+10,y-5,1,5,'#3e2a20'); R(ctx,x+20,y-5,1,5,'#3e2a20'); R(ctx,x+4,y-5,3,5,'#3e2a20');
+  }
+  ctx.globalAlpha = .06;
+  for (let i=0;i<4;i++){
+    const x = W*(.15+i*.25)+Math.sin(t*.4+i*2)*5;
+    for (let y=WL;y<H*.85;y+=3) R(ctx, x+(y-WL)*.35, y, 9, 3, '#fff');
+  }
+  ctx.globalAlpha = 1;
+  [.04,.08,.11,.15,.3,.52,.56,.7,.83,.87,.91,.96].forEach((u,i) => {
+    const x = W*u, y = bedY(x)+2, h = (8+(i*5)%12)*(m.id === 'bueng' ? 1.9 : m.id === 'lamthan' ? .7 : 1);
+    for (let j=0;j<h;j++) R(ctx, x+Math.sin(t*1.3+i+j*.25)*j/h*3, y-j, 2, 1, j%4<2 ? '#2f7d57' : '#48a066');
+  });
+  // streaks that show which way the water is running, and how hard
+  if (cur.c >= .5){
+    ctx.globalAlpha = .2;
+    for (let i=0;i<cur.c*9;i++){
+      const x = ((i*53 + t*cur.dir*cur.c*11) % (W+20) + W+20) % (W+20) - 10, y = WL+7+(i*29)%Math.max(1,(H-WL)*.7);
+      R(ctx, x, y, 3+cur.c*2, 1, '#eafcff'); R(ctx, x+(cur.dir > 0 ? 2+cur.c*2 : 0), y-1, 1, 3, '#eafcff');
+    }
+    ctx.globalAlpha = 1;
+  }
+  for (const a of ambient){
+    const x = a.x*W, y = lerp(WL+9, bedY(x)-4, a.y), dir = a.v>0?1:-1;
+    if (a.f.r === 5){
+      putFish(ctx, a.f, x, y, a.f.L*.62, dir, a.p, null, .85);
+      if (Math.sin(t*5+a.p) > .3) sparkle(x-dir*(6+Math.sin(t*3)*4), y-5+Math.cos(t*4)*5, a.f.glow);
+    } else putFish(ctx, a.f, x, y, a.f.L*(.5+a.z*.6), dir, a.p, '#08262e', .2+a.z*.34);
+  }
+  const legends = FISH.filter(f => f.map === save.map && f.r === 4), cyc = (t%22)/9;
+  if (cyc < 1) putFish(ctx, legends[Math.floor(t/22)%legends.length], lerp(W+40,-40,cyc), bedY(W*.7)-14, 58, -1, t*3, '#061c24', .34);
+  if (m.id === 'abyss') for (let i=0;i<26;i++){
+    const x = (i*59+Math.sin(t*.5+i)*7+W)%W, y = WL+12+(i*31)%Math.max(1,H-WL-20)+Math.cos(t*.7+i)*3;
+    ctx.globalAlpha = .35+.35*Math.sin(t*2+i*1.3); R(ctx,x,y,1,1,['#5af0ff','#8a70ff','#ffe080','#70ffb0'][i%4]);
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalAlpha = .42;
+  for (const b of bubbles){
+    const x = b.x*W+Math.sin(t*2+b.r*5), y = lerp(WL+4,H,b.y);
+    if (y >= bedY(x)) continue;
+    if (b.r > 2.1){ R(ctx,x,y-1,1,1,'#f4fbf9'); R(ctx,x,y+1,1,1,'#f4fbf9'); R(ctx,x-1,y,1,1,'#f4fbf9'); R(ctx,x+1,y,1,1,'#f4fbf9'); }
+    else R(ctx,x,y,1,1,'#f4fbf9');
+  }
+  ctx.globalAlpha = 1;
+
+  const zones = $('zones'), showZones = state === 'idle' || state === 'charging';
+  zones.hidden = !showZones;
+  if (showZones){ const z = state === 'charging' ? zoneOf(power) : -1; [...zones.children].forEach((e,i) => e.classList.toggle('on', i===z)); }
+
+  const pose = anglerPose(), head = paintAngler(pose);
+  const hx = pose.ax+pose.hand.x, hy = pose.ay+pose.hand.y+pose.hop;
+  const bend = state === 'reel' ? tension : state === 'bite' ? .5 : 0;
+  let tx = W*.38+bend*3, ty = WL-40+bend*18;
+  if (state === 'charging'){ tx = lerp(tx, W*.03, Math.min(1,st*3)); ty = WL-40; }
+
+  let bx = null, by = WL;
+  if (state === 'casting'){
+    const u = clamp(st/.65,0,1);
+    bx = lerp(tx,cast.x,u); by = lerp(ty,WL,u)-Math.sin(u*Math.PI)*28;
+  } else if (state === 'waiting' || state === 'nibble' || state === 'bite'){
+    bx = Math.round(cast.x);
+    by = WL+Math.sin(t*2.6) + (state === 'nibble' ? Math.abs(Math.sin(st*18))*3 : state === 'bite' ? 7 : 0);
+    const hookY = Math.round(WL+(bedY(bx)-WL)*.68+(state === 'bite' ? 6 : 0));
+    ctx.globalAlpha = .55; pline(ctx,bx,by+3,bx,hookY,'#f4fbf9'); ctx.globalAlpha = 1;
+    R(ctx,bx,hookY,1,3,'#f4fbf9'); R(ctx,bx-2,hookY+3,2,1,'#f4fbf9'); R(ctx,bx-3,hookY+1,1,2,'#f4fbf9'); R(ctx,bx-1,hookY+1,3,2,cast.bait.col);
+    const f = catchF.f;
+    if (f.id !== 'junk'){
+      const near = state === 'waiting' ? (cast.nibbles > 0 ? clamp(st/cast.wait,0,1)*.9 : clamp((st-cast.wait+1.6)/1.6,0,1)) : 1;
+      const gap = state === 'nibble' ? Math.abs(Math.cos(st*9))*3 : 0;
+      const fx = bx+f.L*.5+gap+(1-near)*W*.6;
+      putFish(ctx, f, fx, hookY+2, f.L, -1, t*7, '#051a20', .75);
+      if (f.r >= 4) for (let i=0;i<3;i++) if (Math.sin(t*6+i*2) > 0) sparkle(fx+Math.cos(t*2+i*2.1)*f.L*.6, hookY+Math.sin(t*3+i*2)*10, f.glow || '#ffd34d');
+    }
+  } else if (state === 'reel' || state === 'result'){
+    const f = catchF.f, d = state === 'result' ? 0 : dist;
+    bx = lerp(W*.37, cast.x, d);
+    by = WL+(running ? Math.sin(t*30)*2 : 1)+2;
+    const fy = WL+10+(bedY(bx)-WL)*.5*d+Math.sin(t*(running?9:3))*(running?4:2);
+    const dir = running ? 1 : -1, mx = bx+(running ? Math.sin(t*11)*3 : 0)+3;
+    pline(ctx,bx,by,mx,fy, tension > .75 ? '#ff5a36' : '#f4fbf9');
+    if (state === 'reel'){
+      putFish(ctx, f, mx-dir*f.L*.5, fy, f.L, dir, t*(running?22:8), '#051a20', .88);
+      if (f.r >= 4 && Math.sin(t*8) > 0) sparkle(mx-dir*f.L*.5+Math.sin(t*5)*f.L*.5, fy+Math.cos(t*7)*8, f.glow || '#ffd34d');
+    }
+    if (running && Math.random() < .15) splash(bx,2);
+  }
+
+  ctx.globalAlpha = .2;
+  for (let k=0;k<38;k++) ctx.drawImage(actor, 0, OY+8-k, 64, 1, pose.ax-OX+Math.round(Math.sin(t*3+k*.9)), WL+5+k, 64, 1);
+  ctx.globalAlpha = 1;
+  for (let x=0;x<W;x++) R(ctx, x, WL+Math.round(Math.sin(x*.11+t*(2+cur.c))*(.8+cur.c*.25)), 1, 1, ((x+Math.floor(t*6))%9 < 6) ? mix('#e8f6ee', m.colors[0], .6*sky.night) : m.colors[0]);
+  if (m.id === 'bueng') for (const [u,i] of [[.38,0],[.47,1],[.66,2],[.77,3],[.97,4]]){
+    const x = Math.round(W*u), y = WL+1+Math.round(Math.sin(t*2+i));
+    disc(ctx,x,y,6,1,'#2f7a3e'); R(ctx,x-4,y-1,7,1,'#5fae5a'); R(ctx,x+1,y,3,2,m.colors[0]);
+    if (i%2 === 0){ R(ctx,x-4,y-5,5,4,'#f47aa8'); R(ctx,x-3,y-6,3,1,'#ffd0e2'); R(ctx,x-2,y-4,1,2,'#ffe58a'); }
+  }
+
+  drawRaft();
+  ctx.drawImage(actor, pose.ax-OX, pose.ay-OY);
+
+  // Companion stays on the raft beside the angler, never underneath the character.
+  const companion = activePet();
+  if (companion) {
+    const petEmoji = ({dog:'🐶',cat:'🐱',shiba:'🐕',siamese:'🐈',turtle:'🐢',parrot:'🦜'})[companion.id] || companion.emoji || '🐾';
+    const petX = Math.round(W * .265);
+    const petY = Math.round(WL - 10 + Math.sin(t * 3.2) * 1.2);
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `${Math.max(13, Math.round(W * .052))}px sans-serif`;
+    ctx.globalAlpha = .28;
+    disc(ctx, petX, WL - 1, 7, 2, '#14262d');
+    ctx.globalAlpha = 1;
+    ctx.fillText(petEmoji, petX, petY);
+    ctx.restore();
+  }
+
+  const rod = rodOf(save.rod), cx = (hx+tx)/2, cy = Math.min(hy,ty)-(state === 'charging' ? 0 : 9);
+  curve(ctx, hx-3,hy+2, cx,cy, tx,ty, rod.col, rod.i ? 2 : 1);
+  for (const u of [.3,.55,.8]){ const v = 1-u; R(ctx, v*v*(hx-3)+2*v*u*cx+u*u*tx, v*v*(hy+2)+2*v*u*cy+u*u*ty, 1, 2, rod.grip); }
+  if ((rod.price >= 36000 || save.rods[rod.id] >= 7) && Math.sin(t*4) > .5) sparkle(tx,ty,rod.grip);
+  pline(ctx, hx-4,hy+3, hx+1,hy-1, '#14262d', 2);
+  R(ctx,hx-2,hy+2,4,4,INK); R(ctx,hx-1,hy+3,2,2,['#9aa7ad','#d5dde0','#46a0e1','#e4572e','#ffd34d'][Math.min(4,Math.ceil(save.acc.reel/2.5))]);
+  R(ctx, hx-1,hy, 3,2, '#efb98e');
+
+  const headX = pose.ax+head.hx, headY = pose.ay+head.hy+pose.hop;
+  if (pose.mood === 'strain' || pose.mood === 'panic'){
+    const n = pose.mood === 'panic' ? 2 : 1;
+    for (let i=0;i<n;i++){
+      const k = (t*1.4+i*.5)%1, x = headX-11-i*4, y = headY-4+k*9;
+      R(ctx,x,y,1,1,'#2f8fd8'); R(ctx,x-1,y+1,3,2,'#46a0e1'); R(ctx,x,y+1,1,1,'#dff4ff');
+    }
+  }
+  if (pose.mood === 'happy') for (let i=0;i<4;i++){ const a = -2.9+i*.8; sparkle(headX+Math.cos(a)*18, headY+Math.sin(a)*16, '#ff9f1c'); }
+
+  if (bx !== null){
+    const sag = state === 'reel' ? (1-tension)*12 : 10;
+    curve(ctx, tx,ty, (tx+bx)/2, (ty+by)/2+sag, bx,by-5, tension > .75 && state === 'reel' ? '#ff5a36' : INK);
+    bobber(bx,by-1);
+  } else { pline(ctx,tx,ty,tx+1,ty+9,INK); bobber(tx+1,ty+13); }
+
+  if (state === 'charging'){
+    const x = castX(power);
+    for (let i=1;i<24;i+=2){ const u = i/24, v = 1-u; R(ctx, v*v*tx+2*v*u*(tx+x)/2+u*u*x, v*v*ty+2*v*u*(ty-28)+u*u*(WL-2), 1, 1, INK); }
+    for (let a=0;a<6.28;a+=.4) R(ctx, x+Math.cos(a)*7, WL+Math.sin(a)*2.5, 2, 1, '#ff5a36');
+  }
+  if (state === 'bite'){
+    const x = Math.round(cast.x), y = WL-26+Math.round(Math.sin(t*12)), r = catchF.f.r;
+    R(ctx,x-5,y,11,13,INK); R(ctx,x-4,y+1,9,11, r === 4 ? '#f29100' : r === 5 ? '#b04fe0' : '#ff5a36'); R(ctx,x-1,y+2,3,5,'#fff'); R(ctx,x-1,y+9,3,2,'#fff'); R(ctx,x-1,y+13,3,2,INK);
+  }
+  if (m.id === 'lamthan') for (let i=0;i<9;i++) if (Math.sin(t*2+i*1.7) > .2) R(ctx, (i*41+Math.sin(t*.7+i)*8+W)%W, WL-10-(i*17)%34+Math.cos(t+i)*3, 1, 1, '#f4ff7a');
+  if (m.id === 'japan') for (let i=0;i<14;i++) R(ctx, ((i*43+t*7+Math.sin(t+i)*6)%(W+8))-4, ((i*19+t*9)%(WL+6))-3, 2, 1, i%2 ? '#f8a8c8' : '#ffd8e8');
+  if (m.id === 'alaska' || m.id === 'arctic') for (let i=0;i<22;i++) R(ctx, ((i*37+Math.sin(t+i)*5)%W+W)%W, ((i*23+t*(8+i%4))%(WL+4))-2, 1, 1, '#ffffff');
+  if (m.id === 'arctic') for (const [u,i] of [[.4,0],[.66,1],[.93,2]]){ const x = Math.round(W*u), y = WL+Math.round(Math.sin(t*1.6+i*2)); R(ctx,x-7,y-1,14,3,'#eef8ff'); R(ctx,x-4,y+2,9,2,'#a8d4f0'); }
+  if ((m.id === 'swamp' || m.id === 'amazon' || m.id === 'bueng') && sky.night > .4) for (let i=0;i<10;i++) if (Math.sin(t*2+i*1.9) > .1) R(ctx, (i*41+Math.sin(t*.6+i)*9+W)%W, WL-7-(i*13)%30+Math.cos(t+i)*3, 1, 1, '#e8ff6a');
+  for (const s of splashes) R(ctx, s.x, s.y, s.life > .35 ? 2 : 1, s.life > .35 ? 2 : 1, '#f4fbf9');
+}
+
+/* ---------- panels ---------- */
+let panel = '', bookMap = 0, shopTab = 'rod', resetArmed = false;
+let houseMode = false;
+const overlayOpen = () => !$('card').hidden || !$('panel').hidden;
+const caughtIn = id => FISH.filter(f => f.map === id && save.log[f.id]).length;
+const totalIn = id => FISH.filter(f => f.map === id).length;
+function hud(){
+  $('coins').textContent = num(save.coins) + ' เหรียญ';
+  $('hint').textContent = 'Lv.' + level() + ' · ' + map().name + ' · จับได้ ' + num(save.count) + ' ตัว';
+  $('buffs').replaceChildren(...Object.entries(BUFFS).filter(([k]) => save.buffs[k] > 0).map(([k,B]) => el('span', {}, B.label + ' · ' + save.buffs[k])));
+  alerts();
+  $('devTag').hidden = !dev.on;
+  statusBar();
+  if (houseMode) renderTray();
+}
+// the clock strip changes on its own, so it only touches the page when the words change
+let statusText = '';
+function statusBar(){
+  const cur = currentNow(), b = baitOf(save.bait);
+  const time = clockText(save.clock) + ' ' + PHASES[phaseNow()] + ' · ' + weatherNow().icon + ' ' + weatherNow().name + ' · ' + flowName(cur.c) + (cur.c >= .5 ? (cur.dir > 0 ? ' ▶' : ' ◀') : '');
+  const bait = 'เหยื่อ: ' + b.name + (b.pack ? ' ×' + (save.baits[b.id] || 0) : '');
+  if (time + bait === statusText) return;
+  statusText = time + bait; $('timeBtn').textContent = time; $('baitBtn').textContent = bait;
+}
+const TITLES = {shop:'ร้านเบ็ด', book:'สมุดปลา', map:'แผนที่', quest:'เควส', time:'เวลา กระแสน้ำ ความยาก', tank:'ตู้ปลา', pets:'บ้านสัตว์เลี้ยง', menu:'เมนู', chars:'ตัวละคร', museum:'พิพิธภัณฑ์ปลา', treasure:'สมบัติใต้น้ำ', dev:'เมนู Dev'};
+function openPanel(kind){
+  if (!$('card').hidden) return;
+  panel = kind; held = false; $('act').classList.remove('down');
+  if (state === 'charging') toIdle();
+  if (kind === 'book') bookMap = MAPS.indexOf(map());
+  resetArmed = false; $('panel').hidden = false; renderPanel(); $('panelBody').scrollTop = 0;
+  if (kind === 'map') $('panelBody').querySelector('.here')?.scrollIntoView({block:'center'});
+}
+function closePanel(){ $('panel').hidden = true; panel = ''; tankNews = []; hud(); }
+function renderPanel(){
+  const body = $('panelBody'), y = body.scrollTop;
+  $('panelTitle').textContent = TITLES[panel]; $('panelSub').textContent = ''; body.replaceChildren();
+  ({shop:shopView, book:bookView, map:mapView, quest:questView, time:timeView, tank:tankView, pets:petView, menu:menuView, chars:charView, museum:museumView, treasure:treasureView, dev:devView})[panel](body);
+  body.scrollTop = y;
+}
+function chime(){ wakeAudio(); [784,988,1319].forEach((f,i) => tone(f,.16,'square',i*.08,.07)); }
+function done(ok){ if (!ok) return; persist(); hud(); chime(); renderPanel(); }
+const canvasIcon = draw => { const c = el('canvas'); draw(c); return c; };
+const jump = fn => () => { fn(); $('panelBody').scrollTop = 0; renderPanel(); };
+
+/* shop: rods, accessories, bait, skills */
+const SHOP_TABS = {rod:'คันเบ็ด', acc:'อุปกรณ์', bait:'เหยื่อ', skill:'สกิล'};
+function shopView(body){
+  $('panelSub').textContent = 'มี ' + num(save.coins) + ' เหรียญ';
+  body.append(el('div', {class:'tabs'}, ...Object.entries(SHOP_TABS).map(([k,label]) =>
+    el('button', {id:'tab-'+k, 'aria-pressed':String(k === shopTab), onclick:jump(() => { shopTab = k; })}, label + (k === 'skill' && freePoints() > 0 ? ' (' + freePoints() + ')' : '')))));
+  ({rod:rodShop, acc:accShop, bait:baitShop, skill:skillShop})[shopTab](body);
+}
+const meter = (label, v) => el('span', {class:'stat'}, label, el('i', {style:'--v:' + Math.round(clamp(v,0,1)*100) + '%'}));
+function rodShop(body){
+  for (const r of RODS.slice().sort((a,b) => Number(b.id === save.rod) - Number(a.id === save.rod))){
+    const p = save.rods[r.id], own = p !== undefined, using = save.rod === r.id;
+    const buttons = el('div', {class:'btns'},
+      el('button', {id:'rod-'+r.id, disabled:using || (!own && save.coins < r.price), onclick:() => done(buyRod(r.id))}, using ? 'กำลังใช้' : own ? 'ใช้คันนี้' : 'ซื้อ ' + num(r.price)));
+    if (own) buttons.append(el('button', {id:'plus-'+r.id, disabled:p >= 10 || save.coins < enhanceCost(r,p), onclick:() => done(enhance(r.id))}, p >= 10 ? 'ตีบวกเต็มแล้ว' : 'ตีบวก ' + num(enhanceCost(r,p))));
+    const pk = perkText(r.perk);
+    body.append(el('div', {class:'gear' + (using ? ' here' : '')}, canvasIcon(c => rodIcon(c,r)),
+      el('div', {}, el('strong', {}, r.name + (p ? ' +' + p : '')),
+        el('div', {class:'stats'}, meter('แรง', (r.power-.6)/3), meter('สาว', (r.speed-.8)/.85), meter('โชค', (r.luck-.8)/1.4), meter('ต้านน้ำ', r.control/.85)),
+        pk ? el('small', {class:'perk'}, pk) : ''),
+      buttons));
+  }
+}
+function accShop(body){
+  for (const [k,A] of Object.entries(ACC)){
+    const l = save.acc[k];
+    body.append(el('div', {class:'gear'}, canvasIcon(c => accIcon(c,k)),
+      el('div', {}, el('strong', {}, A.label + ' Lv.' + l), el('span', {class:'pips'}, '■'.repeat(l) + '□'.repeat(10-l)), el('small', {}, A.effect(l)), l < 10 ? el('small', {class:'next'}, 'ถัดไป: ' + A.effect(l+1)) : ''),
+      el('div', {class:'btns'}, el('button', {id:'acc-'+k, disabled:l >= 10 || save.coins < ACC_PRICE[l], onclick:() => done(buyAcc(k))}, l < 10 ? 'อัพเกรด ' + num(ACC_PRICE[l]) : 'สูงสุดแล้ว'))));
+  }
+}
+function baitShop(body){
+  for (const b of BAITS){
+    const have = save.baits[b.id] || 0, using = save.bait === b.id;
+    const buttons = el('div', {class:'btns'},
+      el('button', {id:'use-'+b.id, disabled:using || (b.pack && !have), onclick:() => { save.bait = b.id; persist(); hud(); renderPanel(); }}, using ? 'กำลังใช้' : 'ใช้'));
+    if (b.pack) for (const n of [1,5]) buttons.append(el('button', {id:'bait'+n+'-'+b.id, disabled:save.coins < b.price*n, onclick:() => done(buyBait(b.id,n))}, '+' + b.pack*n + ' · ' + num(b.price*n)));
+    body.append(el('div', {class:'gear' + (using ? ' here' : '')}, canvasIcon(c => baitIcon(c,b)),
+      el('div', {}, el('strong', {}, b.name), el('span', {class:'pips'}, b.pack ? 'มี ' + have : ''), el('small', {}, baitText(b))),
+      buttons));
+  }
+}
+
+
+/* ---------- home decorating: the room is the editor. Pick from the tray, drag things where you like ---------- */
+// box = [left, top, right, bottom] around a thing's anchor, in art pixels.
+// at = default spot as a share of the room: floor things use (centre x, where the feet stand on the floor),
+// wall things use (centre x, centre y on the wall). Dragged spots are saved the same way, so they fit any screen.
+const HOUSE_ITEMS = [
+  {id:'plant', name:'ต้นไม้กระถาง', price:0, box:[-12,-23,12,7], at:[.13,.94]},
+  {id:'rug', name:'พรมลายสวย', price:160, box:[-32,-13,32,13], at:[.50,.76]},
+  {id:'lamp', name:'โคมไฟ', price:180, box:[-8,-17,8,11], at:[.60,.14]},
+  {id:'curtain', name:'ผ้าม่านสีฟ้า', price:280, wall:true, box:[-26,-19,26,17], at:[.64,.50]},
+  {id:'picture', name:'ภาพติดผนัง', price:220, wall:true, box:[-11,-10,11,7], at:[.36,.36]},
+  {id:'sofa', name:'โซฟานุ่ม', price:250, box:[-20,-13,20,15], at:[.25,.62]},
+  {id:'table', name:'โต๊ะไม้', price:320, box:[-17,-12,17,14], at:[.55,.66]},
+  {id:'lantern', name:'โคมไฟตั้งพื้น', price:360, box:[-8,-20,8,7], at:[.08,.32]},
+  {id:'clock', name:'นาฬิกาแขวน', price:400, wall:true, box:[-8,-11,8,6], at:[.91,.24]},
+  {id:'bookshelf', name:'ชั้นหนังสือ', price:480, box:[-13,-23,13,20], at:[.40,.10]},
+  {id:'fish', name:'ตู้ปลาตั้งพื้น', price:550, box:[-18,-17,18,13], at:[.82,.68]},
+  {id:'bed', name:'เตียงนอน', price:700, box:[-20,-20,20,17], at:[.80,.30]},
+  {id:'trophy', name:'ถ้วยรางวัล', price:950, box:[-9,-13,9,7], at:[.58,.44]}
+];
+// r(x, y, w, h, colour) paints relative to the anchor, so the room and the tray share one drawing
+const HOUSE_ART = {
+  plant(r){ r(-8,-5,16,12,'#9b5736'); r(-7,-4,14,3,'#d18b51'); r(-2,-19,4,16,'#3d7745'); r(-12,-15,10,8,'#4f9854'); r(2,-18,10,9,'#43894d'); r(-7,-23,8,8,'#76bd61'); r(3,-12,7,6,'#69ad5c'); },
+  sofa(r){ r(-20,-8,40,19,'#365b75'); r(-20,-13,8,19,'#28475f'); r(12,-13,8,19,'#28475f'); r(-16,-10,32,13,'#6b9caf'); r(-13,-8,12,8,'#8fc0c5'); r(2,-8,11,8,'#8fc0c5'); r(-16,11,5,4,'#62432f'); r(11,11,5,4,'#62432f'); },
+  lamp(r){ r(-2,-7,4,17,'#785038'); r(-8,-17,16,10,'#d99a45'); r(-6,-15,12,6,'#ffe38a'); r(-5,8,10,3,'#60432e'); },
+  table(r){ r(-17,-8,34,8,'#bd8950'); r(-16,-2,32,4,'#8d5b36'); r(-14,2,5,12,'#67452f'); r(9,2,5,12,'#67452f'); r(-7,-12,14,4,'#e2b96f'); },
+  fish(r){ r(-15,-14,30,27,'#527b91'); r(-12,-11,24,21,'#83d2d9'); r(-9,-8,18,2,'#d5f2e8'); r(-8,-3,6,4,'#f1a64e'); r(2,-6,6,4,'#e58a4a'); r(7,-4,2,2,'#203b43'); r(-18,-17,36,3,'#d9e6d9'); },
+  bed(r){ r(-20,-20,40,34,'#795039'); r(-17,-17,34,27,'#739eae'); r(-15,-15,12,8,'#f4e9d2'); r(-1,-15,15,8,'#f4e9d2'); r(-17,-4,34,11,'#5b8297'); r(-20,13,5,4,'#563b2b'); r(15,13,5,4,'#563b2b'); },
+  bookshelf(r){ r(-13,-23,26,43,'#6f472d'); for (const y of [-19,-7,5]) r(-10,y,20,2,'#d6aa68');
+    ['#4e8a8b','#b95e4e','#d6b75d'].forEach((c,i) => { r(-9+i*7,-17,4,9,c); r(-8+i*6,-5,4,9,['#b95e4e','#62955a','#4e8a8b'][i]); r(-9+i*6,8,4,9,c); }); },
+  clock(r){ r(-8,-11,16,17,'#70482f'); r(-6,-9,12,13,'#f4e3b7'); r(-1,-7,2,6,'#55402d'); r(0,-1,5,2,'#55402d'); },
+  picture(r){ r(-11,-10,22,17,'#70482f'); r(-8,-7,16,11,'#8dc4bd'); r(-7,1,7,3,'#57945e'); r(2,-4,4,5,'#f1ce70'); },
+  rug(r){ r(-32,-13,64,26,'#8b4a42'); r(-30,-11,60,22,'#bd695d'); r(-26,-8,52,16,'#e7b27c'); for (let x=-21;x<=17;x+=10) r(x,-4,4,8,'#bd695d'); },
+  curtain(r){ r(-26,-19,52,3,'#795039'); for (const x of [-25,15]){ r(x,-16,10,33,'#4c8fae'); r(x+3,-14,3,29,'#9bd1d8'); r(x,2,10,3,'#f2c45f'); } },
+  lantern(r){ r(-2,-20,4,23,'#765039'); r(-7,-20,14,10,'#d89b49'); r(-5,-18,10,6,'#ffe58c'); r(-8,4,16,3,'#60432e'); },
+  trophy(r){ r(-5,-13,10,11,'#edc24f'); r(-9,-12,4,8,'#d49a36'); r(5,-12,4,8,'#d49a36'); r(-2,-2,4,6,'#b27a2d'); r(-8,4,16,3,'#80502f'); }
+};
+const HOUSE_THEMES = [
+  {id:'wood', name:'บ้านไม้คลาสสิก', price:0, wall:'#f5d9ad', floor:'#a76e43', accent:'#8b5a35', sky:'#a9dce0'},
+  {id:'coast', name:'บ้านริมทะเล', price:800, wall:'#c8eff0', floor:'#d6b77b', accent:'#398eaa', sky:'#8fd0ee'},
+  {id:'garden', name:'บ้านสวนสดชื่น', price:1500, wall:'#d8edc5', floor:'#98734e', accent:'#5b9a63', sky:'#bfe6e0'},
+  {id:'night', name:'บ้านแสงดาว', price:2200, wall:'#344b70', floor:'#51415f', accent:'#f4c96b', sky:'#18233f'}
+];
+let houseSel = null, houseTab = 'items', houseThemeSel = null, houseDrag = null;
+const wallHeight = () => Math.round(H*.4);
+function houseSpot(it){
+  const wallH = wallHeight(), saved = save.house.pos[it.id], [fx,fy] = Array.isArray(saved) ? saved : it.at, [l,top,right,b] = it.box;
+  const x = clamp(Math.round(fx*W), 2-l, W-2-right);
+  const y = it.wall ? clamp(Math.round(fy*wallH), 2-top, wallH-5-b) : clamp(Math.round(wallH + fy*(H-wallH)), wallH+6, H-3) - b;
+  return {x, y};
+}
+function moveItem(it, x, y){
+  const share = (px,py) => [px/W, it.wall ? py/wallHeight() : (py + it.box[3] - wallHeight())/(H - wallHeight())];
+  save.house.pos[it.id] = share(x,y);
+  const s = houseSpot(it); save.house.pos[it.id] = share(s.x,s.y);      // keep what is stored inside the room
+}
+// back to front: rug, then the wall, then furniture by how low its feet stand
+function houseLayers(){
+  const rank = it => it.id === 'rug' ? 0 : it.wall ? 1 : 2;
+  return HOUSE_ITEMS.filter(it => save.house.placed.includes(it.id) || it.id === houseSel)
+    .map(it => ({it, ...houseSpot(it)}))
+    .sort((a,b) => rank(a.it)-rank(b.it) || (rank(a.it) === 2 ? (a.y+a.it.box[3])-(b.y+b.it.box[3]) : 0));
+}
+function drawHouseScene(){
+  const th = HOUSE_THEMES.find(x => x.id === (houseThemeSel || save.house.theme)) || HOUSE_THEMES[0], wallH = wallHeight();
+  R(ctx,0,0,W,H,th.wall);
+  for (let x=10;x<W;x+=18) R(ctx,x,0,1,wallH,'#0000000d');
+  R(ctx,0,wallH,W,H-wallH,th.floor);
+  for (let y=wallH+12,row=0; y<H+12; y+=12,row++){
+    R(ctx,0,y,W,1,'#00000026');
+    for (let x=(row%2)*20+12; x<W; x+=40) R(ctx,x,y-12,1,12,'#00000026');
+  }
+  R(ctx,0,wallH-4,W,4,th.accent);
+  const dh = Math.min(56, wallH-10);                                    // door
+  R(ctx,8,wallH-dh-2,26,dh+2,'#5b3928'); R(ctx,10,wallH-dh,22,dh,'#8b5737'); R(ctx,13,wallH-dh+4,16,dh-8,'#a96e43'); R(ctx,27,wallH-Math.round(dh/2),3,3,'#f4c85e');
+  const wx = Math.round(W*.64)-21, wy = Math.round(wallH*.5)-14;          // window
+  R(ctx,wx-3,wy-3,48,34,'#68432e'); R(ctx,wx,wy,42,28,th.sky);
+  if (th.id === 'night'){ for (const [u,v] of [[6,5],[15,11],[33,4],[37,19],[10,21]]) R(ctx,wx+u,wy+v,1,1,'#fff0b8'); R(ctx,wx+27,wy+6,6,6,'#fff0b8'); }
+  else { R(ctx,wx,wy+19,42,9,th.id === 'coast' ? '#3f97b8' : '#72a96a'); R(ctx,wx+29,wy+4,7,7,'#fff0b3'); }
+  R(ctx,wx+20,wy,2,28,'#f4e2b8'); R(ctx,wx,wy+13,42,2,'#f4e2b8');
+
+  for (const {it,x,y} of houseLayers()){
+    const [l,top,right,b] = it.box, owned = save.house.placed.includes(it.id);
+    ctx.globalAlpha = owned ? 1 : .6;                                    // not bought yet: a see-through preview
+    if (!it.wall && it.id !== 'rug') R(ctx,x+l-1,y+b-3,right-l+2,4,'#00000030');
+    HOUSE_ART[it.id]((dx,dy,w,h,c) => R(ctx,x+dx,y+dy,w,h,c));
+    ctx.globalAlpha = 1;
+  }
+  const it = HOUSE_ITEMS.find(i => i.id === houseSel);
+  if (it){                                                               // dashed frame, drawn on top of everything
+    const s = houseSpot(it), x = s.x+it.box[0]-2, y = s.y+it.box[1]-2, w = it.box[2]-it.box[0]+4, h = it.box[3]-it.box[1]+4;
+    for (let i=0;i<w;i+=2){ const c = i%4 ? '#29483d' : '#fff'; R(ctx,x+i,y,2,1,c); R(ctx,x+i,y+h-1,2,1,c); }
+    for (let i=0;i<h;i+=2){ const c = i%4 ? '#29483d' : '#fff'; R(ctx,x,y+i,1,2,c); R(ctx,x+w-1,y+i,1,2,c); }
+  }
+}
+
+function itemThumb(it){
+  const c = el('canvas', {width:'68', height:'48'}), g = c.getContext('2d'), [l,top,right,b] = it.box;
+  const x = 34-Math.round((l+right)/2), y = 24-Math.round((top+b)/2);
+  HOUSE_ART[it.id]((dx,dy,w,h,col) => R(g,x+dx,y+dy,w,h,col));
+  return c;
+}
+function themeThumb(th){
+  const c = el('canvas', {width:'68', height:'48'}), g = c.getContext('2d');
+  R(g,4,2,60,44,th.wall); R(g,4,28,60,18,th.floor); R(g,4,26,60,3,th.accent); R(g,38,8,18,14,th.sky);
+  return c;
+}
+function buyHouse(price, add){
+  if (save.coins < price) return;
+  save.coins -= price; add(); persist(); chime(); hud();
+}
+function renderTray(){
+  const row = $('houseCards'), sx = row.scrollLeft, h = save.house;
+  $('htab-items').setAttribute('aria-pressed', String(houseTab === 'items'));
+  $('htab-themes').setAttribute('aria-pressed', String(houseTab === 'themes'));
+  const card = (id, pic, name, note, cls, onclick) => el('button', {id, class:'card'+cls, onclick}, pic, el('strong', {}, name), el('small', {}, note));
+  const buy = (price, label, add) => [save.coins < price ? 'ขาดอีก ' + num(price-save.coins) : label + ' ' + num(price), save.coins < price, () => buyHouse(price, add)];
+  let info = '', action = null;
+  if (houseTab === 'items'){
+    row.replaceChildren(...HOUSE_ITEMS.map(it => {
+      const own = h.owned.includes(it.id), placed = h.placed.includes(it.id);
+      return card('hi-'+it.id, itemThumb(it), it.name, placed ? 'อยู่ในห้อง' : own ? 'แตะเพื่อวาง' : num(it.price) + ' เหรียญ',
+        (placed ? ' here' : '') + (houseSel === it.id ? ' sel' : ''), () => {
+          if (own && !placed){ h.placed.push(it.id); persist(); }
+          houseSel = it.id; hud();
+        });
+    }));
+    const it = HOUSE_ITEMS.find(i => i.id === houseSel);
+    if (!it) info = 'แตะของเพื่อวาง แล้วลากในห้องเพื่อย้าย';
+    else if (h.owned.includes(it.id)){
+      info = it.name + ' · ลากในห้องเพื่อย้าย';
+      action = ['เก็บเข้าคลัง', false, () => { h.placed = h.placed.filter(x => x !== it.id); houseSel = null; persist(); hud(); }];
+    } else {
+      info = it.name + ' · ดูตัวอย่างในห้อง';
+      action = buy(it.price, 'ซื้อ', () => { h.owned.push(it.id); h.placed.push(it.id); });
+    }
+  } else {
+    row.replaceChildren(...HOUSE_THEMES.map(th => {
+      const own = h.themes.includes(th.id), using = h.theme === th.id;
+      return card('ht-'+th.id, themeThumb(th), th.name, using ? 'กำลังใช้' : own ? 'แตะเพื่อใช้' : num(th.price) + ' เหรียญ',
+        (using ? ' here' : '') + (houseThemeSel === th.id ? ' sel' : ''), () => {
+          if (own){ h.theme = th.id; houseThemeSel = null; persist(); } else houseThemeSel = th.id;
+          hud();
+        });
+    }));
+    const th = HOUSE_THEMES.find(t => t.id === houseThemeSel);
+    if (th && !h.themes.includes(th.id)){
+      info = th.name + ' · ดูตัวอย่างอยู่';
+      action = buy(th.price, 'ปลดล็อก', () => { h.themes.push(th.id); h.theme = th.id; houseThemeSel = null; });
+    } else info = 'ธีมที่ปลดล็อกแล้วสลับใช้ได้ฟรี';
+  }
+  $('houseInfo').textContent = info;
+  const b = $('houseAction'); b.hidden = !action;
+  if (action){ b.textContent = action[0]; b.disabled = action[1]; b.onclick = action[2]; }
+  row.scrollLeft = sx;
+}
+function houseTo(tab){ houseTab = tab; houseSel = houseThemeSel = null; $('houseCards').scrollLeft = 0; renderTray(); }
+function enterHouse(){
+  if (!$('card').hidden) return;
+  if (auto) setAuto(false);
+  held = false; $('act').classList.remove('down'); toIdle(); splashes = []; $('toast').hidden = true;
+  houseMode = true; houseSel = houseThemeSel = null; houseTab = 'items';
+  document.body.classList.add('house-mode'); $('houseTray').hidden = false;
+  hud(); resize(); $('houseCards').scrollLeft = 0;
+}
+function leaveHouse(){
+  houseMode = false; houseSel = houseThemeSel = houseDrag = null;
+  document.body.classList.remove('house-mode'); $('houseTray').hidden = true; $('toast').hidden = true;
+  resize(); hud(); toIdle();
+}
+// drag things around the room
+function artPoint(e){ const r = cv.getBoundingClientRect(); return {x:(e.clientX-r.left)/PX, y:(e.clientY-r.top)/PX}; }
+function houseDown(e){
+  if (!houseMode) return;
+  const p = artPoint(e), hit = houseLayers().reverse().find(({it,x,y}) => save.house.placed.includes(it.id) &&
+    p.x >= x+it.box[0]-2 && p.x <= x+it.box[2]+2 && p.y >= y+it.box[1]-2 && p.y <= y+it.box[3]+2);
+  if (!hit && houseTab === 'themes') return;            // tapping the room must not drop a theme preview
+  houseSel = hit ? hit.it.id : null; houseThemeSel = null; houseTab = 'items';
+  renderTray();
+  if (!hit) return;
+  houseDrag = {it:hit.it, dx:hit.x-p.x, dy:hit.y-p.y, moved:false};
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  const row = $('houseCards'), c = $('hi-'+hit.it.id);
+  row.scrollLeft = c.offsetLeft - (row.clientWidth - c.offsetWidth)/2;
+}
+function houseMove(e){
+  if (!houseDrag) return;
+  const p = artPoint(e); houseDrag.moved = true;
+  moveItem(houseDrag.it, Math.round(p.x+houseDrag.dx), Math.round(p.y+houseDrag.dy));
+}
+function houseUp(){ if (houseDrag && houseDrag.moved) persist(); houseDrag = null; }
+
+/* ---------- menu: everything that is not needed while casting ---------- */
+const questAlert = () => save.quests.some(q => q.have >= q.need) || dailyAlert();
+const museumAlert = () => FISH.some(f => save.log[f.id] && !save.museum.donated[f.id]);
+function alerts(){
+  const dot = (id, on) => $(id).classList.toggle('dot', !!on);
+  dot('shopBtn', freePoints() > 0);
+  dot('mapBtn', MAPS.some(m => !save.unlocked.includes(m.id) && save.coins >= m.price));
+  dot('menuBtn', questAlert() || tankAlert() || save.treasure.chests > 0);
+}
+function menuView(body){
+  const items = [
+    ['quest', 'เควส', questAlert(), 'ภารกิจและรายวัน'],
+    ['tank', 'ตู้ปลา', tankAlert(), 'เลี้ยง ' + save.tank.fish.length + ' ตัว'],
+    ['pets', 'สัตว์เลี้ยง', false, (activePet() || {}).name || 'ยังไม่มี'],
+    ['chars', 'ตัวละคร', false, curChar().name],
+    ['museum', 'พิพิธภัณฑ์', museumAlert(), 'บริจาคปลา'],
+    ['treasure', 'หีบสมบัติ', save.treasure.chests > 0, 'มี ' + save.treasure.chests + ' หีบ']];
+  body.append(
+    el('div', {class:'menu'}, ...items.map(([k,label,on,sub]) =>
+      el('button', {id:'menu-'+k, class:on ? 'dot' : '', onclick:() => openPanel(k)}, el('strong', {}, label), el('small', {}, sub)))),
+    el('button', {id:'mute', 'aria-pressed':String(save.muted), onclick:() => { save.muted = !save.muted; persist(); renderPanel(); }}, 'เสียง: ' + (save.muted ? 'ปิด' : 'เปิด')));
+}
+
+/* ---------- companion pets ---------- */
+const PETS = [
+  {id:'dog',type:'dog',name:'เจ้าถ่าน',emoji:'🐶',kind:'สุนัข',price:0,desc:'เพื่อนซื่อสัตย์ เพิ่มรายได้จากการขายปลา 10%'},
+  {id:'cat',type:'cat',name:'มะลิ',emoji:'🐱',kind:'แมว',price:900,desc:'นักล่าผู้ว่องไว เพิ่มรายได้ 6%'},
+  {id:'shiba',type:'dog',name:'ชิบะ',emoji:'🐕',kind:'สุนัขชิบะ',price:1800,desc:'ร่าเริงและขยัน เพิ่มรายได้ 9%'},
+  {id:'siamese',type:'cat',name:'ถุงเงิน',emoji:'🐈',kind:'แมววิเชียรมาศ',price:2100,desc:'สายตาเฉียบคม เพิ่มรายได้ 12%'},
+  {id:'turtle',type:'turtle',name:'เต่าน้อย',emoji:'🐢',kind:'เต่า',price:1250,desc:'ใจเย็นและอดทน เพิ่มรายได้ 8%'},
+  {id:'parrot',type:'parrot',name:'เจ้าจ๋อ',emoji:'🦜',kind:'นกแก้ว',price:1600,desc:'นกแก้วนำโชค เพิ่มรายได้ 5%'}
+];
+// v0.1.9: ปรับราคาซื้อและราคาขายทุกหมวดขึ้น 40% (รายการฟรียังคงฟรี)
+for (const m of MAPS) m.price = priceUp(m.price);
+for (const r of RODS) r.price = priceUp(r.price);
+for (const c of CHARS) c.price = priceUp(c.price);
+for (const b of BAITS) b.price = priceUp(b.price);
+for (const p of PETS) p.price = priceUp(p.price);
+for (let i = 0; i < ACC_PRICE.length; i++) ACC_PRICE[i] = priceUp(ACC_PRICE[i]);
+for (let i = 0; i < TANK_PRICE.length; i++) TANK_PRICE[i] = priceUp(TANK_PRICE[i]);
+for (let i = 0; i < FILTER_PRICE.length; i++) FILTER_PRICE[i] = priceUp(FILTER_PRICE[i]);
+for (const item of HOUSE_ITEMS) item.price = priceUp(item.price);
+for (const theme of HOUSE_THEMES) theme.price = priceUp(theme.price);
+function activePet(){return PETS.find(p=>p.id===save.pets.active&&save.pets.owned.includes(p.id))||null;}
+function petCare(id,action){const mood=save.pets.care[id]??100;if(action==='feed'){const cost=priceUp(35);if(save.coins<cost||mood>=100)return false;save.coins-=cost;save.pets.care[id]=Math.min(100,mood+30);}else save.pets.care[id]=Math.min(100,mood+18);return true;}
+function petView(body){
+  const active=activePet();
+  $('panelSub').textContent='สัตว์เลี้ยงคู่ใจ · '+(active?'กำลังติดตาม '+active.name:'ยังไม่มีสัตว์เลี้ยง');
+  body.append(el('div',{class:'quest info'},el('strong',{},'🐾 บ้านสัตว์เลี้ยง'),el('small',{},'รับเลี้ยงสุนัข แมว เต่า หรือนกแก้ว แล้วเลือกให้ติดตามเพื่อรับโบนัสเหรียญจากการตกปลา'),el('small',{},'ดูแลด้วยการให้อาหารหรือเล่นด้วยกัน ความสุขยิ่งสูง โบนัสยิ่งเต็ม')));
+  for(const pet of PETS){
+    const own=save.pets.owned.includes(pet.id),using=save.pets.active===pet.id,mood=save.pets.care[pet.id]??100;
+    const moodLabel=mood>=70?'มีความสุข':mood>=35?'อารมณ์ดีปานกลาง':'ต้องการการดูแล';
+    body.append(el('div',{class:'gear'+(using?' here':'')},el('div',{style:'font-size:42px;text-align:center;align-self:center'},pet.emoji),
+      el('div',{},el('strong',{},pet.name+' · '+pet.kind),el('small',{},pet.desc),el('small',{class:'perk'},own?moodLabel+' · ความสุข '+mood+'%':'ค่ารับเลี้ยง '+num(pet.price)+' เหรียญ'),own?el('div',{class:'qbar'},el('i',{style:'width:'+mood+'%;background:linear-gradient(90deg,#f4bd4f,#63c995)'})) : ''),
+      el('div',{class:'btns'},!own?el('button',{disabled:save.coins<pet.price,onclick:()=>{if(save.coins<pet.price)return;save.coins-=pet.price;save.pets.owned.push(pet.id);save.pets.care[pet.id]=100;if(!save.pets.active)save.pets.active=pet.id;done(true);}},'รับเลี้ยง '+num(pet.price)):el('button',{disabled:using,onclick:()=>{save.pets.active=pet.id;done(true);}},using?'กำลังติดตาม':'เลือกติดตาม'),
+      own?el('button',{disabled:mood>=100||save.coins<35,onclick:()=>done(petCare(pet.id,'feed'))},'ให้อาหาร 35'): '',own?el('button',{disabled:mood>=100,onclick:()=>done(petCare(pet.id,'play'))},'เล่นด้วย ❤️') : '')));
+  }
+  if(active){const coin=({dog:10,cat:0,shiba:9,siamese:0,turtle:8,parrot:5}[active.id]||0)*(save.pets.care[active.id]??100)/100;const luck=({dog:0,cat:8,shiba:0,siamese:12,turtle:4,parrot:2}[active.id]||0)*(save.pets.care[active.id]??100)/100;body.append(el('div',{class:'quest info'},el('strong',{},'โบนัสสัตว์เลี้ยง'),el('small',{},(coin?'เหรียญ +'+coin.toFixed(1)+'% ':'')+(luck?'โชค +'+luck.toFixed(1)+'%':'')+' ตามความสุขของสัตว์เลี้ยง')));}
+}
+
+function charView(body){
+  $('panelSub').textContent = 'มี ' + num(save.coins) + ' เหรียญ · ตอนนี้: ' + curChar().name;
+  for (const C of CHARS){
+    const own = !!save.chars[C.id], using = save.char === C.id;
+    const c = el('canvas', {class:'ch'}); charIcon(c, C);
+    body.append(el('div', {class:'gear chr' + (using ? ' here' : ''), 'data-char':C.id}, c,
+      el('div', {}, el('strong', {}, C.name), el('small', {}, C.desc), el('small', {class:'perk'}, C.perkText)),
+      el('div', {class:'btns'}, el('button', {id:'char-'+C.id, disabled:using || (!own && save.coins < C.price), onclick:() => done(buyChar(C.id))}, using ? 'กำลังใช้' : own ? 'ใช้ตัวนี้' : 'ซื้อ ' + num(C.price)))));
+  }
+}
+function skillShop(body){
+  const l = level(), pts = freePoints();
+  body.append(el('div', {class:'quest'}, el('strong', {}, 'นักตกปลาเลเวล ' + l), el('small', {}, 'แต้มสกิลเหลือ ' + pts + ' · ได้ 1 แต้มทุกเลเวล'),
+    el('div', {class:'qbar'}, el('i', {style:'width:' + (l >= 100 ? 100 : (save.xp-xpFor(l))/(xpFor(l+1)-xpFor(l))*100) + '%'})),
+    el('small', {}, l >= 100 ? 'เลเวลสูงสุด' : 'อีก ' + num(Math.ceil(xpFor(l+1)-save.xp)) + ' แต้ม'),
+    el('button', {id:'skill-reset', onclick:() => { for (const k in save.skills) save.skills[k] = 0; persist(); hud(); renderPanel(); }}, 'คืนแต้ม')));
+  for (const [k,[name,what]] of Object.entries(SKILLS)){
+    const v = save.skills[k], add = n => { const x = Math.min(n, freePoints(), SKILL_MAX-save.skills[k]); if (x > 0){ save.skills[k] += x; done(true); } };
+    body.append(el('div', {class:'quest'}, el('strong', {}, name + ' ' + v + '/' + SKILL_MAX), el('small', {}, what),
+      el('div', {class:'qbar'}, el('i', {style:'width:' + v/SKILL_MAX*100 + '%'})), el('small', {}, ''),
+      el('div', {class:'btns'}, ...[1,5].map(n => el('button', {id:'skill'+n+'-'+k, disabled:pts < 1 || v >= SKILL_MAX, onclick:() => add(n)}, '+' + n)))));
+  }
+}
+
+function bookView(body){
+  const all = FISH.filter(f => save.log[f.id]).length, m = MAPS[bookMap], open = save.unlocked.includes(m.id);
+  $('panelSub').textContent = 'สะสมแล้ว ' + num(all) + '/' + num(FISH.length) + ' ชนิด';
+  const step = d => jump(() => { bookMap = (bookMap+d+MAPS.length)%MAPS.length; });
+  const select = el('select', {id:'book-map', onchange:e => jump(() => { bookMap = +e.target.value; })()},
+    ...MAPS.map((x,i) => el('option', {value:String(i)}, (i+1) + '. ' + x.name + ' ' + caughtIn(x.id) + '/' + totalIn(x.id))));
+  select.value = String(bookMap);
+  body.append(el('div', {class:'pager'}, el('button', {id:'book-prev', 'aria-label':'แมพก่อนหน้า', onclick:step(-1)}, '◀'), select, el('button', {id:'book-next', 'aria-label':'แมพถัดไป', onclick:step(1)}, '▶')));
+  if (!open) body.append(el('p', {class:'mapname'}, 'ยังไม่ปลดล็อกแมพนี้'));
+  const grid = el('div', {class:'grid'}); body.append(grid);
+  for (const f of FISH.filter(f => f.map === m.id).sort((a,b) => a.z-b.z || a.r-b.r)){
+    const e = save.log[f.id], c = el('canvas');
+    grid.append(el('div', {class:'cell r'+f.r}, c, el('strong', {}, e ? f.name : '???'),
+      e && f.sci ? el('small', {class:'sci'}, f.sci) : '',
+      el('small', {}, RARITY[f.r-1] + ' · ' + ZONES[f.z]),
+      el('small', {}, 'ออกหากิน: ' + TIMES[f.time]),
+      el('small', {}, f.diet === 'any' ? 'ชอบรำเรืองแสง' : 'ชอบ' + DIETS[f.diet]),
+      el('small', {}, e ? 'หนักสุด ' + kgText(e.best) + ' · ' + e.n + ' ตัว' : 'ยังไม่เคยจับ')));
+    portrait(c, f, e ? null : f.r === 4 ? '#e0b45a' : f.r === 5 ? '#b58ad0' : '#9db8ba', 2.5);
+  }
+}
+
+/* ---------- museum: permanently donate discovered species and claim collection milestones ---------- */
+const MILESTONES=[10,25,50,100,200,400];
+function museumView(body){
+  const donated=Object.keys(save.museum.donated).filter(id=>save.museum.donated[id]).length, discovered=FISH.filter(f=>save.log[f.id]).length;
+  $('panelSub').textContent='บริจาคแล้ว '+num(donated)+' ชนิด · ค้นพบ '+num(discovered)+'/'+num(FISH.length);
+  body.append(el('div',{class:'quest info'},el('strong',{},'หอจัดแสดงปลา'),el('small',{},'บริจาคปลาที่เคยจับได้เพื่อบันทึกเข้าพิพิธภัณฑ์ ปลาในพิพิธภัณฑ์จะไม่ถูกขายหรือหายไปจากสมุดปลา'),el('small',{},'ทุกครั้งที่สะสมครบตามเป้าจะได้รับรางวัลเหรียญ')));
+  for(const n of MILESTONES){const key=String(n),claimed=save.museum.claimed.includes(key),ready=donated>=n;body.append(el('div',{class:'quest'},el('strong',{},'สะสม '+n+' ชนิด'),el('small',{},'รางวัล '+num(n*180)+' เหรียญ'),el('div',{class:'qbar'},el('i',{style:'width:'+Math.min(100,donated/n*100)+'%'})),el('small',{},Math.min(donated,n)+'/'+n),el('button',{disabled:claimed||!ready,onclick:()=>{if(!ready||claimed)return;save.coins+=n*180;save.museum.claimed.push(key);done(true);}},claimed?'รับแล้ว':ready?'รับรางวัล':'สะสมต่อ')));}
+  const grid=el('div',{class:'grid'});body.append(el('p',{class:'mapname'},'ปลาที่ค้นพบ · แตะบริจาคเพื่อจัดแสดง'),grid);
+  for(const f of FISH.filter(f=>save.log[f.id])){const yes=!!save.museum.donated[f.id],c=el('canvas');const cell=el('div',{class:'cell r'+f.r},c,el('strong',{},f.name),el('small',{},RARITY[f.r-1]+' · '+ZONES[f.z]),el('button',{disabled:yes,onclick:()=>{save.museum.donated[f.id]=true;done(true);}},yes?'จัดแสดงแล้ว':'บริจาค'));portrait(c,f,null,2.2);grid.append(cell);}
+}
+function openTreasure(){const T=save.treasure;if(T.chests<1)return false;T.chests--;T.opened++;const roll=Math.random();let msg='';if(roll<.48){const c=Math.round((250+Math.random()*750)*map().pay);save.coins+=c;msg='พบ '+num(c)+' เหรียญ';}else if(roll<.78){const id=pick(['worm','shrimp','pellet','lure','glow']);const n=rint(3,12);save.baits[id]=(save.baits[id]||0)+n;msg='พบ'+baitOf(id).name+' '+n+' ชิ้น';}else if(roll<.94){const id=pick(Object.keys(BUFFS));save.buffs[id]=(save.buffs[id]||0)+BUFFS[id].n;msg='ได้รับพรวิเศษ '+BUFFS[id].label;}else{const c=Math.round(1800*map().pay);save.coins+=c;msg='สมบัติหายาก! '+num(c)+' เหรียญ';}persist();hud();toast('เปิดหีบสมบัติ: '+msg,4);renderPanel();return true;}
+function treasureView(body){const T=save.treasure;$('panelSub').textContent='เปิดแล้ว '+num(T.opened)+' หีบ';body.append(el('div',{class:'quest info'},el('strong',{},'หีบสมบัติใต้น้ำ'),el('small',{},'ระหว่างตกปลาอาจพบหีบสมบัติ หีบมีเหรียญ เหยื่อ พรวิเศษ หรือรางวัลหายาก'),el('div',{class:'big'},'🧰 × '+num(T.chests)),el('button',{disabled:T.chests<1,onclick:()=>openTreasure()},T.chests>0?'เปิดหีบสมบัติ':'ยังไม่มีหีบ')));}
+
+function mapView(body){
+  $('panelSub').textContent = 'มี ' + num(save.coins) + ' เหรียญ · ปลดล็อกแล้ว ' + save.unlocked.length + '/' + MAPS.length;
+  MAPS.forEach((m,i) => {
+    const open = save.unlocked.includes(m.id), here = save.map === m.id, c = el('canvas', {width:'96', height:'48'});
+    const g = c.getContext('2d'), layer = mk(96,48);
+    paintSky(g, m, 96, 26, 600); paintScene(layer.getContext('2d'), m, 96, 48, 26); g.drawImage(layer,0,0);
+    const stars = Math.min(5, 1+Math.floor(i/5));
+    body.append(el('div', {class:'mapcard' + (here ? ' here' : '')}, c,
+      el('div', {}, el('strong', {}, (i+1) + '. ' + m.name), el('small', {}, m.note),
+        el('small', {}, 'ความยาก ' + '★'.repeat(stars) + '☆'.repeat(5-stars) + ' · ' + {fresh:'น้ำจืด', brackish:'น้ำกร่อย', sea:'ทะเล'}[m.water]),
+        el('small', {}, 'เหรียญ x' + m.pay + ' · ปลา ' + caughtIn(m.id) + '/' + totalIn(m.id))),
+      el('button', {id:'map-'+m.id, disabled:here || (!open && save.coins < m.price), onclick:() => travel(m)}, here ? 'อยู่ที่นี่' : open ? 'ย้ายไปแมพนี้' : 'ปลดล็อก ' + num(m.price) + ' เหรียญ')));
+  });
+}
+function travel(m){
+  if (!save.unlocked.includes(m.id)){
+    if (save.coins < m.price) return;
+    save.coins -= m.price; save.unlocked.push(m.id); chime();
+  }
+  save.map = m.id; persist(); splashes = []; toIdle(); buildAmbient(); repaint(); closePanel(); toast('ถึง' + m.name + ' แล้ว');
+}
+
+let questTab = 'quest';
+function questView(body){
+  dailyCheck();
+  body.append(el('div', {class:'tabs d2'}, ...[['quest','เควส'],['daily','รายวัน' + (dailyAlert() ? ' ●' : '')]].map(([k,l]) =>
+    el('button', {id:'qtab-'+k, 'aria-pressed':String(questTab === k), onclick:() => { questTab = k; renderPanel(); }}, l))));
+  if (questTab === 'daily') return dailyView(body);
+  $('panelSub').textContent = 'นับเฉพาะปลาที่จับในแมพของเควส';
+  save.quests.forEach((q,i) => {
+    const ready = q.have >= q.need, m = MAPS.find(m => m.id === q.map);
+    body.append(el('div', {class:'quest'},
+      el('strong', {}, questText(q)), el('small', {}, m.name + ' · รางวัล ' + num(q.reward) + ' เหรียญ'),
+      el('div', {class:'qbar'}, el('i', {style:'width:' + Math.min(100, q.have/q.need*100) + '%'})), el('small', {}, q.have + '/' + q.need),
+      el('button', {id:'quest-'+i, class:ready ? 'claim' : '', onclick:() => {
+        if (ready){ save.coins += q.reward; chime(); toast('รับรางวัล ' + num(q.reward) + ' เหรียญ'); }
+        save.quests.splice(i,1); save.quests.splice(i,0,newQuest()); persist(); hud(); renderPanel();
+      }}, ready ? 'รับรางวัล' : 'เปลี่ยนเควส')));
+  });
+}
+
+const REST = [['dawn','รุ่งเช้า',300],['day','กลางวัน',540],['dusk','เย็น',1020],['night','กลางคืน',1200]];
+function setClock(mins){ save.clock = mins; persist(); if (state !== 'idle') toIdle(); hud(); }
+function timeView(body){
+  const cur = currentNow(), m = map(), p = phaseNow(), here = FISH.filter(f => f.map === m.id), w=weatherNow();
+  $('panelSub').textContent = m.name;
+  const active = here.filter(f => timeFactor(f) >= 1);
+  body.append(el('div', {class:'quest info'},
+    el('strong', {}, clockText(save.clock) + ' น. · ' + PHASES[p]),
+    el('small', {}, w.icon+' '+w.name+' · '+w.desc),
+    el('small', {}, 'กระแส' + flowName(cur.c) + (cur.tide ? ' · ' + cur.tide : '') + (cur.c >= .5 ? ' · ไหล' + (cur.dir > 0 ? 'ออกจากแพ' : 'เข้าหาแพ') : '')),
+    el('small', {}, cur.c >= 2 ? 'น้ำแรง: ปลาตัวใหญ่ออกมามากขึ้น แต่สู้หนักและทุ่นไหลเร็ว' : cur.c < 1 ? 'น้ำนิ่ง: ปลาเล็กชุม สู้เบา' : 'น้ำเอื่อย: ปลากินไว'),
+    el('small', {}, 'ปลาที่คึกตอนนี้ ' + active.length + '/' + here.length + ' ชนิด')));
+  body.append(el('p', {class:'mapname'}, 'พักรอเวลา'),
+    el('div', {class:'dev'}, ...REST.map(([key,label,mins]) => el('button', {id:'rest-'+key, disabled:p === key, onclick:() => { setClock(mins); closePanel(); toast('รอจนถึง' + label); }}, label + ' ' + clockText(mins)))));
+  diffRow(body);
+}
+
+function devView(body){
+  $('panelSub').textContent = 'สำหรับทดสอบเกม ของที่ได้จะถูกเซฟจริง';
+  const act = (id, label, fn) => el('button', {id:'dev-'+id, onclick:() => { fn(); persist(); hud(); if (panel) renderPanel(); }}, label);
+  const flag = (key, label) => el('button', {id:'dev-'+key, 'aria-pressed':String(dev[key]), onclick:() => { dev[key] = !dev[key]; renderPanel(); }}, label + (dev[key] ? ' : เปิด' : ' : ปิด'));
+  const select = el('select', {id:'dev-fish', onchange:e => { dev.force = e.target.value; }}, el('option', {value:''}, 'สุ่มตามปกติ'),
+    ...MAPS.map(m => el('optgroup', {label:m.name}, ...FISH.filter(f => f.map === m.id).map(f => el('option', {value:f.id}, f.name + ' (' + RARITY[f.r-1] + ')')))));
+  select.value = dev.force;
+  body.append(el('div', {class:'dev'},
+    act('coins','+1,000,000 เหรียญ', () => { save.coins += 1000000; }),
+    act('gear','อุปกรณ์สูงสุด', () => {
+      for (const r of RODS) save.rods[r.id] = 10; save.rod = RODS[RODS.length-1].id;
+      for (const k in save.acc) save.acc[k] = 10;
+      save.xp = Math.max(save.xp, xpFor(81)); for (const k in save.skills) save.skills[k] = SKILL_MAX;
+      for (const b of BAITS) if (b.pack) save.baits[b.id] = 999;
+    }),
+    act('maps','ปลดล็อกทุกแมพ', () => { save.unlocked = MAPS.map(m => m.id); }),
+    act('buffs','รับพรวิเศษทุกอย่าง', () => { for (const [k,B] of Object.entries(BUFFS)) save.buffs[k] = B.n; }),
+    act('quests','ทำเควสครบ', () => { save.quests.forEach(q => q.have = q.need); }),
+    act('book','เติมสมุดปลาครบ', () => { for (const f of FISH) save.log[f.id] = save.log[f.id] || {n:1,best:f.max}; }),
+    flag('instant','ปลากินทันที'), flag('nosnap','สายไม่ขาด'), flag('fast','เร่งเวลา x3'),
+    act('tankfill','ตู้เต็ม + ปลาหายาก', () => { save.tank.lv = 8; save.tank.filter = 5; const rare = FISH.filter(f => f.r >= 3); while (tankRoom()) keepFish(pick(rare), 1); }),
+    act('tankwarp','เร่งเวลาตู้ +1 ชม.', () => { for (const t of save.tank.fish) t.ts -= 3600000; }),
+    act('chars','ปลดล็อกตัวละครทั้งหมด', () => { for (const C of CHARS) save.chars[C.id] = 1; }),
+    act('evnext','เริ่มเหตุการณ์สุ่ม (สลับชนิด)', () => { const k = Object.keys(EVENTS); evStart(k[(k.indexOf(ev ? ev.id : '') + 1) % k.length]); }),
+    act('dayreset','รีเซ็ตภารกิจรายวัน', () => { save.daily.day = ''; save.daily.last = ''; save.daily.streak = 0; dailyCheck(); }),
+    act('night','สลับกลางวัน/คืน', () => { save.clock = phaseNow() === 'night' ? 600 : 1260; }),
+    el('label', {for:'dev-fish'}, 'ปลาที่จะกินเบ็ดครั้งต่อไป'), select,
+    act('reset', resetArmed ? 'กดอีกครั้งเพื่อลบเซฟ' : 'ลบเซฟทั้งหมด', () => {
+      if (!resetArmed){ resetArmed = true; return; }
+      const muted = save.muted; save = fresh(); save.muted = muted; fillQuests(); resetArmed = false;
+      toIdle(); buildAmbient(); repaint(); closePanel(); toast('ลบเซฟแล้ว');
+    })));
+}
+
+/* ---------- input ---------- */
+const pointerDown = e => {
+  if (e.cancelable) e.preventDefault();
+  try { if (e.pointerId != null && e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
+  press();
+};
+$('act').addEventListener('pointerdown', pointerDown);
+cv.addEventListener('pointerdown', e => { if (!auto) pointerDown(e); else if (e.cancelable) e.preventDefault(); });
+const pointerUp = () => release();
+addEventListener('pointerup', pointerUp, {passive:true});
+addEventListener('pointercancel', pointerUp, {passive:true});
+addEventListener('blur', pointerUp);
+// Older embedded browsers may not implement Pointer Events; keep touch controls usable there.
+if (!('PointerEvent' in window)) {
+  const touchDown = e => { if (e.cancelable) e.preventDefault(); press(); };
+  $('act').addEventListener('touchstart', touchDown, {passive:false});
+  cv.addEventListener('touchstart', e => { if (!auto) touchDown(e); else if (e.cancelable) e.preventDefault(); }, {passive:false});
+  addEventListener('touchend', pointerUp, {passive:true});
+  addEventListener('touchcancel', pointerUp, {passive:true});
+}
+addEventListener('contextmenu', e => e.preventDefault());
+const onPlayKey = () => document.activeElement === document.body || document.activeElement === $('act');
+addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && onPlayKey()){ e.preventDefault(); if (!e.repeat) press(); } });
+addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'Enter') release(); });
+const tap = (id, fn) => $(id).addEventListener('click', () => { fn(); $(id).blur(); });
+tap('again', () => { $('card').hidden = true; toIdle(); lastMood = 'happy'; moodT = 2; });
+tap('mapBtn', () => openPanel('map'));
+tap('shopBtn', () => openPanel('shop'));
+tap('bookBtn', () => openPanel('book'));
+tap('timeBtn', () => openPanel('time'));
+tap('houseBtn', enterHouse);
+tap('houseExitBtn', leaveHouse);
+tap('menuBtn', () => openPanel('menu'));
+tap('htab-items', () => houseTo('items'));
+tap('htab-themes', () => houseTo('themes'));
+cv.addEventListener('pointerdown', houseDown);
+cv.addEventListener('pointermove', houseMove);
+addEventListener('pointerup', houseUp);
+addEventListener('pointercancel', houseUp);
+$('houseCards').addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)){ e.preventDefault(); $('houseCards').scrollLeft += e.deltaY; } }, {passive:false});
+tap('keep', () => {
+  if (!keepOffer || !tankRoom() || !keepFish(keepOffer.f, keepOffer.kg)) return;
+  save.coins = Math.max(0, save.coins - keepOffer.sale); persist(); hud();
+  toast(keepOffer.f.name + 'ลงตู้เลี้ยงแล้ว', 2.6); keepOffer = null;
+  $('card').hidden = true; toIdle(); lastMood = 'happy'; moodT = 2;
+});
+tap('baitBtn', () => { shopTab = 'bait'; openPanel('shop'); });
+tap('closePanel', closePanel);
+tap('autoBtn', () => { wakeAudio(); setAuto(!auto); });
+// dev menu: five quick taps on the title
+let taps = [];
+$('title').addEventListener('click', () => {
+  const now = performance.now(); taps = taps.filter(x => now-x < 3000).concat(now);
+  if (taps.length >= 5){ taps = []; dev.on = true; hud(); openPanel('dev'); }
+});
+tap('devTag', () => openPanel('dev'));
+
+/* ---------- loop ---------- */
+let last = performance.now(), kept = 0;
+function frame(now){
+  const dt = Math.min(.05, Math.max(0,(now-last)/1000)); last = now;
+  if ($('panel').hidden) for (let i=0;i<(dev.fast?3:1);i++) update(dt);
+  statusBar(); evBar();
+  if (now - kept > 10000){ kept = now; weatherCheck(); persist(); alerts(); }      // keeps the clock even when nothing is caught
+  render();
+  requestAnimationFrame(frame);
+}
+function start(data){
+  loadSave(data); fillQuests(); dailyCheck(); weatherCheck(); persist(); resize(); buildAmbient(); hud(); toIdle();
+window.addEventListener('pageshow', () => requestAnimationFrame(resize));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) requestAnimationFrame(resize); });
+  new RO(resize).observe($('stage'));
+  requestAnimationFrame(frame);
+}
+try { loadSave(JSON.parse(localStorage.getItem(KEY))); } catch (e) {}
+window.claude?.hot?.snapshot?.(() => save);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? null);
+
+})();
+</script>
+
+
+</body>
+</html>
