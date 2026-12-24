@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.82</title>
-<meta name="game-version" content="0.1.82">
-<meta name="game-release" content="v0.1.82: เพิ่มสกิลกดใช้งาน เต้ยเลียเรียกปลา เพิ่มโอกาสพบปลาระดับหายากขึ้นไป 30 วินาที คูลดาวน์ 60 วินาที ใช้ร่วมกับออโต้ฟาร์มได้">
+<title>ตกปลาหน้าแพ v0.1.83</title>
+<meta name="game-version" content="0.1.83">
+<meta name="game-release" content="v0.1.83: เพิ่มสกิลกดใช้งาน เต้ยเลียเรียกปลา เพิ่มโอกาสพบปลาระดับหายากขึ้นไป 30 วินาที คูลดาวน์ 60 วินาที ใช้ร่วมกับออโต้ฟาร์มได้">
 <meta name="game-release" content="v0.1.81: เพิ่มสกิลติดตัวพิเศษ 10 แบบ ซื้อด้วยเงินในเกม ราคาสูงมาก อัปเกรดได้สูงสุด 5 ระดับและบันทึกถาวร">
 <meta name="game-release" content="v0.1.80: แก้บั๊กตัวละครหายระหว่างเล่นด้วยการรีเซ็ตสถานะ Canvas และตรวจภาพตัวละครทุกเฟรม">
 <meta name="game-release" content="v0.1.80: แก้บั๊กตัวละครหายระหว่างเล่นด้วยการรีเซ็ตสถานะ Canvas และตรวจภาพตัวละครทุกเฟรม">
@@ -39,8 +39,12 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-o
 #status button{min-width:0;padding:2px 0;background:none;border:0;color:#fff4d8;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #timeBtn{flex:1;text-align:left}
 #baitBtn{flex:0 1 auto;text-align:right}
-#activeSkillBtn{flex:0 0 auto;max-width:45%;padding:2px 7px!important;border:1px solid #f2c45f!important;border-radius:8px;background:#f2c45f!important;color:#29483d!important;font-weight:500!important;font-size:11px!important}
-#activeSkillBtn:disabled{opacity:.72}
+#activeSkillBtn{position:absolute;left:14px;bottom:14px;z-index:4;width:76px;height:76px;padding:5px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:3px solid #f4c85b!important;border-radius:50%!important;background:radial-gradient(circle at 35% 25%,#75c9f5,#2465a5 58%,#153c66)!important;color:#fff!important;box-shadow:0 0 0 2px #583e24,0 3px 9px #102b3d99!important;text-shadow:1px 2px 1px #18324b;font-weight:600!important;touch-action:manipulation}
+#activeSkillBtn #skillIcon{font-size:25px;line-height:1}
+#activeSkillBtn #skillLabel{font-size:9px;line-height:1.1;text-align:center}
+#activeSkillBtn:disabled{opacity:.82;filter:saturate(.7)}
+#activeSkillBtn:active:not(:disabled){transform:scale(.94)}
+body.house-mode #activeSkillBtn{display:none}
 
 #stage{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;background:#7eb5a0}
 #c{position:absolute;left:0;top:0;display:block;image-rendering:pixelated}
@@ -206,14 +210,14 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.82 · สกิลกดใช้งานใหม่</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.83 · สกิลกดใช้งานใหม่</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
 <nav id="tools">
   <button id="mapBtn">แผนที่</button><button id="shopBtn">ร้านเบ็ด</button><button id="bookBtn">สมุดปลา</button><button id="houseBtn">บ้าน</button><button id="menuBtn">เมนู</button>
 </nav>
-<div id="status"><button id="timeBtn" aria-label="เวลา อากาศ และกระแสน้ำ">เวลา</button><button id="baitBtn" aria-label="ร้านเหยื่อ">เหยื่อ</button><button id="activeSkillBtn" aria-label="ใช้สกิลเต้ยเลียเรียกปลา">✨ เต้ยเลียเรียกปลา</button></div>
+<div id="status"><button id="timeBtn" aria-label="เวลา อากาศ และกระแสน้ำ">เวลา</button><button id="baitBtn" aria-label="ร้านเหยื่อ">เหยื่อ</button></div>
 <main id="stage">
   <canvas id="c" aria-label="ฉากตกปลา"></canvas>
   <div id="zones" aria-hidden="true"><span>ผิวน้ำ</span><span>น้ำตื้น</span><span>กลางน้ำ</span><span>น้ำลึก</span><span>ก้นน้ำ</span></div>
@@ -222,6 +226,7 @@ body.house-mode #c{cursor:grab}
   <div id="evBar" hidden></div>
   <div id="bossHud" hidden aria-live="polite"><div class="boss-head"><span class="boss-name" id="bossName">🐉 กำลังต่อสู้กับปลาบอส</span><span class="boss-label">⚠ BOSS</span></div><div class="boss-track"><i id="bossProgress"></i></div><div class="boss-foot" id="bossProgressText">กำลังดึงบอสเข้าฝั่ง</div></div>
   <div id="buffs"></div>
+  <button id="activeSkillBtn" aria-label="ใช้สกิลเต้ยเลียเรียกปลา"><span id="skillIcon">✨</span><small id="skillLabel">เต้ยเลีย<br>เรียกปลา</small></button>
 </main>
 <footer id="controls">
   <div id="hint"></div>
@@ -3667,10 +3672,10 @@ function statusBar(){
   const bait = 'เหยื่อ: ' + b.name + (b.pack ? ' ×' + (save.baits[b.id] || 0) : '');
   const now = Date.now(), activeLeft = Math.max(0, Math.ceil(((save.activeSkill||{}).endsAt-now)/1000)), coolLeft = Math.max(0, Math.ceil(((save.activeSkill||{}).cooldownUntil-now)/1000));
   const clock = n => String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
-  const skillBtn = $('activeSkillBtn');
-  if (activeLeft > 0){ skillBtn.textContent = '✨ ใช้งานอยู่ '+clock(activeLeft); skillBtn.disabled = true; }
-  else if (coolLeft > 0){ skillBtn.textContent = '⏳ สกิล '+clock(coolLeft); skillBtn.disabled = true; }
-  else { skillBtn.textContent = '✨ เต้ยเลียเรียกปลา'; skillBtn.disabled = false; }
+  const skillBtn = $('activeSkillBtn'), skillLabel = $('skillLabel'), skillIcon = $('skillIcon');
+  if (activeLeft > 0){ skillIcon.textContent = '✨'; skillLabel.textContent = 'ทำงานอยู่ '+clock(activeLeft); skillBtn.disabled = true; }
+  else if (coolLeft > 0){ skillIcon.textContent = '⌛'; skillLabel.textContent = 'รออีก '+clock(coolLeft); skillBtn.disabled = true; }
+  else { skillIcon.textContent = '🐟'; skillLabel.innerHTML = 'เต้ยเลีย<br>เรียกปลา'; skillBtn.disabled = false; }
   if (time + bait !== statusText){ statusText = time + bait; $('timeBtn').textContent = time; $('baitBtn').textContent = bait; }
 }
 const TITLES = {shop:'ร้านเบ็ด', book:'สมุดปลา', map:'แผนที่', harbor:'ท่าเรือ · NPC และกิจกรรม', quest:'เควส', time:'เวลา กระแสน้ำ ความยาก', tank:'ตู้ปลา', gun:'ปืนยิงปลา', pets:'บ้านสัตว์เลี้ยง', menu:'เมนู', chars:'ตัวละคร', museum:'พิพิธภัณฑ์ปลา', cards:'การ์ดสะสม', treasure:'สมบัติใต้น้ำ', dev:'เมนู Dev'};
@@ -4037,7 +4042,7 @@ function menuView(body){
     el('div', {class:'menu'}, ...items.map(([k,label,on,sub]) =>
       el('button', {id:'menu-'+k, class:on ? 'dot' : '', onclick:() => openPanel(k)}, el('strong', {}, label), el('small', {}, sub)))),
     el('button', {id:'mute', 'aria-pressed':String(save.muted), onclick:() => { save.muted = !save.muted; persist(); renderPanel(); }}, 'เสียง: ' + (save.muted ? 'ปิด' : 'เปิด')),
-    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.82'),el('small',{},'เพิ่มสกิลกดใช้งาน เต้ยเลียเรียกปลา: เพิ่มโอกาสพบปลาระดับหายากขึ้นไป 30 วินาที คูลดาวน์ 60 วินาที ใช้กับออโต้ฟาร์มได้')),
+    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.83'),el('small',{},'เพิ่มสกิลกดใช้งาน เต้ยเลียเรียกปลา: เพิ่มโอกาสพบปลาระดับหายากขึ้นไป 30 วินาที คูลดาวน์ 60 วินาที ใช้กับออโต้ฟาร์มได้')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.59'),el('small',{},'เพิ่มสัญลักษณ์ BOSS ระหว่างสู้ปลาบอส พร้อมชื่อบอส แถบความคืบหน้าการดึง และข้อความพิชิตบอสเมื่อจับสำเร็จ')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.58'),el('small',{},'ปรับราคาอุปกรณ์ระดับพิเศษ: คันเบ็ดเริ่ม 50 ล้านบาทตามระดับ และรอกเริ่ม 10 ล้านบาท')),
     el('div',{class:'quest info'},el('strong',{},'สำรองและย้ายเซฟ'),el('small',{},'เซฟอัตโนมัติในเบราว์เซอร์นี้ · ส่งออกเป็นไฟล์เพื่อเก็บสำรองหรือย้ายเครื่อง'),
