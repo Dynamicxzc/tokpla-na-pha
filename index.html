@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.78</title>
-<meta name="game-version" content="0.1.78">
-<meta name="game-release" content="v0.1.78: เพิ่มเอฟเฟกต์สภาพอากาศจริงในฉาก ฝน พายุ หมอก และแสงแดด">
-<meta name="game-release" content="v0.1.78: เพิ่มเอฟเฟกต์สภาพอากาศจริงในฉาก ฝน พายุ หมอก และแสงแดด">
+<title>ตกปลาหน้าแพ v0.1.79</title>
+<meta name="game-version" content="0.1.79">
+<meta name="game-release" content="v0.1.79: ปรับรอบประกวดปลาเหลือทุก 1 ชั่วโมง และเพิ่มเงินรางวัล 35%">
+<meta name="game-release" content="v0.1.79: ปรับรอบประกวดปลาเหลือทุก 1 ชั่วโมง และเพิ่มเงินรางวัล 35%">
 <meta name="claude:search" content="เกมตกปลาพิกเซลอาร์ต 79 แผนที่ ปลาโบราณ บอสประจำแมพ พญานาค เมกาโลดอน ปืนยิงปลา นกบินโฉบปลา การ์ดสะสม กาชา แผนที่ทะเลไทย บ่อปลาโชว์ ประกวดปลา เควสเนื้อเรื่อง เหยื่อ และอุปกรณ์ตกปลา (pixel art fishing game).">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500&display=swap">
 <style>
@@ -202,7 +202,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.78 · สภาพอากาศมีภาพจริง</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.79 · ประกวดทุกชั่วโมง</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -3224,7 +3224,7 @@ function diffRow(body){
 }
 
 /* ---------- fish contests: send a fish from the tank, win coins, bait and trophies ---------- */
-const SLOT_MS = 3*3600000;
+const SLOT_MS = 1*3600000;
 const slotNow = () => Math.floor(Date.now()/SLOT_MS);
 const seeded = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const WATER_NAME = {fresh:'น้ำจืด', brackish:'น้ำกร่อย', sea:'น้ำทะเล'};
@@ -3259,7 +3259,7 @@ const tierOf = (c, s) => s >= c.thr[2] ? 2 : s >= c.thr[1] ? 1 : s >= c.thr[0] ?
 const trophyMul = () => 1 + .02*Math.min(25, save.tank.cup.g);
 function prizeFor(c, t, tier){
   const base = Math.max(Math.round(dayBase()*.5), sellPrice(t));
-  return Math.round(base*c.prize*[.4,1,2.2][tier]);
+  return Math.round(base*c.prize*[.4,1,2.2][tier]*1.35);
 }
 function enterContest(c, t){
   const T = save.tank; tankSettle();
@@ -3281,7 +3281,7 @@ let contestPick = {};
 function contestView(body){
   tankSettle(); const T = save.tank, slot = slotNow(), left = (slot+1)*SLOT_MS - Date.now(), now = Date.now();
   $('panelSub').textContent = 'ถ้วย ทอง ' + T.cup.g + ' · เงิน ' + T.cup.s + ' · ทองแดง ' + T.cup.b + ' · ตู้ +' + Math.round((trophyMul()-1)*100) + '%';
-  body.append(el('div', {class:'quest info'}, el('small', {}, 'รายการใหม่ทุก 3 ชั่วโมง (อีก ' + Math.floor(left/3600000) + ' ชม. ' + Math.floor(left%3600000/60000) + ' นาที) · ปลาต้องอิ่มอย่างน้อยครึ่งหนึ่ง และจะเหนื่อยหลังประกวด · ถ้วยทองทุกใบเพิ่มรายได้ตู้ 2%')));
+  body.append(el('div', {class:'quest info'}, el('small', {}, 'รายการใหม่ทุก 1 ชั่วโมง (อีก ' + Math.floor(left/3600000) + ' ชม. ' + Math.floor(left%3600000/60000) + ' นาที) · ปลาต้องอิ่มอย่างน้อยครึ่งหนึ่ง และจะเหนื่อยหลังประกวด · ถ้วยทองทุกใบเพิ่มรายได้ตู้ 2%')));
   const medals=[{key:'g',name:'ถ้วยทอง',need:5,reward:12000},{key:'s',name:'ถ้วยเงิน',need:10,reward:8000},{key:'b',name:'ถ้วยทองแดง',need:20,reward:5000}];
   body.append(el('div',{class:'quest'},el('strong',{},'รางวัลสะสมจากการประกวด'),el('small',{},'เก็บถ้วยให้ครบตามเป้าเพื่อรับเงินโบนัสเพิ่มเติม')),
     ...medals.map((m,i)=>{const done=(T.cup.claimed||[]).includes(m.key),n=T.cup[m.key]||0;return el('div',{class:'quest'},el('strong',{},m.name+' · '+n+'/'+m.need),el('div',{class:'qbar'},el('i',{style:'width:'+Math.min(100,n/m.need*100)+'%'})),el('button',{id:'cup-reward-'+m.key,disabled:done||n<m.need,onclick:()=>{if(done||n<m.need)return;T.cup.claimed=[...(T.cup.claimed||[]),m.key];save.coins+=m.reward;done_( {tier:2,coins:m.reward});}},done?'รับแล้ว':n>=m.need?'รับโบนัส '+num(m.reward):'สะสมถ้วยต่อไป'))}));
@@ -3987,7 +3987,7 @@ function menuView(body){
     el('div', {class:'menu'}, ...items.map(([k,label,on,sub]) =>
       el('button', {id:'menu-'+k, class:on ? 'dot' : '', onclick:() => openPanel(k)}, el('strong', {}, label), el('small', {}, sub)))),
     el('button', {id:'mute', 'aria-pressed':String(save.muted), onclick:() => { save.muted = !save.muted; persist(); renderPanel(); }}, 'เสียง: ' + (save.muted ? 'ปิด' : 'เปิด')),
-    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.78'),el('small',{},'เพิ่มภาพสภาพอากาศในฉากตกปลา: ฝนตกมีเม็ดฝน พายุฝนแรงและฟ้าแลบ หมอกลอย และแดดมีแสงส่อง พร้อมคงระบบโบนัสสภาพอากาศเดิม')),
+    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.79'),el('small',{},'ปรับประกวดปลาเป็นรอบละ 1 ชั่วโมง และเพิ่มเงินรางวัลการประกวดทุกระดับอีก 35%')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.59'),el('small',{},'เพิ่มสัญลักษณ์ BOSS ระหว่างสู้ปลาบอส พร้อมชื่อบอส แถบความคืบหน้าการดึง และข้อความพิชิตบอสเมื่อจับสำเร็จ')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.58'),el('small',{},'ปรับราคาอุปกรณ์ระดับพิเศษ: คันเบ็ดเริ่ม 50 ล้านบาทตามระดับ และรอกเริ่ม 10 ล้านบาท')),
     el('div',{class:'quest info'},el('strong',{},'สำรองและย้ายเซฟ'),el('small',{},'เซฟอัตโนมัติในเบราว์เซอร์นี้ · ส่งออกเป็นไฟล์เพื่อเก็บสำรองหรือย้ายเครื่อง'),
