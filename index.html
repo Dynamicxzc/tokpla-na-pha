@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.75</title>
-<meta name="game-version" content="0.1.75">
-<meta name="game-release" content="v0.1.75: แก้เลขเวอร์ชันที่แสดงในเกม · เพิ่มโอกาสพบปลาสีพิเศษเป็น 5% · ราคาขาย ×2">
-<meta name="game-release" content="v0.1.75: แก้เลขเวอร์ชันที่แสดงในเกม · เพิ่มโอกาสพบปลาสีพิเศษเป็น 5% · ราคาขาย ×2">
+<title>ตกปลาหน้าแพ v0.1.76</title>
+<meta name="game-version" content="0.1.76">
+<meta name="game-release" content="v0.1.76: ราคาขายปลาในตู้เพิ่มตามการเติบโต สูงสุดโบนัส 150% เมื่อโตเต็ม และคงโบนัสปลาสีพิเศษ ×2">
+<meta name="game-release" content="v0.1.76: ราคาขายปลาในตู้เพิ่มตามการเติบโต สูงสุดโบนัส 150% เมื่อโตเต็ม และคงโบนัสปลาสีพิเศษ ×2">
 <meta name="claude:search" content="เกมตกปลาพิกเซลอาร์ต 79 แผนที่ ปลาโบราณ บอสประจำแมพ พญานาค เมกาโลดอน ปืนยิงปลา นกบินโฉบปลา การ์ดสะสม กาชา แผนที่ทะเลไทย บ่อปลาโชว์ ประกวดปลา เควสเนื้อเรื่อง เหยื่อ และอุปกรณ์ตกปลา (pixel art fishing game).">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500&display=swap">
 <style>
@@ -202,7 +202,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.75 · ปลาสีพิเศษ 5%</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.76 · ปลาโตยิ่งแพง</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -2852,7 +2852,7 @@ const worth = (f, kg) => {
   return Math.round(rarityBase * weightFactor * progression);
 };
 const sizeMul = t => 1 + .8*t.g;
-const sellPrice = t => { const f = FISH_BY_ID.get(t.id); const bossReward = f && f.boss ? 3 : 1; return Math.round(worth(f, kgOf(f,t))*FISH_PRICE_MULTIPLIER*2*sizeMul(t)*stats().coin*bossReward); };
+const sellPrice = t => { const f = FISH_BY_ID.get(t.id); const bossReward = f && f.boss ? 3 : 1; return Math.round(worth(f, kgOf(f,t))*FISH_PRICE_MULTIPLIER*2*sizeMul(t)*stats().coin*bossReward*(1+1.5*clamp(Number(t.g)||0,0,1))*(t.specialColor?2:1)); };
 const feedCost = t => { const f = FISH_BY_ID.get(t.id); return priceUp(Math.max(5, Math.ceil(worth(f, kgOf(f,t))*FEED_COST))); };
 const waterQuality = (now = Date.now()) => Math.max(0, save.tank.water - Math.max(0, now-save.tank.waterTs)/3600000*(.8 + save.tank.fish.length*.12)/(1 + save.tank.filter*.25));
 const incomeMin = t => { const f = FISH_BY_ID.get(t.id), quality=waterQuality(); return worth(f, kgOf(f,t))*FISH_PRICE_MULTIPLIER*RATE_PER_MIN*sizeMul(t)*stats().tank*trophyMul()*(.5 + .5*quality/100)*(.75 + .25*fishMood(t,t.full,quality)/100); };
@@ -3011,7 +3011,7 @@ function tankView(body){
   for (const t of T.fish){ bank += Math.floor(t.bank); if (t.full < .95){ hungry++; feedSum += feedCost(t); } }
   const cv = el('canvas', {id:'tankCv', width:TW, height:TH, 'aria-label':'ตู้ปลา'});
   if (tankNews.length) body.append(el('div', {class:'quest info', id:'tankNews'}, ...tankNews.map(x => el('small', {}, x))));
-  body.append(cv, el('div',{class:'quest info'},el('strong',{},'การเติบโตของปลา +35%'),el('small',{},'ปลาในตู้โตเร็วขึ้น 35% จากเดิม โดยไม่รีเซ็ตความคืบหน้าการเติบโตเดิม')));
+  body.append(cv, el('div',{class:'quest info'},el('strong',{},'การเติบโตของปลา +35% · ยิ่งโตยิ่งมีราคา'),el('small',{},'ปลาในตู้โตเร็วขึ้น 35% และราคาขายเพิ่มตามการเติบโต: โต 100% ได้โบนัสราคาเพิ่ม 150% (ยังคงโบนัสปลาสีพิเศษ ×2)')));
   const id = ++tankRun; requestAnimationFrame(() => tankLoop(cv, id));
   body.append(el('div', {class:'btns'},
     el('button', {id:'tank-collect', disabled:bank < 1, onclick:() => { const c = collectBank(); if (c) done(true); }}, 'เก็บเงินจากตู้ +' + num(bank)),
@@ -3916,7 +3916,7 @@ function menuView(body){
     el('div', {class:'menu'}, ...items.map(([k,label,on,sub]) =>
       el('button', {id:'menu-'+k, class:on ? 'dot' : '', onclick:() => openPanel(k)}, el('strong', {}, label), el('small', {}, sub)))),
     el('button', {id:'mute', 'aria-pressed':String(save.muted), onclick:() => { save.muted = !save.muted; persist(); renderPanel(); }}, 'เสียง: ' + (save.muted ? 'ปิด' : 'เปิด')),
-    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.75'),el('small',{},'เพิ่มโอกาสพบปลาสีพิเศษเป็น 5% และปลาสีพิเศษขายได้ 2 เท่าของราคาปกติ พร้อมแก้การแสดงเลขเวอร์ชันบนหน้าจอ')),
+    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.76'),el('small',{},'เพิ่มราคาขายปลาในตู้ตามการเติบโต โตเต็ม 100% ได้โบนัสราคาเพิ่ม 150% และยังคงโบนัสปลาสีพิเศษ ×2')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.59'),el('small',{},'เพิ่มสัญลักษณ์ BOSS ระหว่างสู้ปลาบอส พร้อมชื่อบอส แถบความคืบหน้าการดึง และข้อความพิชิตบอสเมื่อจับสำเร็จ')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.58'),el('small',{},'ปรับราคาอุปกรณ์ระดับพิเศษ: คันเบ็ดเริ่ม 50 ล้านบาทตามระดับ และรอกเริ่ม 10 ล้านบาท')),
     el('div',{class:'quest info'},el('strong',{},'สำรองและย้ายเซฟ'),el('small',{},'เซฟอัตโนมัติในเบราว์เซอร์นี้ · ส่งออกเป็นไฟล์เพื่อเก็บสำรองหรือย้ายเครื่อง'),
