@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.76</title>
-<meta name="game-version" content="0.1.76">
-<meta name="game-release" content="v0.1.76: ราคาขายปลาในตู้เพิ่มตามการเติบโต สูงสุดโบนัส 150% เมื่อโตเต็ม และคงโบนัสปลาสีพิเศษ ×2">
-<meta name="game-release" content="v0.1.76: ราคาขายปลาในตู้เพิ่มตามการเติบโต สูงสุดโบนัส 150% เมื่อโตเต็ม และคงโบนัสปลาสีพิเศษ ×2">
+<title>ตกปลาหน้าแพ v0.1.77</title>
+<meta name="game-version" content="0.1.77">
+<meta name="game-release" content="v0.1.77: กระจายปลาให้ทุกแผนที่มีอย่างน้อย 12 ชนิดทั่วไปและ 6 ชนิดสำหรับเควส พร้อมคงเงื่อนไขปลดล็อก 10 ชนิด">
+<meta name="game-release" content="v0.1.77: กระจายปลาให้ทุกแผนที่มีอย่างน้อย 12 ชนิดทั่วไปและ 6 ชนิดสำหรับเควส พร้อมคงเงื่อนไขปลดล็อก 10 ชนิด">
 <meta name="claude:search" content="เกมตกปลาพิกเซลอาร์ต 79 แผนที่ ปลาโบราณ บอสประจำแมพ พญานาค เมกาโลดอน ปืนยิงปลา นกบินโฉบปลา การ์ดสะสม กาชา แผนที่ทะเลไทย บ่อปลาโชว์ ประกวดปลา เควสเนื้อเรื่อง เหยื่อ และอุปกรณ์ตกปลา (pixel art fishing game).">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500&display=swap">
 <style>
@@ -202,7 +202,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.76 · ปลาโตยิ่งแพง</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.77 · ปลากระจายสมดุล</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -1485,6 +1485,40 @@ for (const m of MAPS) for (let i=0;i<ANCIENT_KINDS.length;i++){
   const f = {id:'ancient_'+m.id+'_'+i,map:m.id,name:base+'แห่ง'+m.name,shape,min:Math.max(.5,max*.12),max,
     L:sizeOf(shape,4),h:DEPTH[shape]||.45,c:hex(c),b:hex(b),r:4,z:n+i,ancient:true,pts:TIER_PTS[3],diet:'fish',time:'any',s:0};
   f.s = clamp(.2+.6*Math.log10(f.max*10+1),.2,2.2)*1.4; FISH.push(f);
+}
+// Balance each map's catchable roster so collection and unlock requirements are achievable.
+// Every map gets at least 12 regular species and 6 common species for species quests.
+for (const m of MAPS) {
+  const regular = () => FISH.filter(f => f.map === m.id && !f.ancient && !f.magic && !f.boss);
+  const common = () => regular().filter(f => f.r <= 2);
+  const sources = FISH.filter(f => {
+    if (f.ancient || f.magic || f.boss) return false;
+    const sourceMap = MAPS.find(x => x.id === f.map);
+    return sourceMap && sourceMap.water === m.water;
+  }).sort((a,b) => a.r-b.r || a.max-b.max);
+  let added = 0;
+  while (regular().length < 12 || common().length < 6) {
+    const needCommon = common().length < 6;
+    const pool = sources.filter(f => needCommon ? f.r <= 2 : true);
+    if (!pool.length) break;
+    const src = pool[(added * 7 + MAPS.indexOf(m) * 3) % pool.length];
+    const sourceMap = MAPS.find(x => x.id === src.map);
+    const scale = sourceMap ? clamp(Math.sqrt(Math.max(.1,m.pay)/Math.max(.1,sourceMap.pay)),.65,1.8) : 1;
+    const f = Object.assign({}, src, {
+      id: 'local_' + m.id + '_' + added,
+      map: m.id,
+      name: src.name + ' · ' + m.short + ' ' + (added+1),
+      min: Math.max(.1, +(src.min*scale).toFixed(2)),
+      max: Math.max(.3, +(src.max*scale).toFixed(2)),
+      z: added % 3,
+      pts: TIER_PTS[src.r-1],
+      localVariant: true
+    });
+    f.s = clamp(.2+.6*Math.log10(f.max*10+1),.2,2.2) * 1.4;
+    FISH.push(f);
+    added++;
+    if (added > 24) break;
+  }
 }
 const BOSS_SHAPES=['shark','hammer','saw','ray','tuna','angler','sturgeon','mola','deep','cuda'];
 for (const [i,m] of MAPS.entries()){
@@ -3916,7 +3950,7 @@ function menuView(body){
     el('div', {class:'menu'}, ...items.map(([k,label,on,sub]) =>
       el('button', {id:'menu-'+k, class:on ? 'dot' : '', onclick:() => openPanel(k)}, el('strong', {}, label), el('small', {}, sub)))),
     el('button', {id:'mute', 'aria-pressed':String(save.muted), onclick:() => { save.muted = !save.muted; persist(); renderPanel(); }}, 'เสียง: ' + (save.muted ? 'ปิด' : 'เปิด')),
-    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.76'),el('small',{},'เพิ่มราคาขายปลาในตู้ตามการเติบโต โตเต็ม 100% ได้โบนัสราคาเพิ่ม 150% และยังคงโบนัสปลาสีพิเศษ ×2')),
+    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.77'),el('small',{},'ปรับกระจายปลาให้ทุกแผนที่มีปลาอย่างน้อย 12 ชนิดทั่วไป และมีปลา common อย่างน้อย 6 ชนิดสำหรับเควส พร้อมคงเงื่อนไขปลดล็อกแผนที่')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.59'),el('small',{},'เพิ่มสัญลักษณ์ BOSS ระหว่างสู้ปลาบอส พร้อมชื่อบอส แถบความคืบหน้าการดึง และข้อความพิชิตบอสเมื่อจับสำเร็จ')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.58'),el('small',{},'ปรับราคาอุปกรณ์ระดับพิเศษ: คันเบ็ดเริ่ม 50 ล้านบาทตามระดับ และรอกเริ่ม 10 ล้านบาท')),
     el('div',{class:'quest info'},el('strong',{},'สำรองและย้ายเซฟ'),el('small',{},'เซฟอัตโนมัติในเบราว์เซอร์นี้ · ส่งออกเป็นไฟล์เพื่อเก็บสำรองหรือย้ายเครื่อง'),
