@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.80</title>
-<meta name="game-version" content="0.1.80">
+<title>ตกปลาหน้าแพ v0.1.81</title>
+<meta name="game-version" content="0.1.81">
+<meta name="game-release" content="v0.1.81: เพิ่มสกิลติดตัวพิเศษ 10 แบบ ซื้อด้วยเงินในเกม ราคาสูงมาก อัปเกรดได้สูงสุด 5 ระดับและบันทึกถาวร">
 <meta name="game-release" content="v0.1.80: แก้บั๊กตัวละครหายระหว่างเล่นด้วยการรีเซ็ตสถานะ Canvas และตรวจภาพตัวละครทุกเฟรม">
 <meta name="game-release" content="v0.1.80: แก้บั๊กตัวละครหายระหว่างเล่นด้วยการรีเซ็ตสถานะ Canvas และตรวจภาพตัวละครทุกเฟรม">
 <meta name="claude:search" content="เกมตกปลาพิกเซลอาร์ต 79 แผนที่ ปลาโบราณ บอสประจำแมพ พญานาค เมกาโลดอน ปืนยิงปลา นกบินโฉบปลา การ์ดสะสม กาชา แผนที่ทะเลไทย บ่อปลาโชว์ ประกวดปลา เควสเนื้อเรื่อง เหยื่อ และอุปกรณ์ตกปลา (pixel art fishing game).">
@@ -202,7 +203,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.80 · แก้ตัวละครหาย</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.81 · สกิลติดตัวพิเศษ 10 แบบ</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -320,7 +321,7 @@ function el(tag, attrs={}, ...kids){
 /* ---------- save (same key as earlier versions, so progress carries over) ---------- */
 const KEY = 'fishing-raft-v1';
 const fresh = () => ({v:2,score:0,count:0,log:{},muted:false,coins:0,map:'khlong',unlocked:['khlong'],quests:[],buffs:{},power:.5,
-  rod:'r0',rods:{r0:0},reelType:'starter',ownedReels:['starter'],lineType:'basic',ownedLines:['basic'],acc:{reel:0,line:0,hook:0,sinker:0,float:0,net:0,sonar:0},xp:0,skills:{power:0,speed:0,luck:0,trade:0},bait:'dough',baits:{},clock:420,char:'c0',chars:{c0:1},diff:'normal',
+  rod:'r0',rods:{r0:0},reelType:'starter',ownedReels:['starter'],lineType:'basic',ownedLines:['basic'],acc:{reel:0,line:0,hook:0,sinker:0,float:0,net:0,sonar:0},xp:0,skills:{power:0,speed:0,luck:0,trade:0},premiumSkills:{},bait:'dough',baits:{},clock:420,char:'c0',chars:{c0:1},diff:'normal',
   daily:{day:'',last:'',streak:0,claimed:false,bonus:false,quests:[]},story:{step:0,claimed:[]},gun:{ammo:0,score:0,best:0,hits:0,shots:0},cards:{},museum:{donated:{},claimed:[]},treasure:{chests:0,opened:0},weather:{day:'',kind:'sun'},npc:{day:'',need:5,progress:0,reward:1800,claimed:false,rewardReduced:false},bosses:{},
   tank:{lv:0,filter:0,auto:0,fish:[],breed:{},cup:{g:0,s:0,b:0},entered:{},water:100,waterTs:Date.now(),decor:[]},pond:{fish:[],decor:[]},pets:{owned:['dog'],active:'dog',care:{dog:100,cat:100,turtle:100,parrot:100}},house:{owned:['plant'],placed:['plant'],theme:'wood',themes:['wood'],pos:{}}});
 let save = fresh();
@@ -339,7 +340,7 @@ function loadSave(d){
   const base = fresh(), isRecord = v => !!v && typeof v === 'object' && !Array.isArray(v);
   // Merge only plain record-like save sections. A malformed section should not
   // prevent the rest of the player's progress from loading.
-  for (const k of ['acc','skills','rods','tank','pond','chars','daily','story','gun','cards','museum','treasure','weather','pets','house'])
+  for (const k of ['acc','skills','premiumSkills','rods','tank','pond','chars','daily','story','gun','cards','museum','treasure','weather','pets','house'])
     save[k] = Object.assign(base[k], isRecord(save[k]) ? save[k] : {});
   save.log = isRecord(save.log) ? save.log : {};
   save.cards = isRecord(save.cards) ? save.cards : {};
@@ -2666,6 +2667,25 @@ const ACC = {
 const ACC_PRICE = [60,150,300,600,1200,2500,5000,10000,20000,40000,60000,90000];
 const SKILLS = {power:['พลังแขน','แรงคันเบ็ด +1.5% ต่อแต้ม'], speed:['มือไว','สาวสายเร็ว +1% ต่อแต้ม'], luck:['ดวงดี','ปลาหายาก +3% ต่อแต้ม'], trade:['พ่อค้าปลา','บาท +3% ต่อแต้ม']};
 const SKILL_MAX = 20;
+const PREMIUM_SKILLS = {
+  power:['ราชันพลังเบ็ด','เพิ่มพลังต่อสู้ปลา +2% ต่อระดับ',20000000],
+  speed:['มือเทพสาวสาย','เพิ่มความเร็วสาวสาย +2% ต่อระดับ',25000000],
+  luck:['มหาโชค','เพิ่มโอกาสพบปลาหายาก +5% ต่อระดับ',35000000],
+  coin:['เศรษฐีหน้าแพ','เพิ่มเงินที่ได้รับ +5% ต่อระดับ',40000000],
+  control:['จอมคุมคัน','เพิ่มการควบคุมเบ็ด +1.2% ต่อระดับ',45000000],
+  bite:['มนต์เรียกปลา','เพิ่มประสิทธิภาพการกินเหยื่อ +2.5% ต่อระดับ',50000000],
+  line:['สายเอ็นอมตะ','เพิ่มความทนทานสาย +8% ต่อระดับ',60000000],
+  hook:['จังหวะทองคำ','เพิ่มหน้าต่างจังหวะเกี่ยวปลา +1.2% ต่อระดับ',75000000],
+  night:['ผู้พิชิตรัตติกาล','เพิ่มโบนัสปลากลางคืน +8% ต่อระดับ',90000000],
+  legend:['ตำนานมีชีวิต','เพิ่มโบนัสปลาตำนานและปลาวิเศษ +8% ต่อระดับ',120000000]
+};
+const PREMIUM_SKILL_MAX = 5;
+const premiumSkillCost = k => Math.round(PREMIUM_SKILLS[k][2] * Math.pow(5, save.premiumSkills[k] || 0));
+function buyPremiumSkill(k){
+  const level = save.premiumSkills[k] || 0, cost = premiumSkillCost(k);
+  if (level >= PREMIUM_SKILL_MAX || save.coins < cost) return false;
+  save.coins -= cost; save.premiumSkills[k] = level + 1; return true;
+}
 const level = () => Math.min(100, Math.floor(Math.sqrt(save.xp/60))+1);
 const xpFor = l => 60*(l-1)*(l-1);
 const freePoints = () => level()-1 - Object.values(save.skills).reduce((a,b) => a+b, 0);
@@ -2673,20 +2693,23 @@ const freePoints = () => level()-1 - Object.values(save.skills).reduce((a,b) => 
 function stats(){
   const r = rodOf(save.rod), reel = reelOf(save.reelType), p = save.rods[r.id] || 0, A = save.acc, K = save.skills, k = r.perk;
   const C = charPerk();
+  const P = save.premiumSkills || {};
   const pet = activePet();
   const petMood = pet ? (save.pets.care[pet.id] ?? 100) / 100 : 0;
   const petCoin = pet ? (pet.coin || 0) * petMood : 0;
   const petLuck = pet ? (pet.luck || 0) * petMood : 0;
   return {
-    power: (C.power||1)*r.power*(1+.021*p)*(1+.021*A.line)*(1+.015*K.power),
-    lineDurability: (1+(lineOf(save.lineType).durability-1)*.7),
+    power: (C.power||1)*r.power*(1+.021*p)*(1+.021*A.line)*(1+.015*K.power)*(1+.02*(P.power||0)),
+    lineDurability: (1+(lineOf(save.lineType).durability-1)*.7)*(1+.08*(P.line||0)),
+    
+    lineDurability: (1+(lineOf(save.lineType).durability-1)*.7)*(1+.08*(P.line||0)),
     reelDrag: reel.drag*.7,
-    speed: (C.speed||1)*r.speed*(1+(reel.speed-1)*.7)*(1+.007*p)*(1+.028*A.reel)*(1+.01*K.speed),
-    luck: (C.luck||1)*r.luck*(1+.014*p)*(1+.03*K.luck)*(1+petLuck)*(1+.02*A.sonar),
-    control: clamp(r.control + (C.control||0) + .042*A.sinker + reel.drag*.7, 0, .95),
-    window: .021*A.hook, bite: (C.bite||1)*(k.bite || 1)*(1-.014*A.hook)*(1-.012*A.float),
-    coin: (C.coin||1)*(k.coin || 1)*(1+.03*K.trade)*(1+petCoin),
-    night: (C.night||1)*(k.night || 1), magic: (C.magic||1)*(k.magic || 1), legend: (C.legend||1)*(k.legend || 1), save: !!(k.save || C.save), nightBite: C.nightBite || 1, thrift: C.thrift || 0, tank: C.tank || 1
+    speed: (C.speed||1)*r.speed*(1+(reel.speed-1)*.7)*(1+.007*p)*(1+.028*A.reel)*(1+.01*K.speed)*(1+.02*(P.speed||0)),
+    luck: (C.luck||1)*r.luck*(1+.014*p)*(1+.03*K.luck)*(1+petLuck)*(1+.02*A.sonar)*(1+.05*(P.luck||0)), 
+    control: clamp(r.control + (C.control||0) + .042*A.sinker + reel.drag*.7 + .012*(P.control||0), 0, .95),
+    window: .021*A.hook + .012*(P.hook||0), bite: (C.bite||1)*(k.bite || 1)*(1-.014*A.hook)*(1-.012*A.float)*(1+.025*(P.bite||0)),
+    coin: (C.coin||1)*(k.coin || 1)*(1+.03*K.trade)*(1+petCoin)*(1+.05*(P.coin||0)),
+    night: (C.night||1)*(k.night || 1)*(1+.08*(P.night||0)), magic: (C.magic||1)*(k.magic || 1)*(1+.08*(P.legend||0)), legend: (C.legend||1)*(k.legend || 1)*(1+.08*(P.legend||0)), save: !!(k.save || C.save), nightBite: C.nightBite || 1, thrift: C.thrift || 0, tank: C.tank || 1
   };
 }
 const enhanceCost = (r, p) => priceUp(Math.round(((r.price/ECONOMY_PRICE_MULTIPLIER)*.12+40)*(p+1)/10)*10);
@@ -4071,6 +4094,13 @@ function skillShop(body){
     body.append(el('div', {class:'quest'}, el('strong', {}, name + ' ' + v + '/' + SKILL_MAX), el('small', {}, what),
       el('div', {class:'qbar'}, el('i', {style:'width:' + v/SKILL_MAX*100 + '%'})), el('small', {}, ''),
       el('div', {class:'btns'}, ...[1,5].map(n => el('button', {id:'skill'+n+'-'+k, disabled:pts < 1 || v >= SKILL_MAX, onclick:() => add(n)}, '+' + n)))));
+  }
+  for (const [k,[name,what]] of Object.entries(PREMIUM_SKILLS)){
+    const v = save.premiumSkills[k] || 0, maxed = v >= PREMIUM_SKILL_MAX, cost = premiumSkillCost(k);
+    body.append(el('div',{class:'quest'},el('strong',{},'💎 '+name+' '+v+'/'+PREMIUM_SKILL_MAX),el('small',{},what),
+      el('div',{class:'qbar'},el('i',{style:'width:'+v/PREMIUM_SKILL_MAX*100+'%'})),
+      el('small',{},maxed?'อัปเกรดเต็มแล้ว':('ราคาอัปเกรดครั้งถัดไป '+num(cost)+' บาท')),
+      el('button',{id:'premium-skill-'+k,disabled:maxed||save.coins<cost,onclick:()=>{if(buyPremiumSkill(k))done(true);}},maxed?'เต็มแล้ว':('ซื้อ / อัปเกรด · '+num(cost)+' บาท'))));
   }
 }
 
