@@ -2701,8 +2701,6 @@ function stats(){
   return {
     power: (C.power||1)*r.power*(1+.021*p)*(1+.021*A.line)*(1+.015*K.power)*(1+.02*(P.power||0)),
     lineDurability: (1+(lineOf(save.lineType).durability-1)*.7)*(1+.08*(P.line||0)),
-    
-    lineDurability: (1+(lineOf(save.lineType).durability-1)*.7)*(1+.08*(P.line||0)),
     reelDrag: reel.drag*.7,
     speed: (C.speed||1)*r.speed*(1+(reel.speed-1)*.7)*(1+.007*p)*(1+.028*A.reel)*(1+.01*K.speed)*(1+.02*(P.speed||0)),
     luck: (C.luck||1)*r.luck*(1+.014*p)*(1+.03*K.luck)*(1+petLuck)*(1+.02*A.sonar)*(1+.05*(P.luck||0)), 
