@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.77</title>
-<meta name="game-version" content="0.1.77">
-<meta name="game-release" content="v0.1.77: กระจายปลาให้ทุกแผนที่มีอย่างน้อย 12 ชนิดทั่วไปและ 6 ชนิดสำหรับเควส พร้อมคงเงื่อนไขปลดล็อก 10 ชนิด">
-<meta name="game-release" content="v0.1.77: กระจายปลาให้ทุกแผนที่มีอย่างน้อย 12 ชนิดทั่วไปและ 6 ชนิดสำหรับเควส พร้อมคงเงื่อนไขปลดล็อก 10 ชนิด">
+<title>ตกปลาหน้าแพ v0.1.78</title>
+<meta name="game-version" content="0.1.78">
+<meta name="game-release" content="v0.1.78: เพิ่มเอฟเฟกต์สภาพอากาศจริงในฉาก ฝน พายุ หมอก และแสงแดด">
+<meta name="game-release" content="v0.1.78: เพิ่มเอฟเฟกต์สภาพอากาศจริงในฉาก ฝน พายุ หมอก และแสงแดด">
 <meta name="claude:search" content="เกมตกปลาพิกเซลอาร์ต 79 แผนที่ ปลาโบราณ บอสประจำแมพ พญานาค เมกาโลดอน ปืนยิงปลา นกบินโฉบปลา การ์ดสะสม กาชา แผนที่ทะเลไทย บ่อปลาโชว์ ประกวดปลา เควสเนื้อเรื่อง เหยื่อ และอุปกรณ์ตกปลา (pixel art fishing game).">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500&display=swap">
 <style>
@@ -202,7 +202,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.77 · ปลากระจายสมดุล</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.78 · สภาพอากาศมีภาพจริง</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -3351,6 +3351,43 @@ function render(){
     ctx.globalAlpha = 1;
   }
   if (bg.width > 0 && bg.height > 0) ctx.drawImage(bg,0,0);
+  // Weather is visible in the fishing scene, not only in the status label.
+  const weatherKind = save.weather.kind;
+  if (weatherKind === 'sun') {
+    const hour = save.clock/60, phase = clamp((hour-5.5)/13,0,1);
+    if (hour >= 5.5 && hour < 18.5) {
+      const sx = W*(.1+.8*phase), sy = WL*(.62-.46*Math.sin(Math.PI*phase));
+      ctx.save(); ctx.globalAlpha = .12;
+      for (let i=0;i<8;i++) {
+        const a = i*Math.PI/4+t*.025, x2=sx+Math.cos(a)*W*.55, y2=sy+Math.sin(a)*WL*.8;
+        pline(ctx,sx,sy,x2,y2,'#fff2a8',Math.max(1,Math.round(W/180)));
+      }
+      ctx.restore();
+      ctx.globalAlpha=.07; R(ctx,0,0,W,WL,'#ffe58a'); ctx.globalAlpha=1;
+    }
+  } else if (weatherKind === 'rain' || weatherKind === 'storm') {
+    const heavy = weatherKind === 'storm', count = Math.max(24,Math.round(W/(heavy?5:8)));
+    ctx.save(); ctx.globalAlpha = heavy ? .58 : .42;
+    for(let i=0;i<count;i++){
+      const x=((i*37+t*(heavy?92:62))%(W+24)+W+24)%(W+24)-12;
+      const y=((i*61+t*(heavy?170:118))%(H+30)+H+30)%(H+30)-15;
+      pline(ctx,x,y,x-(heavy?4:2),y+(heavy?11:7),heavy?'#d9efff':'#d8f4ff',1);
+    }
+    ctx.restore();
+    ctx.globalAlpha=heavy?.13:.055; R(ctx,0,0,W,H,heavy?'#34445f':'#7195aa'); ctx.globalAlpha=1;
+    if(heavy && Math.sin(t*1.7)>.985){ctx.globalAlpha=.24;R(ctx,0,0,W,H,'#e5f3ff');ctx.globalAlpha=1;}
+  } else if (weatherKind === 'fog') {
+    ctx.save(); ctx.globalAlpha=.18;
+    for(let i=0;i<5;i++){
+      const y=WL*(.12+i*.14)+Math.sin(t*.35+i)*5;
+      R(ctx,0,y,W,Math.max(3,Math.round(W/90)),'#e6f0e8');
+      ctx.globalAlpha=.10;
+      R(ctx,((t*5+i*W/3)%(W+W))-W,y+4,W*.55,2,'#f7fbf5');
+      ctx.globalAlpha=.18;
+    }
+    ctx.restore();
+    ctx.globalAlpha=.08;R(ctx,0,0,W,H,'#c8d8d1');ctx.globalAlpha=1;
+  }
   if (sky.night > 0){ ctx.globalAlpha = .42*sky.night; R(ctx,0,0,W,H,'#080e2c'); ctx.globalAlpha = 1; }
   if (m.id === 'pier' && sky.night > .3){
     ctx.globalAlpha = .3*sky.night; const k = Math.min(1,WL/62), y = WL-Math.round(8*k)-16*k-2;
@@ -3950,7 +3987,7 @@ function menuView(body){
     el('div', {class:'menu'}, ...items.map(([k,label,on,sub]) =>
       el('button', {id:'menu-'+k, class:on ? 'dot' : '', onclick:() => openPanel(k)}, el('strong', {}, label), el('small', {}, sub)))),
     el('button', {id:'mute', 'aria-pressed':String(save.muted), onclick:() => { save.muted = !save.muted; persist(); renderPanel(); }}, 'เสียง: ' + (save.muted ? 'ปิด' : 'เปิด')),
-    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.77'),el('small',{},'ปรับกระจายปลาให้ทุกแผนที่มีปลาอย่างน้อย 12 ชนิดทั่วไป และมีปลา common อย่างน้อย 6 ชนิดสำหรับเควส พร้อมคงเงื่อนไขปลดล็อกแผนที่')),
+    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.78'),el('small',{},'เพิ่มภาพสภาพอากาศในฉากตกปลา: ฝนตกมีเม็ดฝน พายุฝนแรงและฟ้าแลบ หมอกลอย และแดดมีแสงส่อง พร้อมคงระบบโบนัสสภาพอากาศเดิม')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.59'),el('small',{},'เพิ่มสัญลักษณ์ BOSS ระหว่างสู้ปลาบอส พร้อมชื่อบอส แถบความคืบหน้าการดึง และข้อความพิชิตบอสเมื่อจับสำเร็จ')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.58'),el('small',{},'ปรับราคาอุปกรณ์ระดับพิเศษ: คันเบ็ดเริ่ม 50 ล้านบาทตามระดับ และรอกเริ่ม 10 ล้านบาท')),
     el('div',{class:'quest info'},el('strong',{},'สำรองและย้ายเซฟ'),el('small',{},'เซฟอัตโนมัติในเบราว์เซอร์นี้ · ส่งออกเป็นไฟล์เพื่อเก็บสำรองหรือย้ายเครื่อง'),
