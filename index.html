@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.79</title>
-<meta name="game-version" content="0.1.79">
-<meta name="game-release" content="v0.1.79: ปรับรอบประกวดปลาเหลือทุก 1 ชั่วโมง และเพิ่มเงินรางวัล 35%">
-<meta name="game-release" content="v0.1.79: ปรับรอบประกวดปลาเหลือทุก 1 ชั่วโมง และเพิ่มเงินรางวัล 35%">
+<title>ตกปลาหน้าแพ v0.1.80</title>
+<meta name="game-version" content="0.1.80">
+<meta name="game-release" content="v0.1.80: แก้บั๊กตัวละครหายระหว่างเล่นด้วยการรีเซ็ตสถานะ Canvas และตรวจภาพตัวละครทุกเฟรม">
+<meta name="game-release" content="v0.1.80: แก้บั๊กตัวละครหายระหว่างเล่นด้วยการรีเซ็ตสถานะ Canvas และตรวจภาพตัวละครทุกเฟรม">
 <meta name="claude:search" content="เกมตกปลาพิกเซลอาร์ต 79 แผนที่ ปลาโบราณ บอสประจำแมพ พญานาค เมกาโลดอน ปืนยิงปลา นกบินโฉบปลา การ์ดสะสม กาชา แผนที่ทะเลไทย บ่อปลาโชว์ ประกวดปลา เควสเนื้อเรื่อง เหยื่อ และอุปกรณ์ตกปลา (pixel art fishing game).">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500&display=swap">
 <style>
@@ -202,7 +202,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.79 · ประกวดทุกชั่วโมง</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.80 · แก้ตัวละครหาย</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -3456,7 +3456,11 @@ function render(){
   zones.hidden = !showZones;
   if (showZones){ const z = state === 'charging' ? zoneOf(power) : -1; [...zones.children].forEach((e,i) => e.classList.toggle('on', i===z)); }
 
-  const pose = anglerPose(), head = paintAngler(pose);
+  const pose = anglerPose();
+  // Rebuild the offscreen player sprite with a clean canvas state every frame.
+  // This prevents stale alpha/composite/transform state from making the angler vanish after long sessions.
+  actorG.setTransform(1,0,0,1,0,0); actorG.globalAlpha=1; actorG.globalCompositeOperation='source-over'; actorG.filter='none';
+  const head = paintAngler(pose);
   const hx = pose.ax+pose.hand.x, hy = pose.ay+pose.hand.y+pose.hop;
   const bend = state === 'reel' ? tension : state === 'bite' ? .5 : 0;
   let tx = W*.38+bend*3, ty = WL-40+bend*18;
@@ -3505,7 +3509,10 @@ function render(){
   }
 
   drawRaft();
-  ctx.drawImage(actor, pose.ax-OX, pose.ay-OY);
+  // Restore the main canvas state before drawing the player, regardless of earlier scene effects.
+  ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over'; ctx.setTransform(1,0,0,1,0,0); ctx.filter='none';
+  if (actor.width !== 64 || actor.height !== 64) { actor.width=64; actor.height=64; }
+  ctx.drawImage(actor, pose.ax-OX, pose.ay-OY, 64, 64);
 
   // Companion keeps a stable side and eases into place to avoid edge-triggered teleporting.
   const companion = activePet();
@@ -3987,7 +3994,7 @@ function menuView(body){
     el('div', {class:'menu'}, ...items.map(([k,label,on,sub]) =>
       el('button', {id:'menu-'+k, class:on ? 'dot' : '', onclick:() => openPanel(k)}, el('strong', {}, label), el('small', {}, sub)))),
     el('button', {id:'mute', 'aria-pressed':String(save.muted), onclick:() => { save.muted = !save.muted; persist(); renderPanel(); }}, 'เสียง: ' + (save.muted ? 'ปิด' : 'เปิด')),
-    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.79'),el('small',{},'ปรับประกวดปลาเป็นรอบละ 1 ชั่วโมง และเพิ่มเงินรางวัลการประกวดทุกระดับอีก 35%')),
+    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.80'),el('small',{},'แก้บั๊กตัวละครหายระหว่างเล่น โดยรีเซ็ตสถานะ Canvas ก่อนวาดตัวละครและตรวจขนาดภาพตัวละครทุกเฟรม')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.59'),el('small',{},'เพิ่มสัญลักษณ์ BOSS ระหว่างสู้ปลาบอส พร้อมชื่อบอส แถบความคืบหน้าการดึง และข้อความพิชิตบอสเมื่อจับสำเร็จ')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.58'),el('small',{},'ปรับราคาอุปกรณ์ระดับพิเศษ: คันเบ็ดเริ่ม 50 ล้านบาทตามระดับ และรอกเริ่ม 10 ล้านบาท')),
     el('div',{class:'quest info'},el('strong',{},'สำรองและย้ายเซฟ'),el('small',{},'เซฟอัตโนมัติในเบราว์เซอร์นี้ · ส่งออกเป็นไฟล์เพื่อเก็บสำรองหรือย้ายเครื่อง'),
