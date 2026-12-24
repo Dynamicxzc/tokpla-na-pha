@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.73</title>
-<meta name="game-version" content="0.1.73">
-<meta name="game-release" content="เพิ่มปลาสีพิเศษสุ่มพบ 3% ขายได้ 2 เท่าของราคาปกติ">
+<title>ตกปลาหน้าแพ v0.1.74</title>
+<meta name="game-version" content="0.1.74">
+<meta name="game-release" content="เพิ่มโอกาสพบปลาสีพิเศษจาก 3% เป็น 5% · ราคาขาย ×2">
 <meta name="game-release" content="ปรับสูตรรายได้แผนที่ใหม่ให้ไล่ระดับถูกต้อง · เติมโบนัสสัตว์เลี้ยงที่ขาด · ปรับรางวัลบอสเป็นรายได้พิเศษ x3">
 <meta name="claude:search" content="เกมตกปลาพิกเซลอาร์ต 79 แผนที่ ปลาโบราณ บอสประจำแมพ พญานาค เมกาโลดอน ปืนยิงปลา นกบินโฉบปลา การ์ดสะสม กาชา แผนที่ทะเลไทย บ่อปลาโชว์ ประกวดปลา เควสเนื้อเรื่อง เหยื่อ และอุปกรณ์ตกปลา (pixel art fishing game).">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500&display=swap">
@@ -2204,7 +2204,7 @@ function keepButton(){
 }
 function land(){
   const {f,kg:baseKg} = catchF, m = map(), fish = f.id !== 'junk', old = save.log[f.id];
-  const specialColor = fish && !f.boss && Math.random() < .03;
+  const specialColor = fish && !f.boss && Math.random() < .05;
   const kg = fish ? Math.min(f.max, baseKg * (cast.hookBonus || 1) * (1+.01*save.acc.net)) : baseKg;
   const points = fish ? Math.round(f.pts + Math.min(kg,100)*3) : 1;
   const sale = fish
