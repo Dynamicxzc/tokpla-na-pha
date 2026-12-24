@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.21</title>
-<meta name="game-version" content="0.1.21">
-<meta name="claude:search" content="เกมตกปลาแนวพิกเซลอาร์ต น้ำจืด น้ำกร่อย และทะเล 25 แผนที่ ปลา 594 ชนิด คันเบ็ด 25 คัน ร้านเหยื่อ กลางวันกลางคืน กระแสน้ำ ออโต้ฟาร์ม เควส สกิล และสมุดสะสมปลา (pixel art fishing game).">
+<title>ตกปลาหน้าแพ v0.1.34</title>
+<meta name="game-version" content="0.1.34">
+<meta name="claude:search" content="เกมตกปลาพิกเซลอาร์ต 29 แผนที่ ปลาโบราณ แผนที่ทะเลไทย บ่อปลาโชว์ ประกวดปลา เควสเนื้อเรื่อง เหยื่อ อุปกรณ์ตกปลา และสมุดสะสมปลา (pixel art fishing game).">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500&display=swap">
 <style>
 /* one flat style sheet: paper, brown lines, green bars, yellow for the main action */
@@ -99,7 +99,9 @@ body.house-mode #c{cursor:grab}
 #panelBody>*{flex:none}
 #panelBody small{display:block;font-size:12px;line-height:1.55}
 #panelBody strong{font-weight:500}
-.gear,.mapcard,.quest,.cell{background:var(--card);border:1px solid var(--line);border-radius:10px}
+.gear{color:#b7791f!important;font-weight:700}
+.map-requirement{color:#b7791f!important;font-weight:700}
+.mapcard,.quest,.cell{background:var(--card);border:1px solid var(--line);border-radius:10px}
 .gear{display:grid;grid-template-columns:52px 1fr;gap:6px 10px;padding:8px}
 .gear.chr{grid-template-columns:60px 1fr}
 .gear canvas{width:52px;height:52px;background:var(--sky);border-radius:6px;image-rendering:pixelated}
@@ -175,7 +177,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.21</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.34</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -213,6 +215,7 @@ body.house-mode #c{cursor:grab}
     <div class="big" id="fishKg"></div>
     <div id="fishNote"></div>
     <button id="keep" hidden>เก็บเลี้ยง</button>
+    <button id="pondKeep" hidden>เก็บลงบ่อโชว์</button>
     <button class="primary" id="again">ตกต่อ</button>
   </div>
 </div>
@@ -225,6 +228,33 @@ body.house-mode #c{cursor:grab}
   </div>
 </div>
 
+<script>
+/* Check the currently published HTML on every fresh visit.
+   A cache-busting request detects a newer game version without touching save data. */
+(async function(){
+  try {
+    const probe = new URL(location.href);
+    probe.searchParams.set('__version_probe', String(Date.now()));
+    const response = await fetch(probe.toString(), {
+      cache: 'no-store',
+      credentials: 'same-origin'
+    });
+    if (!response.ok) return;
+    const latestHtml = await response.text();
+    const match = latestHtml.match(/<meta\s+name=["']game-version["']\s+content=["']([^"']+)["']/i);
+    const latest = match && match[1];
+    const current = document.querySelector('meta[name="game-version"]')?.content;
+    if (latest && current && latest !== current) {
+      const target = new URL(location.href);
+      target.searchParams.set('__game_version', latest);
+      target.searchParams.set('__refresh', String(Date.now()));
+      location.replace(target.toString());
+    }
+  } catch (_) {
+    // Offline or blocked version check: continue with the already loaded game.
+  }
+})();
+</script>
 <script>
 (function(){
   function show(m){ try { var d = document.getElementById('crash'); if (!d){ d = document.createElement('pre'); d.id = 'crash';
@@ -265,8 +295,8 @@ function el(tag, attrs={}, ...kids){
 const KEY = 'fishing-raft-v1';
 const fresh = () => ({v:2,score:0,count:0,log:{},muted:false,coins:0,map:'khlong',unlocked:['khlong'],quests:[],buffs:{},power:.5,
   rod:'r0',rods:{r0:0},reelType:'starter',ownedReels:['starter'],lineType:'basic',ownedLines:['basic'],acc:{reel:0,line:0,hook:0,sinker:0},xp:0,skills:{power:0,speed:0,luck:0,trade:0},bait:'dough',baits:{},clock:420,char:'c0',chars:{c0:1},diff:'normal',
-  daily:{day:'',last:'',streak:0,claimed:false,bonus:false,quests:[]},museum:{donated:{},claimed:[]},treasure:{chests:0,opened:0},weather:{day:'',kind:'sun'},
-  tank:{lv:0,filter:0,auto:0,fish:[],breed:{},cup:{g:0,s:0,b:0},entered:{}},pets:{owned:['dog'],active:'dog',care:{dog:100,cat:100,turtle:100,parrot:100}},house:{owned:['plant'],placed:['plant'],theme:'wood',themes:['wood'],pos:{}}});
+  daily:{day:'',last:'',streak:0,claimed:false,bonus:false,quests:[]},story:{step:0,claimed:[]},museum:{donated:{},claimed:[]},treasure:{chests:0,opened:0},weather:{day:'',kind:'sun'},
+  tank:{lv:0,filter:0,auto:0,fish:[],breed:{},cup:{g:0,s:0,b:0},entered:{},water:100,waterTs:Date.now(),decor:[]},pond:{fish:[],decor:[]},pets:{owned:['dog'],active:'dog',care:{dog:100,cat:100,turtle:100,parrot:100}},house:{owned:['plant'],placed:['plant'],theme:'wood',themes:['wood'],pos:{}}});
 let save = fresh();
 function loadSave(d){
   if (!d || typeof d !== 'object' || Array.isArray(d)) return;
@@ -283,7 +313,7 @@ function loadSave(d){
   const base = fresh(), isRecord = v => !!v && typeof v === 'object' && !Array.isArray(v);
   // Merge only plain record-like save sections. A malformed section should not
   // prevent the rest of the player's progress from loading.
-  for (const k of ['acc','skills','rods','tank','chars','daily','museum','treasure','weather','pets','house'])
+  for (const k of ['acc','skills','rods','tank','pond','chars','daily','story','museum','treasure','weather','pets','house'])
     save[k] = Object.assign(base[k], isRecord(save[k]) ? save[k] : {});
   save.log = isRecord(save.log) ? save.log : {};
   save.buffs = isRecord(save.buffs) ? save.buffs : {};
@@ -303,18 +333,28 @@ function loadSave(d){
   if (!BAITS.some(b => b.id === save.bait)) save.bait = 'dough';
   if (!CHARS.some(c => c.id === save.char)) save.char = 'c0';
   save.diff = DIFFS[save.diff] ? save.diff : 'normal';
-  save.pets.owned = Array.isArray(save.pets.owned) ? save.pets.owned : ['dog'];
+  const petIds = ['dog','cat','shiba','siamese','turtle','parrot'];
+  save.pets.owned = Array.isArray(save.pets.owned) ? [...new Set(save.pets.owned.filter(id => petIds.includes(id)))] : ['dog'];
+  if (!save.pets.owned.length) save.pets.owned = ['dog'];
   save.pets.care = Object.assign(base.pets.care, isRecord(save.pets.care) ? save.pets.care : {});
-  save.house.owned = Array.isArray(save.house.owned) ? save.house.owned : ['plant'];
+  for (const id of petIds) save.pets.care[id] = clamp(Number.isFinite(+save.pets.care[id]) ? +save.pets.care[id] : 100, 0, 100);
+  if (!save.pets.owned.includes(save.pets.active)) save.pets.active = save.pets.owned[0];
+  save.house.owned = Array.isArray(save.house.owned) ? [...new Set(save.house.owned)] : ['plant'];
   save.house.placed = Array.isArray(save.house.placed) ? save.house.placed : ['plant'];
   save.house.theme = save.house.theme || 'wood';
   save.house.themes = Array.isArray(save.house.themes) ? save.house.themes : ['wood'];
   if (!save.house.themes.includes('wood')) save.house.themes.unshift('wood');
   save.house.pos = isRecord(save.house.pos) ? save.house.pos : {};
   save.tank.fish = Array.isArray(save.tank.fish) ? save.tank.fish.filter(isRecord) : [];
+  save.pond.fish = Array.isArray(save.pond.fish) ? save.pond.fish.filter(t => isRecord(t) && FISH_BY_ID.has(t.id)) : [];
+  save.pond.decor = Array.isArray(save.pond.decor) ? [...new Set(save.pond.decor.filter(id => POND_DECOR.some(d => d.id === id)))] : [];
+  save.story.step = clamp(save.story.step|0,0,STORY.length); save.story.claimed = Array.isArray(save.story.claimed) ? save.story.claimed : [];
   save.tank.breed = isRecord(save.tank.breed) ? save.tank.breed : {};
   save.tank.cup = Object.assign(base.tank.cup, isRecord(save.tank.cup) ? save.tank.cup : {});
   save.tank.entered = isRecord(save.tank.entered) ? save.tank.entered : {};
+  save.tank.water = clamp(Number.isFinite(+save.tank.water) ? +save.tank.water : 100, 0, 100);
+  save.tank.waterTs = Number.isFinite(+save.tank.waterTs) ? +save.tank.waterTs : Date.now();
+  save.tank.decor = Array.isArray(save.tank.decor) ? [...new Set(save.tank.decor.filter(id => TANK_DECOR.some(d => d.id === id)))] : [];
   save.daily.quests = Array.isArray(save.daily.quests) ? save.daily.quests : [];
   save.museum.donated = isRecord(save.museum.donated) ? save.museum.donated : {};
   save.museum.claimed = Array.isArray(save.museum.claimed) ? save.museum.claimed : [];
@@ -322,6 +362,13 @@ function loadSave(d){
   save.weather.day = save.weather.day || ''; save.weather.kind = save.weather.kind || 'sun';
 }
 function persist(){ try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
+function exportSave(){
+  persist();const blob=new Blob([JSON.stringify(save,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='tokpla-save-'+todayKey()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('ดาวน์โหลดไฟล์สำรองเซฟแล้ว',2.5);
+}
+function importSaveFile(file){
+  if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!data||typeof data!=='object'||Array.isArray(data))throw Error('invalid');save=fresh();loadSave(data);fillQuests();dailyCheck();persist();hud();renderPanel();toast('นำเข้าเซฟและบันทึกแล้ว',3);}catch(_){toast('ไฟล์เซฟไม่ถูกต้อง · เซฟเดิมยังอยู่',3);}};reader.readAsText(file,'utf-8');
+}
 
 /* ---------- sound ---------- */
 let ac = null;
@@ -478,6 +525,38 @@ const JUNK = {id:'junk',name:'รองเท้าแตะข้างเด�
 
 /* ---------- new waters. one fish per line: name|species|shape|max kg|back|belly|rarity 1-4|extras ---------- */
 const NEWMAPS = [];
+NEWMAPS.push({id:'phuket',name:'ทะเลภูเก็ต',short:'ภูเก็ต',note:'แนวปะการังและเรือประมง',water:'sea',flow:2,
+ theme:'78cce0 a6e0df d7f2e5 398aa0 55a9a8 174f5d 26747d 308c91 142f3a 263e3d 765c42 f4fbf4',
+ magic:['พญาปลากะมงโบราณ','tuna','f4b942','fff0bd','treasure',1],z:[`
+ปลากะรังลายเสือ|Epinephelus fuscoguttatus|grouper|.5|45634e|d5b995|2|stripe day
+ปลากะมงพร้าว|Caranx ignobilis|cuda|1|536a70|d3d1bd|2|stripe
+ปลาสากเหลือง|Sphyraena barracuda|cuda|1|657968|d5cda2|3|stripe
+ปลานกแก้วทะเล|Scarus ghobban|grouper|.4|38a68b|d8d2aa|2|spots day
+ปลากระโทงแทงอินโด|Istiophorus platypterus|bill|20|376d86|c2d4d5|3|stripe free squid`]});
+NEWMAPS.push({id:'samui',name:'ทะเลเกาะสมุย',short:'สมุย',note:'อ่าวตื้น หญ้าทะเล และแนวปะการัง',water:'sea',flow:1,
+ theme:'85d5e2 b4e7df e1f5dc 4b9a9b 6bb9aa 1b5c5c 367c6b 469b83 193b37 28493c 7a6248 f5fbf4',
+ magic:['ม้าน้ำบรรพกาลสมุย','seahorse','dc8b45','ffe0a8','treasure',0],z:[`
+ปลากระบอกห้าหมื่น|Mugil cephalus|flat|.3|627b67|ded1a2|2|stripe
+ปลาเก๋าจุดฟ้า|Cephalopholis argus|grouper|.4|4f74a2|c8b78e|2|spots day
+ปลาสินสมุทร|Pomacanthus imperator|grouper|.3|36758a|eed474|3|stripe
+ปลากะพงแดง|Lutjanus argentimaculatus|grouper|.5|9d4a35|e3b78b|2|stripe
+ปลาฉลามครีบดำ|Carcharhinus melanopterus|shark|12|536f72|d4d6c7|3|stripe free squid`]});
+NEWMAPS.push({id:'similan',name:'หมู่เกาะสิมิลัน',short:'สิมิลัน',note:'น้ำใสและแนวปะการังน้ำลึก',water:'sea',flow:3,
+ theme:'61b9da 91d5df c8eddd 347a96 4b9fa6 123e55 1f6072 327f87 102d3e 1a3a47 5d5145 f2fbff',
+ magic:['ฉลามวาฬโบราณ','shark','637f91','e1e8de','treasure',1],z:[`
+ปลาการ์ตูนส้มขาว|Amphiprion ocellaris|goby|.1|eb7b3e|f5e5c6|2|stripe day
+ปลากะรังดอกแดง|Cephalopholis miniata|grouper|.5|a94537|e8b77b|3|spots day
+ปลาขี้ตังเบ็ดฟ้า|Acanthurus leucosternon|flat|.4|247da5|d4e6d8|2|stripe
+ปลาวัวไททัน|Balistoides viridescens|puffer|1|677d47|d2c798|3|spots
+ปลากระโทงร่มสิมิลัน|Istiophorus platypterus|bill|35|376780|b8d0d8|4|stripe free squid`]});
+NEWMAPS.push({id:'andaman-deep',name:'ทะเลอันดามันน้ำลึก',short:'อันดามันลึก',note:'กระแสน้ำแรงและปลานักล่าขนาดใหญ่',water:'sea',flow:3,
+ theme:'426b99 618ab2 a9c8d0 385c7a 55768a 102d49 193d5a 275a70 0b1c2b 12283a 473f38 e9f4ff',
+ magic:['อสูรทะเลอันดามัน','deep','765bd0','e6d9ff','treasure',2],z:[`
+ปลาโอครีบเหลือง|Thunnus albacares|tuna|2|426878|c6c2a0|3|stripe free squid
+ปลาฉลามเสือดาว|Stegostoma tigrinum|shark|25|776d52|d0c4a1|3|spots free squid
+ปลากระเบนแมนตา|Mobula birostris|ray|40|35485f|b2bbc3|4|spots free squid
+ปลาทูน่าครีบน้ำเงิน|Thunnus thynnus|tuna|20|334f69|b4c1c2|4|stripe free squid
+ปลาฉลามกบ|Chiloscyllium punctatum|shark|8|78644e|c7b79e|2|spots day`]});
 NEWMAPS.push({id:'mangrove', name:'ป่าชายเลน', short:'ชายเลน', note:'รากโกงกาง น้ำกร่อย', water:'brackish', flow:1,
  theme:'bfe3d0 d3ecd4 eef5d8 6f9a80 8fb89a 2f6b4a 4a8a62 7f9a68 2a3c34 4a3a2a 7a6248 f4fbf4',
  magic:['ปลาตีนอัญมณี','goby','2fd0c0','e8fff8','treasure',0], z:[`
@@ -1315,6 +1394,20 @@ const FISH = MAPS.flatMap(m => (m.list || m.fish.flatMap((list,z) => list.split(
   f.time = f.time || timeOf(f, m);
   return f;
 }));
+// Three ancient species for every water, including the newly added Thai sea maps.
+const ANCIENT_KINDS = [
+  ['ปลากระดูกเกล็ดบรรพกาล','sturgeon','#92734f','#e4c98e'],
+  ['ปลาฉลามเขี้ยวโบราณ','shark','#46586a','#c2d1d0'],
+  ['ปลากระเบนยักษ์ดึกดำบรรพ์','ray','#63558e','#d8c8ef']
+];
+for (const m of MAPS) for (let i=0;i<ANCIENT_KINDS.length;i++){
+  const [base,shape,c,b] = ANCIENT_KINDS[i], n = FISH.filter(f => f.map === m.id).length;
+  const max = Math.max(12, Math.round((8 + m.pay*7 + i*11)*10)/10);
+  const f = {id:'ancient_'+m.id+'_'+i,map:m.id,name:base+'แห่ง'+m.name,shape,min:Math.max(.5,max*.12),max,
+    L:sizeOf(shape,4),h:DEPTH[shape]||.45,c:hex(c),b:hex(b),r:4,z:n+i,ancient:true,pts:TIER_PTS[3],diet:'fish',time:'any',s:0};
+  f.s = clamp(.2+.6*Math.log10(f.max*10+1),.2,2.2)*1.4; FISH.push(f);
+}
+for (const f of FISH) if (!f.ancient) f.s *= 1.4; // +40% fish fight difficulty
 // the number a "heavy fish" quest asks for on each map
 for (const m of MAPS){
   const w = FISH.filter(f => f.map === m.id && f.r <= 2).map(f => f.max).sort((a,b) => a-b);
@@ -1904,9 +1997,10 @@ function setAuto(on){
   $('autoBtn').setAttribute('aria-pressed', String(on));
   if (state === 'charging' || state === 'idle') toIdle(); else drawButton();
   autoT = .3 * AUTO_DELAY_MULTIPLIER;
-  if (on) toast('ออโต้ฟาร์มจะสุ่มตกทั้งน้ำตื้น กลางน้ำ และน้ำลึก ใช้' + baitOf(save.bait).name);
+  if (on) toast('ออโต้ฟาร์มจะสุ่มตกทั้งน้ำตื้น กลางน้ำ และน้ำลึก พร้อมช่วยลดการได้ปลาชนิดเดิมซ้ำติดกัน ใช้' + baitOf(save.bait).name);
 }
 
+let autoCatchHistory = [];
 function pickCatch(zone, buff, bait){
   if (dev.force){ const f = FISH.find(f => f.id === dev.force); dev.force = ''; if (f) return roll(f); }
   const S = stats(), cur = currentNow(), night = phaseNow() === 'night';
@@ -1915,6 +2009,14 @@ function pickCatch(zone, buff, bait){
     if (f === JUNK) return [5,4,3][zone];
     const d = Math.abs(f.z - zone);
     let w = TIER_WEIGHT[f.r-1] * (d === 0 ? 1 : d === 1 ? .22 : 0) * timeFactor(f) * weatherFactor(f);
+    // Auto-farm gently favors variety by reducing (not eliminating) recently caught species.
+    if (auto){ const repeat = autoCatchHistory.indexOf(f.id); if (repeat === 0) w *= .35; else if (repeat > 0) w *= .65; }
+    // Help players complete the species-discovery requirement without making rare fish common.
+    if (!save.log[f.id] || !(save.log[f.id].n|0)) {
+      const progress = caughtIn(save.map) / Math.max(1, totalIn(save.map));
+      const diversityBoost = progress < .40 ? 2.35 : progress < .70 ? 1.75 : 1.35;
+      w *= f.r <= 2 ? diversityBoost : f.r === 3 ? Math.min(1.8, diversityBoost) : 1.12;
+    }
     if (f.r >= 3) w *= S.luck * (bait.rare || 1) * (buff.rare ? 3 : 1) * (E().luck || 1);
     if (f.r === 4) w *= S.legend * (bait.legend || 1) * (E().legend || 1);
     if (f.r === 5) w *= S.magic * (bait.magic || 1) * (E().magic || 1);
@@ -1929,7 +2031,7 @@ function pickCatch(zone, buff, bait){
   for (const f of all){ n -= weight(f); if (n <= 0) return roll(f); }
   return roll(all[0]);
 }
-const roll = f => ({f, kg: f.min + (f.max-f.min)*Math.pow(Math.random(),2)});
+const roll = f => { const u=Math.random(), spread=.65*u+.35*Math.pow(u,.62); return {f,kg:f.min+(f.max-f.min)*spread}; };
 
 function startCast(p){
   const zone = zoneOf(p);
@@ -1976,6 +2078,8 @@ function keepButton(){
   if (!keepOffer) return;
   b.disabled = !tankRoom();
   b.textContent = tankRoom() ? 'เก็บเลี้ยงในตู้ (ไม่ขาด ' + num(keepOffer.sale) + ' บาท)' : 'ตู้เต็ม ขยายได้ที่ เมนู › ตู้ปลา';
+  const p = $('pondKeep'); p.hidden = !keepOffer; p.disabled = save.pond.fish.length >= 30;
+  p.textContent = save.pond.fish.length < 30 ? 'เก็บลงบ่อโชว์ · ' + save.pond.fish.length + '/30 (ไม่ได้ขาย)' : 'บ่อโชว์เต็ม 30/30';
 }
 function land(){
   const {f,kg} = catchF, m = map(), fish = f.id !== 'junk', old = save.log[f.id];
@@ -2001,6 +2105,7 @@ function land(){
   let kept = false;
   if (auto && fish && f.r >= AUTO_KEEP[save.tank.auto][1] && keepFish(f, kg)){ save.coins -= netSale; coins -= netSale; kept = true; persist(); hud(); }
   if (auto){
+    if (fish){ autoCatchHistory = [f.id, ...autoCatchHistory.filter(id => id !== f.id)].slice(0,4); }
     toast((f.r >= 3 ? RARITY[f.r-1] + '! ' : '') + f.name + (fish ? ' ' + kgText(kg) : '') + (kept ? ' · ลงตู้เลี้ยง' : ' · +' + num(coins)) + (gift ? ' · ' + gift : '') + (chestFound ? ' · พบหีบสมบัติ!' : '') + (done ? ' · เควสสำเร็จ!' : '') + (up ? ' · ' + up : ''), f.r >= 4 || up ? 4.5 : 2.4);
     toIdle(); lastMood = 'happy'; moodT = 1.2; return;
   }
@@ -2018,6 +2123,20 @@ function land(){
 }
 
 /* ---------- quests ---------- */
+const STORY = [
+  {title:'เสียงเรียกจากสายน้ำ',text:'จับปลาให้ครบ 15 ตัวเพื่อเริ่มต้นชีวิตนักตกปลา',need:15,reward:1200,progress:()=>save.count},
+  {title:'ออกเดินทางสำรวจ',text:'ปลดล็อกแผนที่ให้ได้ 3 แห่ง',need:3,reward:2400,progress:()=>save.unlocked.length},
+  {title:'ตามหาตำนานใต้น้ำ',text:'ค้นพบปลาโบราณอย่างน้อย 3 ชนิด',need:3,reward:6000,progress:()=>FISH.filter(f=>f.ancient&&save.log[f.id]&&(save.log[f.id].n|0)>0).length},
+  {title:'นักสะสมแห่งลุ่มน้ำ',text:'ค้นพบปลาให้ได้ 100 ชนิด',need:100,reward:12000,progress:()=>Object.values(save.log).filter(x=>(x.n|0)>0).length},
+  {title:'ตำนานหน้าแพ',text:'ปลดล็อกแผนที่ให้ได้ 10 แห่ง',need:10,reward:25000,progress:()=>save.unlocked.length}
+];
+function claimStory(){const s=save.story,i=s.step,q=STORY[i];if(!q||q.progress()<q.need)return false;save.coins+=q.reward;s.claimed.push(i);s.step++;return true;}
+function storyView(body){
+  $('panelSub').textContent='บท '+Math.min(STORY.length,save.story.step+1)+'/'+STORY.length+' · รางวัลรวมเมื่อเล่นต่อเนื่อง';
+  STORY.forEach((q,i)=>{const p=Math.min(q.need,q.progress()),active=i===save.story.step,complete=i<save.story.step;
+    body.append(el('div',{class:'quest'+(active?' act':'')},el('strong',{},'บท '+(i+1)+' · '+q.title),el('small',{},q.text),el('div',{class:'qbar'},el('i',{style:'width:'+p/q.need*100+'%'})),el('small',{},complete?'ผ่านแล้ว':p+'/'+q.need+' · รางวัล '+num(q.reward)+' บาท'),el('button',{id:'story-'+i,disabled:!active||p<q.need,onclick:()=>{if(claimStory())done(true);}},complete?'สำเร็จ':active&&p>=q.need?'รับรางวัล':'ยังไม่สำเร็จ')));
+  });
+}
 function newQuest(){
   const open = MAPS.filter(m => save.unlocked.includes(m.id));
   const m = (Math.random() < .5 ? open[open.length-1] : pick(open)) || MAPS[0];
@@ -2317,7 +2436,11 @@ const RODS = [
   ['คันอุกกาบาต',1100000,4.35,1.9,2.55,.93,'#51436f','#f5b7ff',{magic:3,coin:1.2}],
   ['คันตำนานบรรพกาล',1500000,4.6,2,2.7,.94,'#8a4b28','#fff0b0',{legend:2.5,magic:2.5,save:1}],
   ['คันเทพนิรันดร์',2200000,4.9,2.1,2.9,.95,'#e5c65a','#ffffff',{legend:3,magic:3,coin:1.3,save:1}]
-].map(([name,price,power,speed,luck,control,col,grip,perk={}], i) => ({id:'r'+i, i, name, price, power, speed, luck, control, col, grip, perk}));
+].map(([name,price,power,speed,luck,control,col,grip,perk={}], i) => ({
+  id:'r'+i,i,name,price,
+  power:1+(power-1)*.6,speed:1+(speed-1)*.6,luck:1+(luck-1)*.6,control:control*.6,
+  col,grip,perk:Object.fromEntries(Object.entries(perk).map(([k,v])=>[k,typeof v==='number'?1+(v-1)*.6:v]))
+}));
 const rodOf = id => RODS.find(r => r.id === id) || RODS[0];
 function perkText(p){
   return [p.night && 'ปลากลางคืนกินเก่ง', p.bite && 'ปลากินไวขึ้น', p.coin && 'บาท +' + Math.round((p.coin-1)*100) + '%',
@@ -2420,17 +2543,22 @@ const BAITS = [
   {id:'lure', name:'เหยื่อปลอมสะท้อนแสง', price:2000, pack:20, diet:'all', boost:1.3, bite:.8, rare:1.7, col:'#3fe0d0', note:'ปลาหายาก x1.7'},
   {id:'gold', name:'เหยื่อทองคำ', price:6000, pack:10, diet:'all', boost:1.3, bite:.8, rare:1.5, legend:3, col:'#ffd34d', note:'ปลาตำนาน x3'},
   {id:'glow', name:'รำเรืองแสง', price:8000, pack:10, diet:'all', boost:1.3, bite:.7, magic:5, col:'#b06be0', note:'ปลาวิเศษ x5'}
+  ,{id:'lure_permanent',name:'เหยื่อปลอมสะท้อนแสงถาวร',price:45000,pack:0,permanent:true,level:10,diet:'all',boost:1.35,bite:.82,rare:1.35,col:'#35c9be',note:'ซื้อครั้งเดียว · ไม่หมด · ปลดล็อก Lv.10'}
+  ,{id:'gold_permanent',name:'เหยื่อทองคำถาวร',price:250000,pack:0,permanent:true,level:20,diet:'all',boost:1.35,bite:.82,rare:1.25,legend:1.8,col:'#ffd34d',note:'ซื้อครั้งเดียว · ไม่หมด · ปลดล็อก Lv.20'}
+  ,{id:'glow_permanent',name:'รำเรืองแสงถาวร',price:900000,pack:0,permanent:true,level:35,diet:'all',boost:1.35,bite:.76,magic:2,col:'#b06be0',note:'ซื้อครั้งเดียว · ไม่หมด · ปลดล็อก Lv.35'}
 ];
 const baitOf = id => BAITS.find(b => b.id === id) || BAITS[0];
 const baitText = b => [b.diet !== 'all' && 'ปลาที่ชอบ' + DIETS[b.diet] + ' x' + b.boost, b.note, b.bite < 1 && 'กินไว +' + Math.round((1-b.bite)*100) + '%'].filter(Boolean).join(' · ');
 function buyBait(id, packs=1){
   const b = baitOf(id), cost = b.price*packs;
+  if (b.permanent){ if (level()<b.level || save.baits[id] || save.coins<cost) return false; save.coins-=cost; save.baits[id]=1; save.bait=id; return true; }
   if (!b.pack || save.coins < cost) return false;
   save.coins -= cost; save.baits[id] = (save.baits[id] || 0) + b.pack*packs; save.bait = id; return true;
 }
 // takes one piece of the chosen bait and returns what actually went on the hook
 function useBait(){
   const b = baitOf(save.bait);
+  if (b.permanent && save.baits[b.id]) return b;
   if (!b.pack || Math.random() < stats().thrift) return b;
   if (!(save.baits[b.id] > 0)){ save.bait = 'dough'; return BAITS[0]; }
   if (--save.baits[b.id] === 0){ save.bait = 'dough'; toast(b.name + 'หมดแล้ว เปลี่ยนเป็นขนมปัง', 3); }
@@ -2507,7 +2635,25 @@ const FILTER_PRICE = [500, 2000, 7000, 22000, 70000];                           
 const HUNGER_MS = 60*60000, BREED_MS = 25*60000, GROW_MS = 6*3600000, BANK_CAP_MS = 8*3600000;
 const RATE_PER_MIN = .01, FEED_COST = .03, BREED_CHANCE = [.55,.4,.28,.15,.07];
 const AUTO_KEEP = [['ปิด', 99], ['หายากขึ้นไป', 3], ['ตำนานขึ้นไป', 4]];
-const tankCap = () => 4 + 3*save.tank.lv;
+const FISH_NATURES = [
+  {id:'shy',name:'ขี้อาย',desc:'ชอบมุมสงบและพืชน้ำ'},
+  {id:'curious',name:'ช่างสำรวจ',desc:'ชอบสำรวจของตกแต่ง'},
+  {id:'playful',name:'ขี้เล่น',desc:'ชอบฟองอากาศ'},
+  {id:'social',name:'ชอบอยู่เป็นฝูง',desc:'ว่ายเข้าหาปลาตัวอื่น'},
+  {id:'calm',name:'รักสงบ',desc:'ว่ายช้าและนุ่มนวล'}
+];
+const NATURE_BY_ID = new Map(FISH_NATURES.map(n => [n.id,n]));
+const TANK_DECOR = [
+  {id:'plants',name:'พืชน้ำ',price:450,likes:['shy','curious'],desc:'มีมุมหลบให้ปลาขี้อายและปลาช่างสำรวจ'},
+  {id:'cave',name:'ถ้ำหิน',price:700,likes:['shy','calm'],desc:'เพิ่มความสบายใจให้ปลาขี้อายและรักสงบ'},
+  {id:'bubbles',name:'หัวทราย',price:900,likes:['playful','social'],desc:'ปลาขี้เล่นและชอบอยู่เป็นฝูงจะคึกคักขึ้น'}
+];
+const natureOf = t => { if (!NATURE_BY_ID.has(t.nature)) t.nature = pick(FISH_NATURES).id; return NATURE_BY_ID.get(t.nature); };
+const tankComfort = t => TANK_DECOR.reduce((n,d) => n + (save.tank.decor.includes(d.id) ? (d.likes.includes(natureOf(t).id) ? 16 : 3) : 0), 0);
+const fishMood = (t, full=t.full, quality=waterQuality()) => clamp(38 + 32*clamp(full,0,1) + quality*.3 + tankComfort(t), 0, 100);
+const ageText = ms => ms < 3600000 ? Math.max(1,Math.floor(ms/60000))+' นาที' : ms < 86400000 ? (ms/3600000).toFixed(1)+' ชม.' : (ms/86400000).toFixed(1)+' วัน';
+// จำกัดจำนวนปลาในตู้รวมทุกระดับไว้สูงสุด 20 ตัว
+const tankCap = () => Math.min(20, 4 + 3*save.tank.lv);
 const hungerMs = () => HUNGER_MS*(1 + .25*save.tank.filter);
 const payOf = f => (MAPS.find(m => m.id === f.map) || MAPS[0]).pay;
 const mapOfFish = f => (MAPS.find(m => m.id === f.map) || MAPS[0]).name;
@@ -2525,32 +2671,40 @@ const worth = (f, kg) => {
 const sizeMul = t => 1 + .8*t.g;
 const sellPrice = t => { const f = FISH_BY_ID.get(t.id); return Math.round(worth(f, kgOf(f,t))*FISH_PRICE_MULTIPLIER*2*sizeMul(t)*stats().coin); };
 const feedCost = t => { const f = FISH_BY_ID.get(t.id); return priceUp(Math.max(5, Math.ceil(worth(f, kgOf(f,t))*FEED_COST))); };
-const incomeMin = t => { const f = FISH_BY_ID.get(t.id); return worth(f, kgOf(f,t))*FISH_PRICE_MULTIPLIER*RATE_PER_MIN*sizeMul(t)*stats().tank*trophyMul(); };
+const waterQuality = (now = Date.now()) => Math.max(0, save.tank.water - Math.max(0, now-save.tank.waterTs)/3600000*(.8 + save.tank.fish.length*.12)/(1 + save.tank.filter*.25));
+const incomeMin = t => { const f = FISH_BY_ID.get(t.id), quality=waterQuality(); return worth(f, kgOf(f,t))*FISH_PRICE_MULTIPLIER*RATE_PER_MIN*sizeMul(t)*stats().tank*trophyMul()*(.5 + .5*quality/100)*(.75 + .25*fishMood(t,t.full,quality)/100); };
 
 // what one fish looks like at time `now`, without changing it
 function peek(t, now = Date.now()){
   const dt = Math.max(0, now - t.ts), fed = Math.min(dt, t.full*hungerMs());
   const full = Math.max(0, t.full - dt/hungerMs());
-  const g = 1 - (1-t.g)*Math.exp(-fed/GROW_MS);
+  const quality = waterQuality(now);
+  const mood = fishMood(t, full, quality);
+  const g = 1 - (1-t.g)*Math.exp(-fed*(.5 + .5*quality/100)*(.7 + .3*mood/100)/GROW_MS);
   const earn = Math.min(BANK_CAP_MS/60000*incomeMin(t), t.bank + fed/60000*incomeMin(t));
   return {fed, full, g, bank:earn};
 }
 function tankSettle(now = Date.now()){
   const T = save.tank, news = [], fedBy = {};
+  T.water = waterQuality(now); T.waterTs = now;
   for (const t of T.fish){
+    natureOf(t);
     const p = peek(t, now);
     (fedBy[t.id] = fedBy[t.id] || []).push(p.fed);
+    t.ageMs = Math.max(0, Number(t.ageMs)||0) + Math.max(0, now-(Number(t.ts)||now));
     t.full = p.full; t.g = p.g; t.bank = p.bank; t.ts = now;
+    const f = FISH_BY_ID.get(t.id); t.bestKg = Math.max(Number(t.bestKg)||t.k0, kgOf(f,t));
   }
   for (const [id, list] of Object.entries(fedBy)){            // two of a kind, both fed: eggs
     if (list.length < 2) continue;
     list.sort((a,b) => b-a);
     T.breed[id] = (T.breed[id] || 0) + list[1];
-    const f = FISH_BY_ID.get(id);
+    const f = FISH_BY_ID.get(id), pair = T.fish.filter(t => t.id === id).slice(0,2);
+    const bond = pair.length ? pair.reduce((n,t) => n+fishMood(t),0)/pair.length : 0;
     for (let n = 0; T.breed[id] >= BREED_MS && n < 12; n++){
       T.breed[id] -= BREED_MS;
-      if (T.fish.length < tankCap() && Math.random() < BREED_CHANCE[f.r-1]){
-        T.fish.push({id, k0:f.max*.06, g:0, ts:now, full:1, bank:0, fry:true}); news.push('ลูกปลา' + f.name + 'ฟักออกมาแล้ว');
+      if (T.fish.length < tankCap() && Math.random() < BREED_CHANCE[f.r-1]*(.55 + .45*bond/100)){
+        const parent=pick(pair); T.fish.push({id, k0:f.max*.06, g:0, ts:now, full:1, bank:0, fry:true, nature:natureOf(parent).id, ageMs:0, bestKg:f.max*.06}); news.push('ลูกปลา' + f.name + 'ฟักออกมาแล้ว');
       }
     }
   }
@@ -2559,7 +2713,7 @@ function tankSettle(now = Date.now()){
 const tankRoom = () => save.tank.fish.length < tankCap();
 function keepFish(f, kg){
   if (!tankRoom() || f.id === 'junk') return false;
-  save.tank.fish.push({id:f.id, k0:kg, g:0, ts:Date.now(), full:1, bank:0}); return true;
+  save.tank.fish.push({id:f.id, k0:kg, g:0, ts:Date.now(), full:1, bank:0, nature:pick(FISH_NATURES).id, ageMs:0, bestKg:kg}); return true;
 }
 function feedFish(t){
   const f = FISH_BY_ID.get(t.id), c = feedCost(t); tankSettle();
@@ -2580,10 +2734,10 @@ function collectBank(){
 }
 function sellFish(t){
   tankSettle(); const i = save.tank.fish.indexOf(t); if (i < 0) return 0;
-  const gross = sellPrice(t) + Math.floor(t.bank), c = fishNet(gross); save.coins += c; save.tank.fish.splice(i,1); return c;
+  const gross = Math.round(sellPrice(t)*.85) + Math.floor(t.bank), c = fishNet(gross); save.coins += c; save.tank.fish.splice(i,1); return c;
 }
 function buyTank(){
-  const T = save.tank, p = TANK_PRICE[T.lv]; if (p === undefined || save.coins < p) return false;
+  const T = save.tank, p = TANK_PRICE[T.lv]; if (tankCap() >= 20 || p === undefined || save.coins < p) return false;
   save.coins -= p; T.lv++; return true;
 }
 function buyFilter(){
@@ -2599,8 +2753,14 @@ function tankAlert(){
 
 /* ---------- the glass: little pixel scene with the fish swimming in it ---------- */
 const TW = 168, TH = 84;
+const POND_DECOR = [
+  {id:'coral',name:'ปะการังสีสด',price:1200,desc:'เพิ่มสีสันให้บ่อโชว์'},
+  {id:'ruins',name:'ซากประตูหินใต้น้ำ',price:3200,desc:'มุมถ่ายรูปบรรยากาศเมืองโบราณ'},
+  {id:'lamp',name:'โคมไฟใต้น้ำ',price:6500,desc:'แสงระยิบระยับในบ่อโชว์'}
+];
 let tankRun = 0, tankNews = [];
-function tankPaint(cv, swimmers){
+let pondRun = 0;
+function tankPaint(cv, swimmers, decor=[]){
   const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
   const now = performance.now()/1000;
   for (let y=0;y<TH;y++){ g.fillStyle = mix(y < 10 ? '#7fd0e8' : '#2f86b4', '#103c5c', clamp(y/TH, 0, 1)); g.fillRect(0, y, TW, 1); }
@@ -2611,8 +2771,14 @@ function tankPaint(cv, swimmers){
     for (let y=0;y<h;y++){ g.fillStyle = c; g.fillRect(x + Math.round(Math.sin(now*1.5 + y*.35 + x)*1.4), TH-8-y, 2, 1); }
   }
   g.fillStyle = '#6b6f78'; g.fillRect(70, TH-12, 14, 5); g.fillRect(74, TH-14, 8, 3);
+  if (decor.includes('plants')) for (const [x,h,c] of [[42,18,'#348b55'],[49,13,'#56ac68'],[119,20,'#348b55']]) for(let y=0;y<h;y++) R(g,x+Math.round(Math.sin(now*1.1+y*.28+x)*1.2),TH-8-y,2,1,c);
+  if (decor.includes('cave')) { g.fillStyle='#6d7377'; g.fillRect(91,TH-17,24,9); g.fillRect(94,TH-21,18,5); g.fillStyle='#123d59'; g.fillRect(98,TH-15,10,7); }
+  if (decor.includes('bubbles')) for(let i=0;i<4;i++){const by=TH-12-((now*12+i*19)%44);g.fillStyle='rgba(220,250,255,.7)';g.fillRect(84+(i%2)*4+Math.sin(now+i)*2,by,2,2);}
+  if (decor.includes('coral')) for (const [x,h,c] of [[58,9,'#f07d72'],[64,13,'#ee9c75'],[110,8,'#d56da5']]){g.fillStyle=c;for(let y=0;y<h;y++)g.fillRect(x+Math.sin(y*.55+now)*2,TH-8-y,2,1);}
+  if (decor.includes('ruins')){g.fillStyle='#7e8c83';g.fillRect(16,TH-21,18,13);g.clearRect(21,TH-18,5,9);g.fillRect(14,TH-23,22,3);}
+  if (decor.includes('lamp')){g.fillStyle='rgba(255,230,145,.12)';g.fillRect(136,9,2,2);g.fillStyle='rgba(255,230,145,.035)';g.fillRect(128,13,24,TH-22);}
   for (const s of swimmers.slice().sort((a,b) => a.y-b.y)){
-    putFish(g, s.f, s.x, s.y + Math.sin(now*2 + s.ph)*1.5, s.L, s.dir, now*(s.hungry ? 4 : 9) + s.ph, null, s.hungry ? .72 : 1);
+    putFish(g, s.f, s.x, s.y + s.bob, s.L, s.dir, s.tail, null, s.hungry ? .72 : 1);
     if (s.hungry){ g.fillStyle = '#fff'; g.fillRect(Math.round(s.x)-1, Math.round(s.y - s.L*.3 - 7), 3, 4); g.fillRect(Math.round(s.x)-1, Math.round(s.y - s.L*.3 - 2), 3, 1); }
   }
   if (!swimmers.length){ g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(34, 36, 100, 11); g.fillStyle = '#103c5c'; g.font = '8px monospace'; g.fillText('ตู้ว่าง', 78, 45); }
@@ -2621,26 +2787,39 @@ function tankPaint(cv, swimmers){
 function tankLoop(cv, id){
   if (id !== tankRun) return;
   if (panel !== 'tank' || !cv.isConnected || $('panel').hidden) return;
-  const fish = save.tank.fish, now = Date.now(), sw = cv._sw = cv._sw || new Map();
+  const fish = save.tank.fish, clock = Date.now(), now = performance.now()/1000, sw = cv._sw = cv._sw || new Map();
   for (const t of fish){
     let s = sw.get(t);
-    const f = FISH_BY_ID.get(t.id), p = peek(t, now), kg = t.k0 + (goalKg(f,t.k0) - t.k0)*p.g;
+    const f = FISH_BY_ID.get(t.id), p = peek(t, clock), kg = t.k0 + (goalKg(f,t.k0) - t.k0)*p.g;
     const L = clamp(Math.round(10 + f.L*.5*(.55 + .45*kg/goalKg(f,t.k0))), 10, 34);
-    if (!s) sw.set(t, s = {x:rnd(20,TW-20), y:rnd(14,TH-24), dir:Math.random() < .5 ? -1 : 1, tx:rnd(16,TW-16), ty:rnd(12,TH-22), ph:rnd(0,6)});
+    if (!s) sw.set(t, s = {x:rnd(20,TW-20), y:rnd(14,TH-24), vx:0, vy:0, dir:Math.random() < .5 ? -1 : 1, tx:rnd(16,TW-16), ty:rnd(12,TH-22), ph:rnd(0,6), last:now, next:now+rnd(1,3), pause:0});
+    const dt=clamp(now-s.last,.001,.05); s.last=now;
     s.f = f; s.L = L; s.hungry = p.full < .25;
-    const sp = s.hungry ? .15 : .4;
-    if (Math.hypot(s.tx-s.x, s.ty-s.y) < 3){ s.tx = rnd(16,TW-16); s.ty = rnd(12,TH-22); }
-    const dx = s.tx - s.x, dy = s.ty - s.y, d = Math.hypot(dx,dy) || 1;
-    s.x += dx/d*sp; s.y += dy/d*sp*.7; if (Math.abs(dx) > 2) s.dir = dx > 0 ? 1 : -1;
+    s.nature=natureOf(t);
+    if(now>=s.next || Math.hypot(s.tx-s.x,s.ty-s.y)<4){
+      if(Math.random()<.13){s.pause=now+rnd(.35,1.1);s.next=s.pause+rnd(1.2,3.2);s.tx=s.x;s.ty=s.y;}
+      else{s.tx=rnd(16,TW-16);s.ty=rnd(13,TH-23);s.next=now+rnd(2.5,5.8);}
+    }
+    const dx=s.tx-s.x,dy=s.ty-s.y,d=Math.hypot(dx,dy)||1;
+    const natureSpeed={shy:.82,curious:1.05,playful:1.24,social:.94,calm:.68}[s.nature.id]||1;
+    const speed=(s.hungry?6:11*natureSpeed)*clamp(d/18,0,1)*(now<s.pause?0:1);
+    const driftX=Math.sin(now*.7+s.ph)*.7,driftY=Math.cos(now*.55+s.ph)*.45;
+    const ease=1-Math.exp(-dt*2.1);
+    s.vx+=(dx/d*speed+driftX-s.vx)*ease;s.vy+=(dy/d*speed*.65+driftY-s.vy)*ease;
+    s.x=clamp(s.x+s.vx*dt,12,TW-12);s.y=clamp(s.y+s.vy*dt,12,TH-18);
+    if(Math.abs(s.vx)>1.2)s.dir=s.vx>0?1:-1;
+    s.bob=Math.sin(now*1.15+s.ph)*.8+Math.sin(now*.43+s.ph*1.7)*.35;
+    s.tail=now*(3.2+Math.hypot(s.vx,s.vy)*.48)+s.ph;
   }
   for (const k of [...sw.keys()]) if (!fish.includes(k)) sw.delete(k);
-  tankPaint(cv, [...sw.values()]);
+  tankPaint(cv, [...sw.values()], save.tank.decor);
   requestAnimationFrame(() => tankLoop(cv, id));
 }
 let tankTab = 'tank';
 function tankView(body){
-  body.append(el('div', {class:'tabs d2'}, ...[['tank','ตู้ปลา'],['contest','ประกวด']].map(([k,l]) =>
+  body.append(el('div', {class:'tabs d2'}, ...[['tank','ตู้ทำเงิน'],['pond','บ่อโชว์'],['contest','ประกวด']].map(([k,l]) =>
     el('button', {id:'ttab-'+k, 'aria-pressed':String(tankTab === k), onclick:() => { tankTab = k; renderPanel(); }}, l))));
+  if (tankTab === 'pond') return pondView(body);
   if (tankTab === 'contest') return contestView(body);
   tankNews = tankNews.concat(tankSettle()); persist();
   const T = save.tank, now = Date.now(), cap = tankCap(), N = T.fish.length;
@@ -2654,24 +2833,62 @@ function tankView(body){
   body.append(el('div', {class:'btns'},
     el('button', {id:'tank-collect', disabled:bank < 1, onclick:() => { const c = collectBank(); if (c) done(true); }}, 'เก็บเงินจากตู้ +' + num(bank)),
     el('button', {id:'tank-feed', disabled:!hungry || save.coins < feedSum, onclick:() => done(feedAll())}, hungry ? 'ให้อาหารทั้งตู้ ' + num(feedSum) : 'ทุกตัวอิ่มแล้ว')));
+  const cleanCost = priceUp(80 + N*35);
+  const quality = waterQuality(now);
   const up = (id, name, lv, max, price, effect, buy) => el('div', {class:'quest'}, el('strong', {}, name + ' Lv.' + lv), el('small', {}, effect),
     el('button', {id, disabled:price === undefined || save.coins < price, onclick:() => done(buy())}, price === undefined ? 'สูงสุดแล้ว' : 'อัพเกรด ' + num(price)));
   body.append(
-    up('tank-size', 'ขยายตู้', T.lv, 8, TANK_PRICE[T.lv], 'ตอนนี้ใส่ได้ ' + cap + ' ตัว' + (T.lv < 8 ? ' → ' + (cap+3) + ' ตัว' : ''), buyTank),
+    up('tank-size', 'ขยายตู้', T.lv, 6, cap >= 20 ? undefined : TANK_PRICE[T.lv], 'ตอนนี้ใส่ได้ ' + cap + '/20 ตัว' + (cap < 20 ? ' → ' + Math.min(20,cap+3) + ' ตัว' : ' · ถึงขีดจำกัด 20 ตัวแล้ว'), buyTank),
     up('tank-filter', 'ปั๊มกรองน้ำ', T.filter, 5, FILTER_PRICE[T.filter], 'ปลาอิ่มนาน ' + Math.round(hungerMs()/60000) + ' นาทีต่อมื้อ' + (T.filter < 5 ? ' → ' + Math.round(HUNGER_MS*(1 + .25*(T.filter+1))/60000) + ' นาที' : ''), buyFilter),
+    el('div', {class:'quest'}, el('strong', {}, 'คุณภาพน้ำ ' + Math.round(quality) + '% · ' + (quality >= 70 ? 'ดี' : quality >= 35 ? 'ควรดูแล' : 'แย่')), el('small', {}, 'น้ำลดคุณภาพตามจำนวนปลาและเวลา · ปั๊มกรองช่วยชะลอ · น้ำคุณภาพต่ำทำให้ปลาโตและสร้างรายได้น้อยลง'), el('button', {id:'tank-clean', disabled:quality >= 99 || save.coins < cleanCost, onclick:() => { if (save.coins < cleanCost) return; tankSettle(); save.coins -= cleanCost; T.water = 100; T.waterTs = Date.now(); done(true); }}, quality >= 99 ? 'น้ำสะอาดแล้ว' : 'เปลี่ยนน้ำ ' + num(cleanCost))),
+    el('div', {class:'quest'}, el('strong', {}, 'ของตกแต่งที่ปลาใช้ได้'), el('small', {}, 'ของแต่ละชิ้นช่วยเพิ่มความสุขให้ปลาที่มีนิสัยเข้ากัน · ความสุขช่วยให้โตและผสมพันธุ์ได้ดีขึ้น'),
+      el('div', {class:'btns'}, ...TANK_DECOR.map(d => { const own=T.decor.includes(d.id); return el('button', {id:'decor-'+d.id, disabled:own || save.coins<priceUp(d.price), onclick:() => { if(own || save.coins<priceUp(d.price))return; save.coins-=priceUp(d.price); T.decor.push(d.id); done(true); }}, own ? d.name+' ✓' : d.name+' '+num(priceUp(d.price))); })),
+      ...TANK_DECOR.map(d => el('small', {}, d.desc))),
     el('div', {class:'quest'}, el('strong', {}, 'ออโต้ฟาร์มเก็บปลาลงตู้'), el('small', {}, 'ตอนใช้ออโต้ ปลาที่เข้าเกณฑ์จะลงตู้แทนการขาย (ถ้าตู้ยังไม่เต็ม)'),
       el('button', {id:'tank-auto', onclick:() => { T.auto = (T.auto+1) % AUTO_KEEP.length; done(true); }}, 'เก็บอัตโนมัติ: ' + AUTO_KEEP[T.auto][0])),
-    el('div', {class:'quest info'}, el('small', {}, 'ปลากินอาหารแล้วจะโต ให้บาทเรื่อย ๆ แม้ปิดเกม · ปลาชนิดเดียวกัน 2 ตัวที่อิ่มอยู่จะมีลูก · ปลาไม่ตาย แค่หิวแล้วหยุดโตและหยุดให้บาท')));
+    el('div', {class:'quest info'}, el('small', {}, 'ปลาโตเมื่ออิ่มและน้ำสะอาด · หิวแล้วหยุดโตและหยุดสร้างรายได้ · ปลาชนิดเดียวกัน 2 ตัวที่อิ่มอยู่มีโอกาสออกลูก · เปลี่ยนน้ำเพื่อฟื้นคุณภาพและเพิ่มประสิทธิภาพตู้')));
   if (!N) body.append(el('div', {class:'quest info'}, el('small', {}, 'ตู้ยังว่าง ตอนจับปลาได้ กด "เก็บเลี้ยง" ที่หน้าการ์ดปลา (จะไม่ได้บาทจากตัวนั้น)')));
   for (const t of T.fish.slice().sort((a,b) => FISH_BY_ID.get(b.id).r - FISH_BY_ID.get(a.id).r || kgOf(FISH_BY_ID.get(b.id),b) - kgOf(FISH_BY_ID.get(a.id),a))){
     const f = FISH_BY_ID.get(t.id), p = peek(t, now), kg = t.k0 + (goalKg(f,t.k0) - t.k0)*p.g;
+    const nature=natureOf(t), mood=fishMood(t,p.full,quality), age=(Number(t.ageMs)||0)+Math.max(0,now-t.ts);
     body.append(el('div', {class:'gear', 'data-fish':t.id}, canvasIcon(c => portrait2(c, f)),
       el('div', {}, el('strong', {}, f.name + (t.fry ? ' (ลูกปลา)' : '')), el('small', {class:'sci'}, RARITY[f.r-1] + ' · ' + mapOfFish(f)),
         el('small', {}, kgText(kg) + ' · โต ' + Math.round(p.g*100) + '% · ให้ ' + incomeMin(t).toFixed(1) + '/นาที'),
-        el('div', {class:'stats'}, meter('อิ่ม', p.full), el('span', {class:'stat'}, 'สะสม ' + num(Math.floor(p.bank))))),
+        el('small', {}, 'นิสัย: '+nature.name+' · '+nature.desc),
+        el('small', {}, 'อายุ '+ageText(age)+' · สถิติน้ำหนัก '+kgText(Math.max(Number(t.bestKg)||t.k0,kg))),
+        el('div', {class:'stats'}, meter('อิ่ม', p.full), meter('สุขใจ',mood/100), el('span', {class:'stat'}, 'สะสม ' + num(Math.floor(p.bank))))),
       el('div', {class:'btns'},
         el('button', {class:'feed', disabled:p.full > .95 || save.coins < feedCost(t), onclick:() => done(feedFish(t))}, p.full > .95 ? 'อิ่มแล้ว' : 'ให้อาหาร ' + num(feedCost(t))),
-        el('button', {class:'sell', onclick:() => { const c = sellFish(t); if (c){ done(true); } }}, 'ขายสุทธิ ' + num(fishNet(sellPrice(t) + Math.floor(p.bank)))))));
+        el('button', {class:'sell', onclick:() => { const c = sellFish(t); if (c){ done(true); } }}, 'ขายสุทธิ ' + num(fishNet(Math.round(sellPrice(t)*.85) + Math.floor(p.bank)))))));
+  }
+}
+function pondLoop(cv,id){
+  if(id!==pondRun)return;
+  if(panel!=='tank'||!cv.isConnected||$('panel').hidden)return;
+  const fish=save.pond.fish,now=performance.now()/1000,sw=cv._sw=cv._sw||new Map();
+  for(const t of fish){let s=sw.get(t);const f=FISH_BY_ID.get(t.id);
+    if(!s)sw.set(t,s={x:rnd(18,TW-18),y:rnd(14,TH-22),vx:0,vy:0,dir:Math.random()<.5?-1:1,tx:rnd(16,TW-16),ty:rnd(12,TH-22),ph:rnd(0,6),last:now,next:now+rnd(1,3),pause:0});
+    const dt=clamp(now-s.last,.001,.05);s.last=now;
+    if(now>=s.next||Math.hypot(s.tx-s.x,s.ty-s.y)<4){s.tx=rnd(16,TW-16);s.ty=rnd(13,TH-23);s.next=now+rnd(3,7);}
+    const dx=s.tx-s.x,dy=s.ty-s.y,d=Math.hypot(dx,dy)||1,ease=1-Math.exp(-dt*1.5);
+    s.vx+=(dx/d*7-s.vx)*ease;s.vy+=(dy/d*4-s.vy)*ease;s.x=clamp(s.x+s.vx*dt,12,TW-12);s.y=clamp(s.y+s.vy*dt,12,TH-18);
+    if(Math.abs(s.vx)>1)s.dir=s.vx>0?1:-1;s.f=f;s.L=clamp(Math.round(10+f.L*.55),10,34);s.bob=Math.sin(now+s.ph)*.7;s.tail=now*(3+Math.hypot(s.vx,s.vy)*.35)+s.ph;
+  }
+  for(const k of [...sw.keys()])if(!fish.includes(k))sw.delete(k);
+  tankPaint(cv,[...sw.values()],['plants','cave','bubbles',...save.pond.decor]);
+  requestAnimationFrame(()=>pondLoop(cv,id));
+}
+function pondView(body){
+  const fish=save.pond.fish;
+  $('panelSub').textContent='บ่อปลาสวยงาม · '+fish.length+'/30 ตัว · ไม่มีรายได้จากบ่อ';
+  const cv=el('canvas',{id:'tankCv',width:TW,height:TH,'aria-label':'บ่อปลาโชว์'});body.append(cv);
+  const id=++pondRun;requestAnimationFrame(()=>pondLoop(cv,id));
+  body.append(el('div',{class:'quest info'},el('strong',{},'บ่อโชว์ปลา'),el('small',{},'ปลาในบ่อมีไว้ชมเท่านั้น ไม่โต ไม่ผสมพันธุ์ ไม่สร้างรายได้ และไม่มีปุ่มขาย. ปล่อยคืนสู่ธรรมชาติได้ทุกเมื่อ.')));
+  body.append(el('div',{class:'quest'},el('strong',{},'ตกแต่งบ่อโชว์'),el('small',{},'ของตกแต่งเปลี่ยนบรรยากาศในบ่อ ไม่มีผลต่อรายได้หรือการเลี้ยงปลา'),el('div',{class:'btns'},...POND_DECOR.map(d=>{const own=save.pond.decor.includes(d.id);return el('button',{id:'pond-decor-'+d.id,disabled:own||save.coins<d.price,onclick:()=>{if(own||save.coins<d.price)return;save.coins-=d.price;save.pond.decor.push(d.id);persist();hud();renderPanel();}},own?d.name+' ✓':d.name+' '+num(d.price));}))));
+  if(!fish.length)body.append(el('div',{class:'quest info'},el('small',{},'บ่อยังว่าง · จับปลาแล้วเลือก “เก็บลงบ่อโชว์” เพื่อเพิ่มปลา')));
+  for(const [i,t] of fish.entries()){
+    const f=FISH_BY_ID.get(t.id);body.append(el('div',{class:'gear'},canvasIcon(c=>portrait2(c,f)),el('div',{},el('strong',{},f.name),el('small',{},kgText(t.k0)+' · '+mapOfFish(f)),el('small',{},'ปลาโชว์ · ไม่มีมูลค่าขาย')),
+      el('button',{id:'pond-release-'+i,onclick:()=>{save.pond.fish.splice(i,1);persist();renderPanel();}},'ปล่อยคืน')));
   }
 }
 function portrait2(c, f){ c.width = c.height = 40; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
@@ -2843,6 +3060,9 @@ function contestView(body){
   tankSettle(); const T = save.tank, slot = slotNow(), left = (slot+1)*SLOT_MS - Date.now(), now = Date.now();
   $('panelSub').textContent = 'ถ้วย ทอง ' + T.cup.g + ' · เงิน ' + T.cup.s + ' · ทองแดง ' + T.cup.b + ' · ตู้ +' + Math.round((trophyMul()-1)*100) + '%';
   body.append(el('div', {class:'quest info'}, el('small', {}, 'รายการใหม่ทุก 3 ชั่วโมง (อีก ' + Math.floor(left/3600000) + ' ชม. ' + Math.floor(left%3600000/60000) + ' นาที) · ปลาต้องอิ่มอย่างน้อยครึ่งหนึ่ง และจะเหนื่อยหลังประกวด · ถ้วยทองทุกใบเพิ่มรายได้ตู้ 2%')));
+  const medals=[{key:'g',name:'ถ้วยทอง',need:5,reward:12000},{key:'s',name:'ถ้วยเงิน',need:10,reward:8000},{key:'b',name:'ถ้วยทองแดง',need:20,reward:5000}];
+  body.append(el('div',{class:'quest'},el('strong',{},'รางวัลสะสมจากการประกวด'),el('small',{},'เก็บถ้วยให้ครบตามเป้าเพื่อรับเงินโบนัสเพิ่มเติม')),
+    ...medals.map((m,i)=>{const done=(T.cup.claimed||[]).includes(m.key),n=T.cup[m.key]||0;return el('div',{class:'quest'},el('strong',{},m.name+' · '+n+'/'+m.need),el('div',{class:'qbar'},el('i',{style:'width:'+Math.min(100,n/m.need*100)+'%'})),el('button',{id:'cup-reward-'+m.key,disabled:done||n<m.need,onclick:()=>{if(done||n<m.need)return;T.cup.claimed=[...(T.cup.claimed||[]),m.key];save.coins+=m.reward;done_( {tier:2,coins:m.reward});}},done?'รับแล้ว':n>=m.need?'รับโบนัส '+num(m.reward):'สะสมถ้วยต่อไป'))}));
   for (const c of contestsFor(slot)){
     const done = T.entered[c.key], opts = T.fish.filter(t => eligible(c, t));
     const kids = [el('strong', {}, c.title), el('small', {}, c.rule),
@@ -2994,7 +3214,9 @@ function render(){
   const companion = activePet();
   if (companion) {
     const petEmoji = ({dog:'🐶',cat:'🐱',shiba:'🐕',siamese:'🐈',turtle:'🐢',parrot:'🦜'})[companion.id] || companion.emoji || '🐾';
-    const petX = Math.round(W * .265);
+    const anglerLeft = pose.ax - OX;
+    const anglerRight = anglerLeft + 64;
+    const petX = Math.round(clamp(anglerRight + 9, 9, W - 9));
     const petY = Math.round(WL - 10 + Math.sin(t * 3.2) * 1.2);
     ctx.save();
     ctx.textAlign = 'center';
@@ -3052,8 +3274,19 @@ function render(){
 let panel = '', bookMap = 0, shopTab = 'rod', resetArmed = false;
 let houseMode = false;
 const overlayOpen = () => !$('card').hidden || !$('panel').hidden;
-const caughtIn = id => FISH.filter(f => f.map === id && save.log[f.id]).length;
+const caughtIn = id => FISH.filter(f => f.map === id && save.log[f.id] && (save.log[f.id].n|0) > 0).length;
 const totalIn = id => FISH.filter(f => f.map === id).length;
+// Map progression: discover up to 10 distinct species, or 10% of the map's species.
+const mapSpeciesGoal = id => Math.min(totalIn(id), Math.max(10, Math.ceil(totalIn(id) * .10)));
+const mapSpeciesProgress = id => ({have:caughtIn(id), need:mapSpeciesGoal(id), total:totalIn(id)});
+const mapUnlockRequirement = m => {
+  const i = MAPS.findIndex(x => x.id === m.id);
+  return i <= 0 ? null : MAPS[i-1];
+};
+const canUnlockMap = m => {
+  const prev = mapUnlockRequirement(m);
+  return !prev || caughtIn(prev.id) >= mapSpeciesGoal(prev.id);
+};
 function hud(){
   $('coins').textContent = num(save.coins) + ' บาท';
   $('hint').textContent = 'Lv.' + level() + ' · ' + map().name + ' · จับได้ ' + num(save.count) + ' ตัว';
@@ -3148,7 +3381,7 @@ function accShop(body){
       el('div', {class:'btns'}, el('button', {id:'acc-'+k, disabled:l >= 10 || save.coins < ACC_PRICE[l], onclick:() => done(buyAcc(k))}, l < 10 ? 'อัพเกรด ' + num(ACC_PRICE[l]) : 'สูงสุดแล้ว'))));
   }
   body.append(el('h3', {}, 'เลือกซื้อสายเอ็น'));
-  for (const line of LINE_TYPES){
+  for (const line of LINE_TYPES.slice().sort((a,b) => Number(b.id === save.lineType) - Number(a.id === save.lineType))){
     const owned = save.ownedLines.includes(line.id), using = save.lineType === line.id;
     const lineButton = el('button', {disabled:using || (!owned && save.coins < line.price), onclick:() => {
       if (!owned){ if (save.coins < line.price) return; save.coins -= line.price; save.ownedLines.push(line.id); }
@@ -3162,13 +3395,16 @@ function accShop(body){
 }
 
 function baitShop(body){
-  for (const b of BAITS){
+  for (const b of BAITS.slice().sort((a,b) => Number(b.id === save.bait) - Number(a.id === save.bait))){
     const have = save.baits[b.id] || 0, using = save.bait === b.id;
+    const locked = b.level && level()<b.level;
+    if (locked) { body.append(el('div',{class:'gear'},canvasIcon(c=>baitIcon(c,b)),el('div',{},el('strong',{},b.name),el('small',{},'ปลดล็อกเมื่อถึง Lv.'+b.level+' · ราคา '+num(b.price))))); continue; }
     const buttons = el('div', {class:'btns'},
       el('button', {id:'use-'+b.id, disabled:using || (b.pack && !have), onclick:() => { save.bait = b.id; persist(); hud(); renderPanel(); }}, using ? 'กำลังใช้' : 'ใช้'));
-    if (b.pack) for (const n of [1,5]) buttons.append(el('button', {id:'bait'+n+'-'+b.id, disabled:save.coins < b.price*n, onclick:() => done(buyBait(b.id,n))}, '+' + b.pack*n + ' · ' + num(b.price*n)));
+    if (b.permanent) buttons.append(el('button',{id:'buy-'+b.id,disabled:!!have||save.coins<b.price,onclick:()=>done(buyBait(b.id))},have?'ซื้อแล้ว':'ซื้อถาวร '+num(b.price)));
+    else if (b.pack) for (const n of [1,5]) buttons.append(el('button', {id:'bait'+n+'-'+b.id, disabled:save.coins < b.price*n, onclick:() => done(buyBait(b.id,n))}, '+' + b.pack*n + ' · ' + num(b.price*n)));
     body.append(el('div', {class:'gear' + (using ? ' here' : '')}, canvasIcon(c => baitIcon(c,b)),
-      el('div', {}, el('strong', {}, b.name), el('span', {class:'pips'}, b.pack ? 'มี ' + have : ''), el('small', {}, baitText(b))),
+      el('div', {}, el('strong', {}, b.name), el('span', {class:'pips'}, b.permanent ? (have?'ถาวร · ซื้อแล้ว':'') : b.pack ? 'มี ' + have : ''), el('small', {}, baitText(b))),
       buttons));
   }
 }
@@ -3226,8 +3462,25 @@ function houseSpot(it){
 }
 function moveItem(it, x, y){
   const share = (px,py) => [px/W, it.wall ? py/wallHeight() : (py + it.box[3] - wallHeight())/(H - wallHeight())];
+  const original = save.house.pos[it.id] ? [...save.house.pos[it.id]] : null;
+  const overlaps = (a,b) => { const A=a.it.box,B=b.it.box,al=a.x+A[0],at=a.y+A[1],ar=a.x+A[2],ab=a.y+A[3],bl=b.x+B[0],bt=b.y+B[1],br=b.x+B[2],bb=b.y+B[3]; return al < br-2 && ar-2 > bl && at < bb-2 && ab-2 > bt; };
+  const blocked = candidate => houseLayers().some(other => other.it.id !== it.id && other.it.id !== 'rug' && other.it.wall === it.wall && overlaps(candidate,other));
   save.house.pos[it.id] = share(x,y);
-  const s = houseSpot(it); save.house.pos[it.id] = share(s.x,s.y);      // keep what is stored inside the room
+  let spot = houseSpot(it), candidate = {it,x:spot.x,y:spot.y};
+  if (blocked(candidate)){
+    let found = null;
+    // Search nearby grid positions so a dragged item snaps to the closest free spot.
+    for (let radius=4; radius<=48 && !found; radius+=4){
+      const offsets = [[0,-radius],[radius,0],[0,radius],[-radius,0],[radius,-radius],[radius,radius],[-radius,radius],[-radius,-radius]];
+      for (const [dx,dy] of offsets){
+        save.house.pos[it.id] = share(x+dx,y+dy);
+        spot = houseSpot(it); candidate = {it,x:spot.x,y:spot.y};
+        if (!blocked(candidate)){ found = candidate; break; }
+      }
+    }
+    if (!found){ if (original) save.house.pos[it.id]=original; else delete save.house.pos[it.id]; return; }
+    save.house.pos[it.id] = share(found.x,found.y);
+  } else save.house.pos[it.id] = share(spot.x,spot.y);
 }
 // back to front: rug, then the wall, then furniture by how low its feet stand
 function houseLayers(){
@@ -3385,15 +3638,19 @@ function menuView(body){
   body.append(
     el('div', {class:'menu'}, ...items.map(([k,label,on,sub]) =>
       el('button', {id:'menu-'+k, class:on ? 'dot' : '', onclick:() => openPanel(k)}, el('strong', {}, label), el('small', {}, sub)))),
-    el('button', {id:'mute', 'aria-pressed':String(save.muted), onclick:() => { save.muted = !save.muted; persist(); renderPanel(); }}, 'เสียง: ' + (save.muted ? 'ปิด' : 'เปิด')));
+    el('button', {id:'mute', 'aria-pressed':String(save.muted), onclick:() => { save.muted = !save.muted; persist(); renderPanel(); }}, 'เสียง: ' + (save.muted ? 'ปิด' : 'เปิด')),
+    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.34'),el('small',{},'ปรับตำแหน่งสัตว์เลี้ยงไม่ให้ทับตัวละคร · เฟอร์นิเจอร์หลบกันเมื่อจัดวาง · ออโต้ฟาร์มช่วยลดปลาชนิดเดิมซ้ำ · ตรวจสอบข้อมูลเซฟ · แก้ข้อความโบนัสและราคาอาหารให้ตรงกับระบบจริง')),
+    el('div',{class:'quest info'},el('strong',{},'สำรองและย้ายเซฟ'),el('small',{},'เซฟอัตโนมัติในเบราว์เซอร์นี้ · ส่งออกเป็นไฟล์เพื่อเก็บสำรองหรือย้ายเครื่อง'),
+      el('div',{class:'btns'},el('button',{id:'save-export',onclick:exportSave},'ดาวน์โหลดไฟล์เซฟ'),el('button',{id:'save-import-open',onclick:()=>$('save-import-file').click()},'นำเข้าไฟล์เซฟ'))),
+    el('input',{id:'save-import-file',type:'file',accept:'.json,application/json',hidden:true,onchange:e=>{importSaveFile(e.target.files&&e.target.files[0]);e.target.value='';}}));
 }
 
 /* ---------- companion pets ---------- */
 const PETS = [
   {id:'dog',type:'dog',name:'เจ้าถ่าน',emoji:'🐶',kind:'สุนัข',price:0,desc:'เพื่อนซื่อสัตย์ เพิ่มรายได้จากการขายปลา 10%'},
-  {id:'cat',type:'cat',name:'มะลิ',emoji:'🐱',kind:'แมว',price:900,desc:'นักล่าผู้ว่องไว เพิ่มรายได้ 6%'},
+  {id:'cat',type:'cat',name:'มะลิ',emoji:'🐱',kind:'แมว',price:900,desc:'นักล่าผู้ว่องไว เพิ่มโอกาสพบปลาหายาก 8%'},
   {id:'shiba',type:'dog',name:'ชิบะ',emoji:'🐕',kind:'สุนัขชิบะ',price:1800,desc:'ร่าเริงและขยัน เพิ่มรายได้ 9%'},
-  {id:'siamese',type:'cat',name:'ถุงเงิน',emoji:'🐈',kind:'แมววิเชียรมาศ',price:2100,desc:'สายตาเฉียบคม เพิ่มรายได้ 12%'},
+  {id:'siamese',type:'cat',name:'ถุงเงิน',emoji:'🐈',kind:'แมววิเชียรมาศ',price:2100,desc:'สายตาเฉียบคม เพิ่มโอกาสพบปลาหายาก 12%'},
   {id:'turtle',type:'turtle',name:'เต่าน้อย',emoji:'🐢',kind:'เต่า',price:1250,desc:'ใจเย็นและอดทน เพิ่มรายได้ 8%'},
   {id:'parrot',type:'parrot',name:'เจ้าจ๋อ',emoji:'🦜',kind:'นกแก้ว',price:1600,desc:'นกแก้วนำโชค เพิ่มรายได้ 5%'}
 ];
@@ -3421,7 +3678,7 @@ function petView(body){
     body.append(el('div',{class:'gear'+(using?' here':'')},el('div',{style:'font-size:42px;text-align:center;align-self:center'},pet.emoji),
       el('div',{},el('strong',{},pet.name+' · '+pet.kind),el('small',{},pet.desc),el('small',{class:'perk'},own?moodLabel+' · ความสุข '+mood+'%':'ค่ารับเลี้ยง '+num(pet.price)+' บาท'),own?el('div',{class:'qbar'},el('i',{style:'width:'+mood+'%;background:linear-gradient(90deg,#f4bd4f,#63c995)'})) : ''),
       el('div',{class:'btns'},!own?el('button',{disabled:save.coins<pet.price,onclick:()=>{if(save.coins<pet.price)return;save.coins-=pet.price;save.pets.owned.push(pet.id);save.pets.care[pet.id]=100;if(!save.pets.active)save.pets.active=pet.id;done(true);}},'รับเลี้ยง '+num(pet.price)):el('button',{disabled:using,onclick:()=>{save.pets.active=pet.id;done(true);}},using?'กำลังติดตาม':'เลือกติดตาม'),
-      own?el('button',{disabled:mood>=100||save.coins<35,onclick:()=>done(petCare(pet.id,'feed'))},'ให้อาหาร 35'): '',own?el('button',{disabled:mood>=100,onclick:()=>done(petCare(pet.id,'play'))},'เล่นด้วย ❤️') : '')));
+      own?el('button',{disabled:mood>=100||save.coins<35,onclick:()=>done(petCare(pet.id,'feed'))},'ให้อาหาร '+num(priceUp(35))): '',own?el('button',{disabled:mood>=100,onclick:()=>done(petCare(pet.id,'play'))},'เล่นด้วย ❤️') : '')));
   }
   if(active){const coin=({dog:10,cat:0,shiba:9,siamese:0,turtle:8,parrot:5}[active.id]||0)*(save.pets.care[active.id]??100)/100;const luck=({dog:0,cat:8,shiba:0,siamese:12,turtle:4,parrot:2}[active.id]||0)*(save.pets.care[active.id]??100)/100;body.append(el('div',{class:'quest info'},el('strong',{},'โบนัสสัตว์เลี้ยง'),el('small',{},(coin?'บาท +'+coin.toFixed(1)+'% ':'')+(luck?'โชค +'+luck.toFixed(1)+'%':'')+' ตามความสุขของสัตว์เลี้ยง')));}
 }
@@ -3508,20 +3765,22 @@ function treasureView(body){const T=save.treasure;$('panelSub').textContent='เ
 
 function mapView(body){
   $('panelSub').textContent = 'มี ' + num(save.coins) + ' บาท · ปลดล็อกแล้ว ' + save.unlocked.length + '/' + MAPS.length;
-  MAPS.forEach((m,i) => {
-    const open = save.unlocked.includes(m.id), here = save.map === m.id, c = el('canvas', {width:'96', height:'48'});
+  MAPS.slice().sort((a,b) => Number(b.id === save.map) - Number(a.id === save.map) || Number(save.unlocked.includes(b.id)) - Number(save.unlocked.includes(a.id))).forEach((m,i) => {
+    const open = save.unlocked.includes(m.id), here = save.map === m.id, canProgress = canUnlockMap(m), prev = mapUnlockRequirement(m), need = prev ? mapSpeciesGoal(prev.id) : 0, have = prev ? caughtIn(prev.id) : 0, c = el('canvas', {width:'96', height:'48'});
     const g = c.getContext('2d'), layer = mk(96,48);
     paintSky(g, m, 96, 26, 600); paintScene(layer.getContext('2d'), m, 96, 48, 26); g.drawImage(layer,0,0);
     const stars = Math.min(5, 1+Math.floor(i/5));
     body.append(el('div', {class:'mapcard' + (here ? ' here' : '')}, c,
       el('div', {}, el('strong', {}, (i+1) + '. ' + m.name), el('small', {}, m.note),
         el('small', {}, 'ความยาก ' + '★'.repeat(stars) + '☆'.repeat(5-stars) + ' · ' + {fresh:'น้ำจืด', brackish:'น้ำกร่อย', sea:'ทะเล'}[m.water]),
-        el('small', {}, 'บาท x' + m.pay + ' · ปลา ' + caughtIn(m.id) + '/' + totalIn(m.id))),
-      el('button', {id:'map-'+m.id, disabled:here || (!open && save.coins < m.price), onclick:() => travel(m)}, here ? 'อยู่ที่นี่' : open ? 'ย้ายไปแมพนี้' : 'ปลดล็อก ' + num(m.price) + ' บาท')));
+        el('small', {}, 'บาท x' + m.pay + ' · ปลาในแมพนี้ ' + caughtIn(m.id) + '/' + totalIn(m.id)),
+        !open && prev ? el('small', {class:'map-requirement'}, 'เงื่อนไข: จับปลาใน' + prev.name + 'ให้ได้ ' + have + '/' + need + ' ชนิด') : null),
+      el('button', {id:'map-'+m.id, disabled:here || (!open && (!canProgress || save.coins < m.price)), onclick:() => travel(m)}, here ? 'อยู่ที่นี่' : open ? 'ย้ายไปแมพนี้' : !canProgress ? 'จับปลาให้ครบก่อน' : 'ปลดล็อก ' + num(m.price) + ' บาท')));
   });
 }
 function travel(m){
   if (!save.unlocked.includes(m.id)){
+    if (!canUnlockMap(m)) { const prev = mapUnlockRequirement(m); toast('ต้องจับปลาใน' + prev.name + 'ให้ครบ ' + mapSpeciesGoal(prev.id) + ' ชนิดก่อน'); return; }
     if (save.coins < m.price) return;
     save.coins -= m.price; save.unlocked.push(m.id); chime();
   }
@@ -3531,8 +3790,9 @@ function travel(m){
 let questTab = 'quest';
 function questView(body){
   dailyCheck();
-  body.append(el('div', {class:'tabs d2'}, ...[['quest','เควส'],['daily','รายวัน' + (dailyAlert() ? ' ●' : '')]].map(([k,l]) =>
+  body.append(el('div', {class:'tabs d3'}, ...[['quest','เควส'],['daily','รายวัน' + (dailyAlert() ? ' ●' : '')],['story','เนื้อเรื่อง']].map(([k,l]) =>
     el('button', {id:'qtab-'+k, 'aria-pressed':String(questTab === k), onclick:() => { questTab = k; renderPanel(); }}, l))));
+  if (questTab === 'story') return storyView(body);
   if (questTab === 'daily') return dailyView(body);
   $('panelSub').textContent = 'นับเฉพาะปลาที่จับในแมพของเควส';
   save.quests.forEach((q,i) => {
@@ -3644,6 +3904,12 @@ tap('keep', () => {
   toast(keepOffer.f.name + 'ลงตู้เลี้ยงแล้ว', 2.6); keepOffer = null;
   $('card').hidden = true; toIdle(); lastMood = 'happy'; moodT = 2;
 });
+tap('pondKeep', () => {
+  if (!keepOffer || save.pond.fish.length>=30) return;
+  save.pond.fish.push({id:keepOffer.f.id,k0:keepOffer.kg,nature:pick(FISH_NATURES).id});
+  persist(); keepOffer=null; $('card').hidden=true; toIdle(); lastMood='happy'; moodT=2;
+  toast('เพิ่มปลาในบ่อโชว์แล้ว · ไม่มีรายได้จากบ่อ',2.8);
+});
 tap('baitBtn', () => { shopTab = 'bait'; openPanel('shop'); });
 tap('closePanel', closePanel);
 tap('autoBtn', () => { wakeAudio(); setAuto(!auto); });
@@ -3668,7 +3934,8 @@ function frame(now){
 function start(data){
   loadSave(data); fillQuests(); dailyCheck(); weatherCheck(); persist(); resize(); buildAmbient(); hud(); toIdle();
 window.addEventListener('pageshow', () => requestAnimationFrame(resize));
-document.addEventListener('visibilitychange', () => { if (!document.hidden) requestAnimationFrame(resize); });
+window.addEventListener('pagehide', persist);
+document.addEventListener('visibilitychange', () => { persist(); if (!document.hidden) requestAnimationFrame(resize); });
   new RO(resize).observe($('stage'));
   requestAnimationFrame(frame);
 }
@@ -3682,3 +3949,8 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
 
 </body>
 </html>
+
+
+
+
+
