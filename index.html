@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.91</title>
-<meta name="game-version" content="0.1.91">
-<meta name="game-release" content="v0.1.91: ย่อปุ่มสกิลลัดให้เป็นวงกลมขนาดเล็ก แสดงไอคอนเป็นหลักเพื่อลดการบังฉากเกม">
+<title>ตกปลาหน้าแพ v0.1.92</title>
+<meta name="game-version" content="0.1.92">
+<meta name="game-release" content="v0.1.92: ย้ายแถบแจ้งเตือนบัฟและสกิลที่กำลังทำงานไปมุมขวาบนของฉากเกม">
 <meta name="game-release" content="v0.1.88: เพิ่มระบบสกิลกดใช้ใหม่ 20 ความสามารถ เลือกจัดชุด 4 ช่องได้ มีระยะเวลาทำงานและคูลดาวน์แยกแต่ละสกิล ใช้ร่วมกับออโต้ฟาร์ม">
 <meta name="game-release" content="v0.1.87: คืนการเข้าถึงสกิลกดใช้งาน เต้ยเลียเรียกปลา เพิ่มการ์ดและปุ่มใช้สกิลในหน้าเมนูสกิล พร้อมแสดงเวลาทำงานและคูลดาวน์">
 <meta name="game-release" content="v0.1.86: เพิ่มทางลัดเมนูสกิลให้เข้าถึงสกิลพื้นฐานและสกิลพิเศษได้โดยตรง พร้อมปรับบันทึกประวัติอัปเดตให้ตรงกับเวอร์ชันปัจจุบัน">
@@ -73,8 +73,8 @@ body.house-mode #activeSkillsBar{display:none}
 #bossHud .boss-track{height:9px;margin-top:5px;overflow:hidden;background:#59414a;border-radius:99px}
 #bossHud .boss-track i{display:block;width:0;height:100%;background:linear-gradient(90deg,#d85c45,#f3bf52);transition:width .12s linear}
 #bossHud .boss-foot{margin-top:3px;text-align:right;font-size:10px;color:#e7d6b8}
-#buffs{position:absolute;left:8px;right:8px;bottom:6px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
-#buffs span{padding:1px 8px;font-size:11px;background:var(--deep);color:#fff4d8;border-radius:99px}
+#buffs{position:absolute;top:8px;right:8px;left:auto;bottom:auto;max-width:min(58%,240px);display:flex;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:none;z-index:3}
+#buffs span{max-width:100%;padding:2px 7px;font-size:9px;line-height:1.25;text-align:right;background:rgba(41,72,61,.9);color:#fff4d8;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 #controls{padding:2px 10px calc(12px + env(safe-area-inset-bottom));background:var(--green);color:#fff4d8;touch-action:none}
 #meters,#hint{height:34px;font-size:12px}
@@ -220,7 +220,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.91 · แยกหมวดสกิลติดตัว / กดใช้</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.92 · แยกหมวดสกิลติดตัว / กดใช้</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -4122,7 +4122,7 @@ function menuView(body){
     el('div', {class:'menu'}, ...items.map(([k,label,on,sub]) =>
       el('button', {id:'menu-'+k, class:on ? 'dot' : '', onclick:() => openPanel(k)}, el('strong', {}, label), el('small', {}, sub)))),
     el('button', {id:'mute', 'aria-pressed':String(save.muted), onclick:() => { save.muted = !save.muted; persist(); renderPanel(); }}, 'เสียง: ' + (save.muted ? 'ปิด' : 'เปิด')),
-    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.91'),el('small',{},'แยกหมวดสกิลติดตัวและสกิลกดใช้งานออกจากกัน สามารถกดแท็บเพื่อดูและจัดการแต่ละประเภทได้')),
+    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.92'),el('small',{},'แยกหมวดสกิลติดตัวและสกิลกดใช้งานออกจากกัน สามารถกดแท็บเพื่อดูและจัดการแต่ละประเภทได้')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.59'),el('small',{},'เพิ่มสัญลักษณ์ BOSS ระหว่างสู้ปลาบอส พร้อมชื่อบอส แถบความคืบหน้าการดึง และข้อความพิชิตบอสเมื่อจับสำเร็จ')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.58'),el('small',{},'ปรับราคาอุปกรณ์ระดับพิเศษ: คันเบ็ดเริ่ม 50 ล้านบาทตามระดับ และรอกเริ่ม 10 ล้านบาท')),
     el('div',{class:'quest info'},el('strong',{},'สำรองและย้ายเซฟ'),el('small',{},'เซฟอัตโนมัติในเบราว์เซอร์นี้ · ส่งออกเป็นไฟล์เพื่อเก็บสำรองหรือย้ายเครื่อง'),
