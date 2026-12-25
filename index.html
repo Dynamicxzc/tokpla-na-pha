@@ -355,7 +355,7 @@ function el(tag, attrs={}, ...kids){
 const KEY = 'fishing-raft-v1';
 const fresh = () => ({v:2,score:0,count:0,log:{},muted:false,coins:0,map:'khlong',unlocked:['khlong'],quests:[],buffs:{},power:.5,
   rod:'r0',rods:{r0:0},reelType:'starter',ownedReels:['starter'],lineType:'basic',ownedLines:['basic'],acc:{reel:0,line:0,hook:0,sinker:0,float:0,net:0,sonar:0},xp:0,skills:{power:0,speed:0,luck:0,trade:0},premiumSkills:{},activeSkill:{endsAt:0,cooldownUntil:0},activeAbilityStates:{},skillSlots:['rare','heavy','fortune','gold'],bait:'dough',baits:{},clock:420,char:'c0',chars:{c0:1},diff:'normal',
-  daily:{day:'',last:'',streak:0,claimed:false,bonus:false,quests:[]},story:{step:0,claimed:[]},gun:{ammo:0,score:0,best:0,hits:0,shots:0},cards:{},museum:{donated:{},claimed:[]},treasure:{chests:0,opened:0},weather:{day:'',kind:'sun'},npc:{day:'',need:5,progress:0,reward:1800,claimed:false,rewardReduced:false},bosses:{},
+  daily:{day:'',last:'',streak:0,claimed:false,bonus:false,quests:[]},story:{step:0,claimed:[]},gun:{ammo:0,score:0,best:0,hits:0,shots:0},cards:{},museum:{donated:{},claimed:[]},treasure:{chests:0,opened:0},skyBossEvent:{endsAt:0,cooldownUntil:0},weather:{day:'',kind:'sun'},npc:{day:'',need:5,progress:0,reward:1800,claimed:false,rewardReduced:false},bosses:{},
   tank:{lv:0,filter:0,auto:0,fish:[],breed:{},cup:{g:0,s:0,b:0},entered:{},water:100,waterTs:Date.now(),decor:[]},pond:{fish:[],decor:[]},pets:{owned:['dog'],active:'dog',care:{dog:100,cat:100,turtle:100,parrot:100}},house:{owned:['plant'],placed:['plant'],theme:'wood',themes:['wood'],pos:{}}});
 let save = fresh();
 function loadSave(d){
@@ -373,7 +373,7 @@ function loadSave(d){
   const base = fresh(), isRecord = v => !!v && typeof v === 'object' && !Array.isArray(v);
   // Merge only plain record-like save sections. A malformed section should not
   // prevent the rest of the player's progress from loading.
-  for (const k of ['acc','skills','premiumSkills','activeSkill','activeAbilityStates','rods','tank','pond','chars','daily','story','gun','cards','museum','treasure','weather','pets','house']) {
+  for (const k of ['acc','skills','premiumSkills','activeSkill','activeAbilityStates','rods','tank','pond','chars','daily','story','gun','cards','museum','treasure','skyBossEvent','weather','pets','house']) {
     save[k] = Object.assign(base[k], isRecord(save[k]) ? save[k] : {});
   }
   // Restore free bonus rods without changing the equipped rod.
@@ -3380,20 +3380,36 @@ const EVENTS = {
   rain:{name:'น้ำหลากฤดูฝน!',desc:'ปลาน้ำจืดกินดี · ปลากินไวขึ้น',bite:.78,luck:1.2,col:'#397da8'},
   cool:{name:'ลมหนาวหน้าแพ!',desc:'ปลากลางคืนและปลาหายากออกมากขึ้น',night:1.3,luck:1.25,col:'#6b91bd'},
   skyboss:{name:'🌌 อีเวนต์แมพท้องฟ้าหาเงิน!',desc:'มีเฉพาะบอสจากทุกแมพ · น้ำหนักเริ่ม 500 กก. · ค่าหัวเริ่ม 100 ล้านบาท · บอสโหดขึ้นมาก',col:'#6650a4',skyBoss:true}};
+const SKY_BOSS_DURATION_MS = 20 * 60 * 1000;
+const SKY_BOSS_COOLDOWN_MS = 2 * 60 * 60 * 1000;
 let ev = null, evCool = 100;
 const E = () => (ev && EVENTS[ev.id]) || {};
 const seasonInfo = () => { const m=new Date().getMonth()+1; return m>=3&&m<=5?{id:'hot',name:'ฤดูร้อน',event:'heat'}:m>=6&&m<=10?{id:'rain',name:'ฤดูฝน',event:'rain'}:{id:'cool',name:'ฤดูหนาว',event:'cool'}; };
 function evStart(id){
-  ev = {id, left:id === 'moon' ? 150 : 100}; toast(EVENTS[id].name + ' ' + EVENTS[id].desc, 4.5); chime();
+  if (id === 'skyboss') {
+    const now = Date.now();
+    if (now < (save.skyBossEvent?.cooldownUntil || 0)) return false;
+    save.skyBossEvent = {endsAt:now + SKY_BOSS_DURATION_MS,cooldownUntil:now + SKY_BOSS_DURATION_MS + SKY_BOSS_COOLDOWN_MS};
+    ev = {id,left:SKY_BOSS_DURATION_MS/1000}; persist();
+  } else ev = {id, left:id === 'moon' ? 150 : 100};
+  toast(EVENTS[id].name + ' ' + EVENTS[id].desc, 4.5); chime(); return true;
 }
 function evTick(dt){
+  const now = Date.now(), sky = save.skyBossEvent || (save.skyBossEvent = {endsAt:0,cooldownUntil:0});
+  // Restore an ongoing sky event after refresh; its 20-minute window uses real elapsed time.
+  if ((!ev || ev.id !== 'skyboss') && now < sky.endsAt) ev = {id:'skyboss',left:(sky.endsAt-now)/1000};
+  if (ev && ev.id === 'skyboss') {
+    ev.left = Math.max(0,(sky.endsAt-now)/1000);
+    if (ev.left <= 0) { toast('หมดเวลาล่าในแมพท้องฟ้าแล้ว · คูลดาวน์ 2 ชั่วโมง',3.5); ev=null; evCool=rnd(240,420); persist(); }
+    return;
+  }
   if (ev){ ev.left -= dt; if (ev.left <= 0){ toast('จบ' + EVENTS[ev.id].name.replace('!','') + 'แล้ว', 2.5); ev = null; evCool = rnd(240,420); } return; }
   evCool -= dt; if (evCool > 0) return;
   const night = phaseNow() === 'night', season=seasonInfo(), pool = Object.keys(EVENTS).filter(k => !EVENTS[k].needNight && !EVENTS[k].skyBoss && !['heat','rain','cool','goldfish','legendrush','bonus'].includes(k));
   if (night) pool.push('moon');
-  // Special events are less frequent than the regular weather and fishing events.
+  // The sky event can only be selected after its full two-hour cooldown.
+  if (now >= (sky.cooldownUntil || 0) && Math.random() < .08) pool.push('skyboss');
   if (Math.random() < .45) pool.push(pick(['goldfish','legendrush','bonus']));
-  if (Math.random() < .08) pool.push('skyboss');
   pool.push(season.event);
   evStart(pick(pool));
 }
