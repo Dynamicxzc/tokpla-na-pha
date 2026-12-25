@@ -3,9 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.101</title>
-<meta name="game-version" content="0.1.101">
-<meta name="game-release" content="v0.1.101: ปรับความสูงแอปและฉากให้ใช้ Dynamic Viewport เต็มพื้นที่จอมือถือ พร้อมอัปเดตป้ายเวอร์ชันบนหน้าจอ">\n<meta name="game-release" content="v0.1.98: เพิ่มโซนยุคน้ำแข็ง 30 แมพ แมพละ 20 สายพันธุ์ปลา พร้อมบอสเพนกวินจักรพรรดิประจำแมพ">\n<meta name="game-release" content="v0.1.97: ปรับราคาตีบวกคันเบ็ดพิเศษทั้งสาม เริ่มต้น 3,000,000,000 บาทและเพิ่มตามระดับ">\n<meta name="game-release" content="v0.1.96: คืนคันเบ็ดพิเศษทั้งสามให้ฟรี ปลดล็อกอัตโนมัติและเริ่มต้น +5 เหมาะกับแมพเลเวล 70 ขึ้นไป">\n<meta name="game-release" content="v0.1.95: เพิ่มคันเบ็ดระดับมหาเทพ ราคา 100,000,000,000 บาท และตีบวกได้ถึง +200 เพื่อดันค่าสถานะทะลุ x3">
+<title>ตกปลาหน้าแพ v0.1.102</title>
+<meta name="game-version" content="0.1.102">
+<meta name="game-release" content="v0.1.102: ลบข้อความ escape ที่หลุดมาแสดงเหนือหน้าเกม และปรับการจัดหน้าเต็มจอบนมือถือ">
+<meta name="game-release" content="v0.1.98: เพิ่มโซนยุคน้ำแข็ง 30 แมพ แมพละ 20 สายพันธุ์ปลา พร้อมบอสเพนกวินจักรพรรดิประจำแมพ">
+<meta name="game-release" content="v0.1.97: ปรับราคาตีบวกคันเบ็ดพิเศษทั้งสาม เริ่มต้น 3,000,000,000 บาทและเพิ่มตามระดับ">
+<meta name="game-release" content="v0.1.96: คืนคันเบ็ดพิเศษทั้งสามให้ฟรี ปลดล็อกอัตโนมัติและเริ่มต้น +5 เหมาะกับแมพเลเวล 70 ขึ้นไป">
+<meta name="game-release" content="v0.1.95: เพิ่มคันเบ็ดระดับมหาเทพ ราคา 100,000,000,000 บาท และตีบวกได้ถึง +200 เพื่อดันค่าสถานะทะลุ x3">
 <meta name="game-release" content="v0.1.94: เพิ่มอีเวนต์ปลาบอสเกิดทุก 10 นาทีตามเวลาจริง เปิดช่วงล่าบอส 2 นาที พร้อมตัวนับเวลาบนหน้าจอและเพิ่มโอกาสตกบอสระหว่างอีเวนต์">
 <meta name="game-release" content="v0.1.93: ให้ออโต้ฟาร์มเปิดใช้สกิลกดใช้งานที่ติดตั้งในช่องลัดโดยอัตโนมัติเมื่อพ้นคูลดาวน์">
 <meta name="game-release" content="v0.1.88: เพิ่มระบบสกิลกดใช้ใหม่ 20 ความสามารถ เลือกจัดชุด 4 ช่องได้ มีระยะเวลาทำงานและคูลดาวน์แยกแต่ละสกิล ใช้ร่วมกับออโต้ฟาร์ม">
@@ -225,7 +229,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.101 · ปรับฉากเต็มจอมือถือ</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.102 · แก้พื้นที่ว่างเหนือเกม</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
