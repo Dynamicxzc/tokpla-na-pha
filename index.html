@@ -3190,7 +3190,7 @@ function evStart(id){
 function evTick(dt){
   if (ev){ ev.left -= dt; if (ev.left <= 0){ toast('จบ' + EVENTS[ev.id].name.replace('!','') + 'แล้ว', 2.5); ev = null; evCool = rnd(240,420); } return; }
   evCool -= dt; if (evCool > 0) return;
-  const night = phaseNow() === 'night', season=seasonInfo(), pool = Object.keys(EVENTS).filter(k => !EVENTS[k].needNight && !['heat','rain','cool'].includes(k));
+  const night = phaseNow() === 'night', season=seasonInfo(), pool = Object.keys(EVENTS).filter(k => !EVENTS[k].needNight && !['heat','rain','cool','goldfish','legendrush','bonus'].includes(k));
   if (night) pool.push('moon');
   // Special events are less frequent than the regular weather and fishing events.
   if (Math.random() < .45) pool.push(pick(['goldfish','legendrush','bonus']));
