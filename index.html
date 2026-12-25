@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.98</title>
-<meta name="game-version" content="0.1.98">
+<title>ตกปลาหน้าแพ v0.1.99</title>
+<meta name="game-version" content="0.1.99">
 <meta name="game-release" content="v0.1.98: เพิ่มโซนยุคน้ำแข็ง 30 แมพ แมพละ 20 สายพันธุ์ปลา พร้อมบอสเพนกวินจักรพรรดิประจำแมพ">\n<meta name="game-release" content="v0.1.97: ปรับราคาตีบวกคันเบ็ดพิเศษทั้งสาม เริ่มต้น 3,000,000,000 บาทและเพิ่มตามระดับ">\n<meta name="game-release" content="v0.1.96: คืนคันเบ็ดพิเศษทั้งสามให้ฟรี ปลดล็อกอัตโนมัติและเริ่มต้น +5 เหมาะกับแมพเลเวล 70 ขึ้นไป">\n<meta name="game-release" content="v0.1.95: เพิ่มคันเบ็ดระดับมหาเทพ ราคา 100,000,000,000 บาท และตีบวกได้ถึง +200 เพื่อดันค่าสถานะทะลุ x3">
 <meta name="game-release" content="v0.1.94: เพิ่มอีเวนต์ปลาบอสเกิดทุก 10 นาทีตามเวลาจริง เปิดช่วงล่าบอส 2 นาที พร้อมตัวนับเวลาบนหน้าจอและเพิ่มโอกาสตกบอสระหว่างอีเวนต์">
 <meta name="game-release" content="v0.1.93: ให้ออโต้ฟาร์มเปิดใช้สกิลกดใช้งานที่ติดตั้งในช่องลัดโดยอัตโนมัติเมื่อพ้นคูลดาวน์">
@@ -363,10 +363,11 @@ function loadSave(d){
   const base = fresh(), isRecord = v => !!v && typeof v === 'object' && !Array.isArray(v);
   // Merge only plain record-like save sections. A malformed section should not
   // prevent the rest of the player's progress from loading.
-  for (const k of ['acc','skills','premiumSkills','activeSkill','activeAbilityStates','rods','tank','pond','chars','daily','story','gun','cards','museum','treasure','weather','pets','house'])
+  for (const k of ['acc','skills','premiumSkills','activeSkill','activeAbilityStates','rods','tank','pond','chars','daily','story','gun','cards','museum','treasure','weather','pets','house']) {
+    save[k] = Object.assign(base[k], isRecord(save[k]) ? save[k] : {});
+  }
   // Restore free bonus rods without changing the equipped rod.
   for (const id of FREE_ROD_IDS) if (save.rods[id] === undefined) save.rods[id] = 5;
-    save[k] = Object.assign(base[k], isRecord(save[k]) ? save[k] : {});
   // Sanitize saved upgrade levels before any UI uses String.repeat or price arrays.
   for (const k of Object.keys(base.acc)) {
     const n = Number(save.acc[k]);
