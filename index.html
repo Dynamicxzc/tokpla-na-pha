@@ -3391,6 +3391,7 @@ function evTick(dt){
   if (night) pool.push('moon');
   // Special events are less frequent than the regular weather and fishing events.
   if (Math.random() < .45) pool.push(pick(['goldfish','legendrush','bonus']));
+  if (Math.random() < .08) pool.push('skyboss');
   pool.push(season.event);
   evStart(pick(pool));
 }
