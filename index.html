@@ -382,6 +382,7 @@ function loadSave(d){
   save.skillSlots = Array.isArray(save.skillSlots) ? save.skillSlots.slice(0,4) : ['rare','heavy','fortune','gold'];
   while(save.skillSlots.length<4) save.skillSlots.push(['rare','heavy','fortune','gold'][save.skillSlots.length]);
   save.skillSlots = save.skillSlots.map((id,i)=>ACTIVE_ABILITIES.some(a=>a.id===id)?id:['rare','heavy','fortune','gold'][i]);
+  if(save.activeSkill && save.activeSkill.endsAt>Date.now() && !save.activeAbilityStates.rare) save.activeAbilityStates.rare={endsAt:save.activeSkill.endsAt,cooldownUntil:save.activeSkill.cooldownUntil||0};
   save.baits = isRecord(save.baits) ? save.baits : {};
   save.unlocked = Array.isArray(save.unlocked) ? [...new Set(save.unlocked.filter(id => MAPS.some(m => m.id === id)))] : ['khlong'];
   if (!save.unlocked.includes('khlong')) save.unlocked.unshift('khlong');
@@ -2251,6 +2252,7 @@ function pickCatch(zone, buff, bait){
     }
     if (f.r >= 3) w *= S.luck * (bait.rare || 1) * (buff.rare ? 3 : 1) * (E().luck || 1) * (1+bookRareBonus());
     if (rareSkillActive) w *= f.r >= 3 ? 4 : .55;
+    if (abilityActive('bait') && (bait.diet==='all'||bait.diet===f.diet)) w*=1.5;
     if (abilityActive('fortune') && f.r>=3) w*=2.5;
     if (abilityActive('legend') && f.r===4) w*=3;
     if (abilityActive('magic') && f.r===5) w*=4;
@@ -2453,7 +2455,7 @@ function update(dt){
   else if (state === 'waiting' && st > cast.wait){
     if (cast.nibbles > 0){ cast.nibbles--; state = 'nibble'; st = 0; say('ตอดอยู่… ยังไม่ต้องกด'); tone(330,.07); }
     else {
-      state = 'bite'; st = 0; cast.hookAt = auto ? rnd(.35,1.12) * biteWindow() / (stats().auto||1) : rnd(.2,.45); say('ทุ่นจมแล้ว กดเลย!', true);
+      state = 'bite'; st = 0; cast.hookAt = auto ? rnd(.35,1.12) * biteWindow() / (stats().auto||1) * (abilityActive('swift')?.65:1) : rnd(.2,.45); say('ทุ่นจมแล้ว กดเลย!', true);
       tone(880,.1,'square'); tone(1175,.14,'square',.12); buzz([80,40,80]); splash(cast.x, 8);
     }
   }
@@ -2469,14 +2471,14 @@ function updateReel(dt){
   const f = catchF.f, d = map().diff*diffOf().fight, S = stats(), drag = currentNow().c*(1-S.control);
   // ปลาจะหมดแรงเมื่อถูกสาวต่อเนื่อง และค่อย ๆ ฟื้นเมื่อปล่อยสาย
   const bossFatigue = f.boss ? 3 : 0;
-  if (held) fishStamina -= dt*(5 + f.r*1.2 + bossFatigue);
+  if (held) fishStamina -= dt*(5 + f.r*1.2 + bossFatigue)*(abilityActive('stamina')?1.8:1);
   else fishStamina += dt*(5.5/(1 + f.r*.12 + (f.boss? .5:0)));
   fishStamina = clamp(fishStamina,0,100);
   const s = f.s*(.30 + .70*fishStamina/100);
   if (auto){
     cast.manual = false; autoT -= dt;
     // the helper reacts slowly on purpose, so big fish can still beat it
-    if (autoT <= 0){ autoT = (.3 / AUTO_POWER_BOOST) * AUTO_DELAY_MULTIPLIER / (stats().auto||1); if (running || tension > .72) held = false; else if (tension < .5 || slack > .4) held = true; }
+    if (autoT <= 0){ autoT = (.3 / AUTO_POWER_BOOST) * AUTO_DELAY_MULTIPLIER / (stats().auto||1) * (abilityActive('swift')?.65:1); if (running || tension > .72) held = false; else if (tension < .5 || slack > .4) held = true; }
   }
   runT -= dt;
   if (s > .3 && runT <= 0){
@@ -2485,7 +2487,7 @@ function updateReel(dt){
     else { warning = true; runT = .4; tone(300,.1,'square',0,.06); }
   }
   if (held){
-    tension += dt*Math.min(running ? 1.5 : .9, (running ? .42+.32*s : .19+.085*s)*d*1.15*(1+.09*drag)/(S.power*S.lineDurability));
+    tension += dt*Math.min(running ? 1.5 : .9, (running ? .42+.32*s : .19+.085*s)*d*1.15*(1+.09*drag)/(S.power*S.lineDurability))*(abilityActive('calm')?.7:1)*(abilityActive('shield')?.65:1);
     dist -= dt*(.25/(.7+.45*s))/(1+.05*(d-1))*(running ? .2 : 1) * S.speed * (1-.08*drag) * (cast.buff.reel ? 1.6 : 1) * (auto ? .72 * AUTO_POWER_BOOST : 1);
     slack = 0;
   } else {
@@ -2494,7 +2496,7 @@ function updateReel(dt){
     slack = tension <= .02 ? slack+dt : 0;
   }
   tension = clamp(tension,0,1); dist = clamp(dist,0,1.15);
-  if (dev.nosnap || cast.buff.shield) tension = Math.min(tension,.97);
+  if (dev.nosnap || cast.buff.shield || abilityActive('shield')) tension = Math.min(tension,abilityActive('shield')?.82:.97);
   if (tension >= 1 && S.save && !cast.saved){ cast.saved = true; tension = .55; toast('คันเบ็ดช่วยไว้! สายรอดมาได้'); }
 
   const danger = tension > .75;
