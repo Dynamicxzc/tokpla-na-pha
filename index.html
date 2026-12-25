@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.84</title>
-<meta name="game-version" content="0.1.84">
+<title>ตกปลาหน้าแพ v0.1.85</title>
+<meta name="game-version" content="0.1.85">
+<meta name="game-release" content="v0.1.85: แก้ RangeError จาก String.repeat ในหน้าร้านอุปกรณ์ โดยตรวจและจำกัดระดับอุปกรณ์จากเซฟให้อยู่ในช่วงที่ถูกต้องก่อนแสดงผล">
 <meta name="game-release" content="v0.1.84: ขยายระบบสกิลติดตัว เพิ่มสายเพิ่มน้ำหนักปลาและสายออโต้ฟาร์ม พร้อมอีเวนต์ปลาทองนำโชค อีเวนต์ปลาตำนาน และโบนัสขายปลา">
 <meta name="game-release" content="v0.1.83: เพิ่มสกิลกดใช้งาน เต้ยเลียเรียกปลา เพิ่มโอกาสพบปลาระดับหายากขึ้นไป 30 วินาที คูลดาวน์ 60 วินาที ใช้ร่วมกับออโต้ฟาร์มได้">
 <meta name="game-release" content="v0.1.81: เพิ่มสกิลติดตัวพิเศษ 10 แบบ ซื้อด้วยเงินในเกม ราคาสูงมาก อัปเกรดได้สูงสุด 5 ระดับและบันทึกถาวร">
@@ -211,7 +212,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.84 · สกิลและอีเวนต์ใหม่</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.85 · แก้บั๊กหน้าร้านอุปกรณ์</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -351,6 +352,19 @@ function loadSave(d){
   // prevent the rest of the player's progress from loading.
   for (const k of ['acc','skills','premiumSkills','activeSkill','rods','tank','pond','chars','daily','story','gun','cards','museum','treasure','weather','pets','house'])
     save[k] = Object.assign(base[k], isRecord(save[k]) ? save[k] : {});
+  // Sanitize saved upgrade levels before any UI uses String.repeat or price arrays.
+  for (const k of Object.keys(base.acc)) {
+    const n = Number(save.acc[k]);
+    save.acc[k] = Number.isFinite(n) ? clamp(Math.floor(n), 0, 10) : 0;
+  }
+  for (const k of Object.keys(base.skills)) {
+    const n = Number(save.skills[k]);
+    save.skills[k] = Number.isFinite(n) ? clamp(Math.floor(n), 0, SKILL_MAX) : 0;
+  }
+  for (const k of Object.keys(PREMIUM_SKILLS)) {
+    const n = Number(save.premiumSkills[k]);
+    save.premiumSkills[k] = Number.isFinite(n) ? clamp(Math.floor(n), 0, PREMIUM_SKILL_MAX) : 0;
+  }
   save.log = isRecord(save.log) ? save.log : {};
   save.cards = isRecord(save.cards) ? save.cards : {};
   for (const [id,n] of Object.entries(save.cards)) { const f=FISH_BY_ID.get(id); if (!f || !Number.isFinite(+n) || +n < 1) delete save.cards[id]; else {const copies=Math.floor(+n);save.cards[id]=1;if(copies>1)save.coins+=(copies-1)*(CARD_DUPLICATE_VALUES[f.r]||CARD_DUPLICATE_VALUES[1]);} }
@@ -3758,9 +3772,9 @@ function reelShop(body){
 }
 function accShop(body){
   for (const [k,A] of Object.entries(ACC)){
-    const l = save.acc[k];
+    const l = clamp(Number.isFinite(+save.acc[k]) ? Math.floor(+save.acc[k]) : 0, 0, 10);
     body.append(el('div', {class:'gear'}, canvasIcon(c => accIcon(c,k)),
-      el('div', {}, el('strong', {}, A.label + ' Lv.' + l), el('span', {class:'pips'}, '■'.repeat(l) + '□'.repeat(10-l)), el('small', {}, A.effect(l)), l < 10 ? el('small', {class:'next'}, 'ถัดไป: ' + A.effect(l+1)) : ''),
+      el('div', {}, el('strong', {}, A.label + ' Lv.' + l), el('span', {class:'pips'}, '■'.repeat(clamp(l,0,10)) + '□'.repeat(10-clamp(l,0,10))), el('small', {}, A.effect(l)), l < 10 ? el('small', {class:'next'}, 'ถัดไป: ' + A.effect(l+1)) : ''),
       el('div', {class:'btns'}, el('button', {id:'acc-'+k, disabled:l >= 10 || save.coins < ACC_PRICE[l], onclick:() => done(buyAcc(k))}, l < 10 ? 'อัพเกรด ' + num(ACC_PRICE[l]) : 'สูงสุดแล้ว'))));
   }
   body.append(el('h3', {}, 'เลือกซื้อสายเอ็น'));
@@ -4212,10 +4226,10 @@ function mapView(body){
     const open = save.unlocked.includes(m.id), here = save.map === m.id, canProgress = canUnlockMap(m), prev = mapUnlockRequirement(m), need = prev ? mapSpeciesGoal(prev.id) : 0, have = prev ? caughtIn(prev.id) : 0, c = el('canvas', {width:'96', height:'48'});
     const g = c.getContext('2d'), layer = mk(96,48);
     paintSky(g, m, 96, 26, 600); paintScene(layer.getContext('2d'), m, 96, 48, 26); g.drawImage(layer,0,0);
-    const stars = Math.min(5, 1+Math.floor(i/5));
+    const stars = clamp(Number.isFinite(i) ? 1+Math.floor(i/5) : 1, 0, 5);
     body.append(el('div', {class:'mapcard' + (here ? ' here' : '')}, c,
     el('div', {}, el('strong', {}, (i+1) + '. ' + m.name), el('small', {}, m.note),
-        el('small', {}, 'ความยาก ' + '★'.repeat(stars) + '☆'.repeat(5-stars) + ' · ' + {fresh:'น้ำจืด', brackish:'น้ำกร่อย', sea:'ทะเล'}[m.water]),
+        el('small', {}, 'ความยาก ' + '★'.repeat(clamp(stars,0,5)) + '☆'.repeat(5-clamp(stars,0,5)) + ' · ' + {fresh:'น้ำจืด', brackish:'น้ำกร่อย', sea:'ทะเล'}[m.water]),
         el('small', {}, 'บาท x' + m.pay + ' · ปลาในแมพนี้ ' + caughtIn(m.id) + '/' + totalIn(m.id)),
         el('small', {}, 'บอสก้นน้ำ: '+m.boss.name+' · ค่าตัวเริ่ม '+num(m.boss.bossPrice)+' บาท'),
         !open && prev ? el('small', {class:'map-requirement'}, 'เงื่อนไข: จับปลาใน' + prev.name + 'ให้ได้ ' + have + '/' + need + ' ชนิด') : null),
