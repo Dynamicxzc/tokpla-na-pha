@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.87</title>
-<meta name="game-version" content="0.1.87">
+<title>ตกปลาหน้าแพ v0.1.88</title>
+<meta name="game-version" content="0.1.88">
+<meta name="game-release" content="v0.1.88: เพิ่มระบบสกิลกดใช้ใหม่ 20 ความสามารถ เลือกจัดชุด 4 ช่องได้ มีระยะเวลาทำงานและคูลดาวน์แยกแต่ละสกิล ใช้ร่วมกับออโต้ฟาร์ม">
 <meta name="game-release" content="v0.1.87: คืนการเข้าถึงสกิลกดใช้งาน เต้ยเลียเรียกปลา เพิ่มการ์ดและปุ่มใช้สกิลในหน้าเมนูสกิล พร้อมแสดงเวลาทำงานและคูลดาวน์">
 <meta name="game-release" content="v0.1.86: เพิ่มทางลัดเมนูสกิลให้เข้าถึงสกิลพื้นฐานและสกิลพิเศษได้โดยตรง พร้อมปรับบันทึกประวัติอัปเดตให้ตรงกับเวอร์ชันปัจจุบัน">
 <meta name="game-release" content="v0.1.85: แก้ RangeError จาก String.repeat ในหน้าร้านอุปกรณ์ โดยตรวจและจำกัดระดับอุปกรณ์จากเซฟให้อยู่ในช่วงที่ถูกต้องก่อนแสดงผล">
@@ -43,12 +44,15 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-o
 #status button{min-width:0;padding:2px 0;background:none;border:0;color:#fff4d8;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #timeBtn{flex:1;text-align:left}
 #baitBtn{flex:0 1 auto;text-align:right}
-#activeSkillBtn{position:absolute;left:14px;bottom:14px;z-index:4;width:76px;height:76px;padding:5px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:3px solid #f4c85b!important;border-radius:50%!important;background:radial-gradient(circle at 35% 25%,#75c9f5,#2465a5 58%,#153c66)!important;color:#fff!important;box-shadow:0 0 0 2px #583e24,0 3px 9px #102b3d99!important;text-shadow:1px 2px 1px #18324b;font-weight:600!important;touch-action:manipulation}
-#activeSkillBtn #skillIcon{font-size:25px;line-height:1}
-#activeSkillBtn #skillLabel{font-size:9px;line-height:1.1;text-align:center}
-#activeSkillBtn:disabled{opacity:.82;filter:saturate(.7)}
-#activeSkillBtn:active:not(:disabled){transform:scale(.94)}
-body.house-mode #activeSkillBtn{display:none}
+#activeSkillsBar{position:absolute;left:12px;bottom:12px;z-index:4;display:grid;grid-template-columns:repeat(4,minmax(58px,76px));gap:6px;max-width:calc(100% - 24px)}
+.active-skill-slot{height:76px;padding:4px 2px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:3px solid #f4c85b!important;border-radius:20px!important;background:linear-gradient(145deg,#286b9d,#153c66)!important;color:#fff!important;box-shadow:0 0 0 2px #583e24,0 3px 9px #102b3d99!important;text-shadow:1px 2px 1px #18324b;font-weight:700!important;touch-action:manipulation;min-width:0}
+.active-skill-slot .slot-icon{font-size:24px;line-height:1}
+.active-skill-slot .slot-name{font-size:9px;line-height:1.05;text-align:center}
+.active-skill-slot .slot-state{font-size:9px;line-height:1}
+.active-skill-slot:disabled{opacity:.82;filter:saturate(.65)}
+.active-skill-slot:active:not(:disabled){transform:scale(.94)}
+body.house-mode #activeSkillsBar{display:none}
+@media(max-width:380px){#activeSkillsBar{grid-template-columns:repeat(4,minmax(52px,1fr));gap:4px;left:8px;bottom:8px;max-width:calc(100% - 16px)}.active-skill-slot{height:68px;border-radius:15px!important}}
 
 #stage{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;background:#7eb5a0}
 #c{position:absolute;left:0;top:0;display:block;image-rendering:pixelated}
@@ -214,7 +218,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.87 · คืนสกิลกดใช้งาน</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.88 · สกิลกดใช้ 20 แบบ</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -230,7 +234,7 @@ body.house-mode #c{cursor:grab}
   <div id="evBar" hidden></div>
   <div id="bossHud" hidden aria-live="polite"><div class="boss-head"><span class="boss-name" id="bossName">🐉 กำลังต่อสู้กับปลาบอส</span><span class="boss-label">⚠ BOSS</span></div><div class="boss-track"><i id="bossProgress"></i></div><div class="boss-foot" id="bossProgressText">กำลังดึงบอสเข้าฝั่ง</div></div>
   <div id="buffs"></div>
-  <button id="activeSkillBtn" aria-label="ใช้สกิลเต้ยเลียเรียกปลา"><span id="skillIcon">✨</span><small id="skillLabel">เต้ยเลีย<br>เรียกปลา</small></button>
+  <div id="activeSkillsBar" aria-label="สกิลกดใช้งาน"><button class="active-skill-slot" id="activeSlot0"></button><button class="active-skill-slot" id="activeSlot1"></button><button class="active-skill-slot" id="activeSlot2"></button><button class="active-skill-slot" id="activeSlot3"></button></div>
 </main>
 <footer id="controls">
   <div id="hint"></div>
@@ -333,7 +337,7 @@ function el(tag, attrs={}, ...kids){
 /* ---------- save (same key as earlier versions, so progress carries over) ---------- */
 const KEY = 'fishing-raft-v1';
 const fresh = () => ({v:2,score:0,count:0,log:{},muted:false,coins:0,map:'khlong',unlocked:['khlong'],quests:[],buffs:{},power:.5,
-  rod:'r0',rods:{r0:0},reelType:'starter',ownedReels:['starter'],lineType:'basic',ownedLines:['basic'],acc:{reel:0,line:0,hook:0,sinker:0,float:0,net:0,sonar:0},xp:0,skills:{power:0,speed:0,luck:0,trade:0},premiumSkills:{},activeSkill:{endsAt:0,cooldownUntil:0},bait:'dough',baits:{},clock:420,char:'c0',chars:{c0:1},diff:'normal',
+  rod:'r0',rods:{r0:0},reelType:'starter',ownedReels:['starter'],lineType:'basic',ownedLines:['basic'],acc:{reel:0,line:0,hook:0,sinker:0,float:0,net:0,sonar:0},xp:0,skills:{power:0,speed:0,luck:0,trade:0},premiumSkills:{},activeSkill:{endsAt:0,cooldownUntil:0},activeAbilityStates:{},skillSlots:['rare','heavy','fortune','gold'],bait:'dough',baits:{},clock:420,char:'c0',chars:{c0:1},diff:'normal',
   daily:{day:'',last:'',streak:0,claimed:false,bonus:false,quests:[]},story:{step:0,claimed:[]},gun:{ammo:0,score:0,best:0,hits:0,shots:0},cards:{},museum:{donated:{},claimed:[]},treasure:{chests:0,opened:0},weather:{day:'',kind:'sun'},npc:{day:'',need:5,progress:0,reward:1800,claimed:false,rewardReduced:false},bosses:{},
   tank:{lv:0,filter:0,auto:0,fish:[],breed:{},cup:{g:0,s:0,b:0},entered:{},water:100,waterTs:Date.now(),decor:[]},pond:{fish:[],decor:[]},pets:{owned:['dog'],active:'dog',care:{dog:100,cat:100,turtle:100,parrot:100}},house:{owned:['plant'],placed:['plant'],theme:'wood',themes:['wood'],pos:{}}});
 let save = fresh();
@@ -352,7 +356,7 @@ function loadSave(d){
   const base = fresh(), isRecord = v => !!v && typeof v === 'object' && !Array.isArray(v);
   // Merge only plain record-like save sections. A malformed section should not
   // prevent the rest of the player's progress from loading.
-  for (const k of ['acc','skills','premiumSkills','activeSkill','rods','tank','pond','chars','daily','story','gun','cards','museum','treasure','weather','pets','house'])
+  for (const k of ['acc','skills','premiumSkills','activeSkill','activeAbilityStates','rods','tank','pond','chars','daily','story','gun','cards','museum','treasure','weather','pets','house'])
     save[k] = Object.assign(base[k], isRecord(save[k]) ? save[k] : {});
   // Sanitize saved upgrade levels before any UI uses String.repeat or price arrays.
   for (const k of Object.keys(base.acc)) {
@@ -374,6 +378,10 @@ function loadSave(d){
   save.activeSkill = Object.assign({endsAt:0,cooldownUntil:0}, isRecord(save.activeSkill) ? save.activeSkill : {});
   save.activeSkill.endsAt = Math.max(0, Number(save.activeSkill.endsAt)||0);
   save.activeSkill.cooldownUntil = Math.max(0, Number(save.activeSkill.cooldownUntil)||0);
+  save.activeAbilityStates = isRecord(save.activeAbilityStates) ? save.activeAbilityStates : {};
+  save.skillSlots = Array.isArray(save.skillSlots) ? save.skillSlots.slice(0,4) : ['rare','heavy','fortune','gold'];
+  while(save.skillSlots.length<4) save.skillSlots.push(['rare','heavy','fortune','gold'][save.skillSlots.length]);
+  save.skillSlots = save.skillSlots.map((id,i)=>ACTIVE_ABILITIES.some(a=>a.id===id)?id:['rare','heavy','fortune','gold'][i]);
   save.baits = isRecord(save.baits) ? save.baits : {};
   save.unlocked = Array.isArray(save.unlocked) ? [...new Set(save.unlocked.filter(id => MAPS.some(m => m.id === id)))] : ['khlong'];
   if (!save.unlocked.includes('khlong')) save.unlocked.unshift('khlong');
@@ -1853,6 +1861,8 @@ const zoneOf = p => p < .2 ? 0 : p < .4 ? 1 : p < .6 ? 2 : p < .8 ? 3 : 4;
 function autoFarmPower(){
   const r = Math.random();
   const autoSkill = stats().auto || 1;
+  if(abilityActive('surface')) return Math.random()*.199;
+  if(abilityActive('deep')) return .8+Math.random()*.2;
   const deepBias = Math.min(.18, (autoSkill-1)*.9);
   const zone = r < .15-deepBias*.5 ? 0 : r < .35-deepBias*.4 ? 1 : r < .65-deepBias*.25 ? 2 : r < .85-deepBias*.1 ? 3 : 4;
   const ranges = [[0,.199],[.2,.399],[.4,.599],[.6,.799],[.8,1]];
@@ -2175,20 +2185,56 @@ function discoveredFishCount(){return FISH.filter(f=>save.log[f.id]&&(save.log[f
 function bookRareBonus(){return discoveredFishCount()*.001;}
 function npcEnsure(){const N=save.npc;if(N.day!==todayKey()){N.day=todayKey();N.need=rint(5,9);N.progress=0;N.reward=Math.round(dayBase()*rint(3,6)*.5);N.rewardReduced=true;N.claimed=false;}}
 function npcCatch(f){npcEnsure();if(!save.npc.claimed&&save.npc.progress<save.npc.need)save.npc.progress++;}
-function activateRareSkill(){
-  const now = Date.now(), S = save.activeSkill || (save.activeSkill = {endsAt:0,cooldownUntil:0});
-  if (now < S.cooldownUntil || now < S.endsAt) return false;
-  S.endsAt = now + 30000; S.cooldownUntil = now + 60000;
-  persist(); statusBar();
-  toast('✨ เต้ยเลียเรียกปลา! เพิ่มโอกาสพบปลาระดับหายากขึ้นไป 30 วินาที',3.2);
+const ACTIVE_ABILITIES = [
+  {id:'rare',icon:'✨',name:'เต้ยเลียเรียกปลา',desc:'เพิ่มโอกาสปลาหายาก x4',duration:30,cooldown:60},
+  {id:'heavy',icon:'🐋',name:'ราชาน้ำหนัก',desc:'เพิ่มน้ำหนักปลาสูงสุด +80%',duration:45,cooldown:100},
+  {id:'fortune',icon:'🍀',name:'โชคมหาศาล',desc:'เพิ่มโอกาสปลาระดับ 3 ขึ้นไป x2.5',duration:40,cooldown:90},
+  {id:'gold',icon:'💰',name:'เศรษฐีหน้าแพ',desc:'ราคาขายปลา x2',duration:45,cooldown:120},
+  {id:'swift',icon:'⚡',name:'มือสายฟ้า',desc:'เร่งจังหวะออโต้และรอปลากิน 35%',duration:40,cooldown:90},
+  {id:'double',icon:'🎁',name:'เบิ้ลสมบัติ',desc:'เพิ่มเงินและคะแนนจากปลาที่จับ x2',duration:35,cooldown:110},
+  {id:'legend',icon:'👑',name:'เรียกตำนาน',desc:'เพิ่มโอกาสปลาตำนาน x3',duration:30,cooldown:150},
+  {id:'magic',icon:'🔮',name:'มนตราปลาวิเศษ',desc:'เพิ่มโอกาสปลาวิเศษ x4',duration:30,cooldown:160},
+  {id:'boss',icon:'🐉',name:'เสียงคำรามบอส',desc:'เพิ่มโอกาสพบปลาบอส x5 ในโซนน้ำลึก',duration:35,cooldown:180},
+  {id:'calm',icon:'🛡️',name:'เกราะสายน้ำ',desc:'ลดแรงต้านและแรงกระชากของปลา',duration:45,cooldown:100},
+  {id:'surface',icon:'🐠',name:'ฝูงปลาผิวน้ำ',desc:'เพิ่มโอกาสสุ่มโซนผิวน้ำ',duration:45,cooldown:90},
+  {id:'deep',icon:'🌊',name:'เจ้าแห่งน้ำลึก',desc:'เพิ่มโอกาสสุ่มโซนน้ำลึก',duration:45,cooldown:90},
+  {id:'night',icon:'🌙',name:'จันทราเรียกปลา',desc:'เพิ่มโอกาสปลากลางคืนและปลาหายาก',duration:60,cooldown:150},
+  {id:'storm',icon:'⛈️',name:'พายุเรียกฝูง',desc:'เพิ่มโอกาสปลาใหญ่และปลาหายาก',duration:40,cooldown:120},
+  {id:'xp',icon:'⭐',name:'นักตกปลาผู้เก่งกาจ',desc:'เพิ่ม XP จากการจับปลา x2',duration:60,cooldown:180},
+  {id:'bait',icon:'🪱',name:'เหยื่อทองคำ',desc:'เพิ่มประสิทธิภาพเหยื่อทุกชนิด',duration:60,cooldown:140},
+  {id:'stamina',icon:'💪',name:'พลังไร้ขีดจำกัด',desc:'ลดความอึดปลาระหว่างต่อสู้เร็วขึ้น',duration:40,cooldown:130},
+  {id:'shield',icon:'🔰',name:'สายเอ็นนิรันดร์',desc:'ลดโอกาสสายขาดและแรงตึง',duration:50,cooldown:140},
+  {id:'rainbow',icon:'🌈',name:'สายรุ้งแห่งโชค',desc:'เพิ่มโอกาสปลาทุกระดับหายาก x1.7',duration:35,cooldown:180},
+  {id:'treasure',icon:'🧰',name:'นักล่าสมบัติ',desc:'เพิ่มโอกาสพบหีบสมบัติ 3 เท่า',duration:50,cooldown:150}
+];
+const abilityState = id => save.activeAbilityStates[id] || (save.activeAbilityStates[id]={endsAt:0,cooldownUntil:0});
+const abilityActive = id => Date.now() < (abilityState(id).endsAt||0);
+const abilityReady = id => Date.now() >= (abilityState(id).cooldownUntil||0) && !abilityActive(id);
+function activateAbility(id){
+  const A=ACTIVE_ABILITIES.find(x=>x.id===id); if(!A)return false;
+  const S=abilityState(id),now=Date.now(); if(!abilityReady(id))return false;
+  S.endsAt=now+A.duration*1000; S.cooldownUntil=now+A.cooldown*1000;
+  persist(); statusBar(); toast(A.icon+' '+A.name+'! '+A.desc,A.duration>45?3.5:3);
   return true;
+}
+function activateRareSkill(){return activateAbility('rare');}
+function renderActiveSlots(){
+  const now=Date.now();
+  for(let i=0;i<4;i++){
+    const id=save.skillSlots[i],A=ACTIVE_ABILITIES.find(x=>x.id===id)||ACTIVE_ABILITIES[0],S=abilityState(id);
+    const left=Math.max(0,Math.ceil(((S.endsAt||0)-now)/1000)),cool=Math.max(0,Math.ceil(((S.cooldownUntil||0)-now)/1000));
+    const b=$('activeSlot'+i); if(!b)continue;
+    b.disabled=left>0||cool>0;
+    b.innerHTML='<span class="slot-icon">'+A.icon+'</span><small class="slot-name">'+A.name+'</small><small class="slot-state">'+(left>0?'ทำงาน '+left+'s':cool>0?'รอ '+cool+'s':'พร้อม')+'</small>';
+    b.setAttribute('aria-label',A.name+' '+(left>0?'กำลังทำงาน':cool>0?'คูลดาวน์':'พร้อมใช้'));
+  }
 }
 
 function pickCatch(zone, buff, bait){
   if (dev.force){ const f = FISH.find(f => f.id === dev.force); dev.force = ''; if (f) return roll(f); }
   const S = stats(), cur = currentNow(), night = phaseNow() === 'night';
   const all = FISH.filter(f => f.map === save.map).concat(JUNK);
-  const rareSkillActive = Date.now() < (save.activeSkill?.endsAt || 0);
+  const rareSkillActive = abilityActive('rare');
   const targetDepth = [0,.5,1,1.5,2][zone] ?? 1;
   const weight = f => {
     if (f === JUNK) return [5,4,3,2,1][zone] || 1;
@@ -2205,6 +2251,13 @@ function pickCatch(zone, buff, bait){
     }
     if (f.r >= 3) w *= S.luck * (bait.rare || 1) * (buff.rare ? 3 : 1) * (E().luck || 1) * (1+bookRareBonus());
     if (rareSkillActive) w *= f.r >= 3 ? 4 : .55;
+    if (abilityActive('fortune') && f.r>=3) w*=2.5;
+    if (abilityActive('legend') && f.r===4) w*=3;
+    if (abilityActive('magic') && f.r===5) w*=4;
+    if (abilityActive('rainbow') && f.r>=3) w*=1.7;
+    if (abilityActive('night') && (night || f.time==='night') && f.r>=3) w*=2;
+    if (abilityActive('storm') && f.max>=10) w*=2;
+    if (abilityActive('boss') && f.boss && zone===4) w*=5;
     if (f.r === 4) w *= S.legend * (bait.legend || 1) * (E().legend || 1);
     if (f.r === 5) w *= S.magic * (bait.magic || 1) * (E().magic || 1);
     if (f.boss) w *= .01;
@@ -2219,7 +2272,7 @@ function pickCatch(zone, buff, bait){
   for (const f of all){ n -= weight(f); if (n <= 0) return roll(f); }
   return roll(all[0]);
 }
-const roll = f => { const u=Math.random(), spread=.65*u+.35*Math.pow(u,.62); return {f,kg:Math.min(f.max,f.min+(f.max-f.min)*spread*(stats().weight||1))}; };
+const roll = f => { const u=Math.random(), spread=.65*u+.35*Math.pow(u,.62); return {f,kg:Math.min(f.max,f.min+(f.max-f.min)*spread*(stats().weight||1)*(abilityActive('heavy')?1.8:1))}; };
 
 function startCast(p){
   const zone = zoneOf(p);
@@ -2232,7 +2285,7 @@ function startWait(){
   cast.bait = useBait();
   persist(); hud();
   catchF = pickCatch(cast.zone, cast.buff, cast.bait);
-  cast.wait = dev.instant ? .2 : rnd(2.2,5.5) * weatherNow().bite * stats().bite * (phaseNow() === 'night' ? stats().nightBite : 1) * cast.bait.bite * [1,.85,.92,1.12][Math.round(currentNow().c)] * (cast.buff.bite ? .5 : 1) * (E().bite || 1);
+  cast.wait = dev.instant ? .2 : rnd(2.2,5.5) * weatherNow().bite * stats().bite * (phaseNow() === 'night' ? stats().nightBite : 1) * cast.bait.bite * [1,.85,.92,1.12][Math.round(currentNow().c)] * (cast.buff.bite ? .5 : 1) * (E().bite || 1) * (abilityActive('swift')?0.65:1) * (abilityActive('bait')?0.7:1);
   cast.nibbles = dev.instant || catchF.f.id === 'junk' ? 0 : Math.floor(rnd(0, catchF.f.r >= 3 ? 4 : 3));
   splash(cast.x, 10); tone(240,.15);
   say(ZONES[cast.zone] + ' ' + cast.meters + ' ม. · รอทุ่นจมแล้วค่อยกด');
@@ -2294,9 +2347,10 @@ function land(){
   let cardDrop = false, cardReward = null;
   if (fish){ save.log[f.id] = {n:(old?old.n:0)+1, best:Math.max(kg, old?old.best:0)}; save.count++; cardDrop = Math.random() < (isNew ? 1 : .22); if (cardDrop) cardReward=addFishCard(f); npcCatch(f); if(f.boss) save.bosses[save.map]=(save.bosses[save.map]||0)+1; }
   const cardMessage = !cardDrop ? '' : cardReward.duplicate ? ' · การ์ดซ้ำขายทันที +'+num(cardReward.sold)+' บาท' : ' · ได้การ์ดปลา!';
-  let chestFound = false; if (fish && Math.random() < (f.r>=4 ? .075 : .035)){ save.treasure.chests++; chestFound = true; }
+  let chestFound = false; if (fish && Math.random() < (f.r>=4 ? .075 : .035)*(abilityActive('treasure')?3:1)){ save.treasure.chests++; chestFound = true; }
   const before = level();
-  save.score += points; save.coins += coins; save.xp += points;
+  const rewardMultiplier=(abilityActive('double')?2:1);
+  save.score += points*rewardMultiplier; save.coins += coins*rewardMultiplier; save.xp += Math.round(points*(abilityActive('xp')?2:1))*rewardMultiplier;
   const up = level() > before ? 'เลเวลอัป! เลเวล ' + level() + ' ได้แต้มสกิล' : '';
   const qd = fish && questProgress(f, kg, cast.zone, cast.manual), dd = fish && dailyProgress(f, kg, cast.zone, cast.manual), done = qd || dd;
   persist(); hud();
@@ -2950,7 +3004,7 @@ const worth = (f, kg) => {
   return Math.round(rarityBase * weightFactor * progression);
 };
 const sizeMul = t => 1 + .8*t.g;
-const sellPrice = t => { const f = FISH_BY_ID.get(t.id); const bossReward = f && f.boss ? 3 : 1; return Math.round(worth(f, kgOf(f,t))*FISH_PRICE_MULTIPLIER*2*sizeMul(t)*stats().coin*bossReward*(1+1.5*clamp(Number(t.g)||0,0,1))*(t.specialColor?2:1)); };
+const sellPrice = t => { const f = FISH_BY_ID.get(t.id); const bossReward = f && f.boss ? 3 : 1; const skillMul=(abilityActive('gold')?2:1)*(abilityActive('double')?2:1); return Math.round(worth(f, kgOf(f,t))*FISH_PRICE_MULTIPLIER*2*sizeMul(t)*stats().coin*bossReward*(1+1.5*clamp(Number(t.g)||0,0,1))*(t.specialColor?2:1)*skillMul); };
 const feedCost = t => { const f = FISH_BY_ID.get(t.id); return priceUp(Math.max(5, Math.ceil(worth(f, kgOf(f,t))*FEED_COST))); };
 const waterQuality = (now = Date.now()) => Math.max(0, save.tank.water - Math.max(0, now-save.tank.waterTs)/3600000*(.8 + save.tank.fish.length*.12)/(1 + save.tank.filter*.25));
 const incomeMin = t => { const f = FISH_BY_ID.get(t.id), quality=waterQuality(); return worth(f, kgOf(f,t))*FISH_PRICE_MULTIPLIER*RATE_PER_MIN*sizeMul(t)*stats().tank*trophyMul()*(.5 + .5*quality/100)*(.75 + .25*fishMood(t,t.full,quality)/100); };
@@ -3696,12 +3750,7 @@ function statusBar(){
   const cur = currentNow(), b = baitOf(save.bait);
   const time = clockText(save.clock) + ' ' + PHASES[phaseNow()] + ' · ' + weatherNow().icon + ' ' + weatherNow().name + ' · ' + flowName(cur.c) + (cur.c >= .5 ? (cur.dir > 0 ? ' ▶' : ' ◀') : '');
   const bait = 'เหยื่อ: ' + b.name + (b.pack ? ' ×' + (save.baits[b.id] || 0) : '');
-  const now = Date.now(), activeLeft = Math.max(0, Math.ceil(((save.activeSkill||{}).endsAt-now)/1000)), coolLeft = Math.max(0, Math.ceil(((save.activeSkill||{}).cooldownUntil-now)/1000));
-  const clock = n => String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
-  const skillBtn = $('activeSkillBtn'), skillLabel = $('skillLabel'), skillIcon = $('skillIcon');
-  if (activeLeft > 0){ skillIcon.textContent = '✨'; skillLabel.textContent = 'ทำงานอยู่ '+clock(activeLeft); skillBtn.disabled = true; }
-  else if (coolLeft > 0){ skillIcon.textContent = '⌛'; skillLabel.textContent = 'รออีก '+clock(coolLeft); skillBtn.disabled = true; }
-  else { skillIcon.textContent = '🐟'; skillLabel.innerHTML = 'เต้ยเลีย<br>เรียกปลา'; skillBtn.disabled = false; }
+  renderActiveSlots();
   if (time + bait !== statusText){ statusText = time + bait; $('timeBtn').textContent = time; $('baitBtn').textContent = bait; }
 }
 const TITLES = {shop:'ร้านเบ็ด', book:'สมุดปลา', map:'แผนที่', harbor:'ท่าเรือ · NPC และกิจกรรม', quest:'เควส', time:'เวลา กระแสน้ำ ความยาก', tank:'ตู้ปลา', gun:'ปืนยิงปลา', pets:'บ้านสัตว์เลี้ยง', menu:'เมนู', skills:'สกิล', chars:'ตัวละคร', museum:'พิพิธภัณฑ์ปลา', cards:'การ์ดสะสม', treasure:'สมบัติใต้น้ำ', dev:'เมนู Dev'};
@@ -4069,7 +4118,7 @@ function menuView(body){
     el('div', {class:'menu'}, ...items.map(([k,label,on,sub]) =>
       el('button', {id:'menu-'+k, class:on ? 'dot' : '', onclick:() => openPanel(k)}, el('strong', {}, label), el('small', {}, sub)))),
     el('button', {id:'mute', 'aria-pressed':String(save.muted), onclick:() => { save.muted = !save.muted; persist(); renderPanel(); }}, 'เสียง: ' + (save.muted ? 'ปิด' : 'เปิด')),
-    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.87'),el('small',{},'คืนการเข้าถึงสกิลกดใช้งาน เต้ยเลียเรียกปลา เพิ่มปุ่มใช้สกิลในหน้าเมนูสกิล พร้อมแสดงเวลาทำงานและคูลดาวน์')),
+    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.88'),el('small',{},'เพิ่มสกิลกดใช้งานใหม่ 20 ความสามารถ จัดชุดสกิลลัดได้ 4 ช่อง แต่ละสกิลมีระยะเวลาทำงานและคูลดาวน์แยกกัน')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.59'),el('small',{},'เพิ่มสัญลักษณ์ BOSS ระหว่างสู้ปลาบอส พร้อมชื่อบอส แถบความคืบหน้าการดึง และข้อความพิชิตบอสเมื่อจับสำเร็จ')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.58'),el('small',{},'ปรับราคาอุปกรณ์ระดับพิเศษ: คันเบ็ดเริ่ม 50 ล้านบาทตามระดับ และรอกเริ่ม 10 ล้านบาท')),
     el('div',{class:'quest info'},el('strong',{},'สำรองและย้ายเซฟ'),el('small',{},'เซฟอัตโนมัติในเบราว์เซอร์นี้ · ส่งออกเป็นไฟล์เพื่อเก็บสำรองหรือย้ายเครื่อง'),
@@ -4135,6 +4184,7 @@ function charView(body){
       el('div', {class:'btns'}, el('button', {id:'char-'+C.id, disabled:using || (!own && save.coins < C.price), onclick:() => done(buyChar(C.id))}, using ? 'กำลังใช้' : own ? 'ใช้ตัวนี้' : 'ซื้อ ' + num(C.price)))));
   }
 }
+let selectedAbilitySlot=0;
 function skillShop(body){
   const l = level(), pts = freePoints();
   const active = save.activeSkill || {endsAt:0,cooldownUntil:0};
@@ -4143,10 +4193,17 @@ function skillShop(body){
   const coolLeft = Math.max(0, Math.ceil((active.cooldownUntil-now)/1000));
   const timerText = n => Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
   body.append(el('div',{class:'quest info'},
-    el('strong',{},'✨ สกิลกดใช้งาน · เต้ยเลียเรียกปลา'),
-    el('small',{},'เพิ่มโอกาสพบปลาระดับหายากขึ้นไปเป็นเวลา 30 วินาที · คูลดาวน์ 60 วินาที · ใช้ร่วมกับออโต้ฟาร์มได้'),
-    el('small',{class:'perk'},activeLeft>0?'กำลังทำงาน · เหลือ '+timerText(activeLeft):coolLeft>0?'กำลังคูลดาวน์ · เหลือ '+timerText(coolLeft):'พร้อมใช้งาน'),
-    el('button',{id:'active-skill-from-menu',disabled:activeLeft>0||coolLeft>0,onclick:()=>{if(activateRareSkill()){hud();renderPanel();}}},activeLeft>0?'กำลังทำงาน':coolLeft>0?'คูลดาวน์ '+timerText(coolLeft):'ใช้สกิล · เต้ยเลียเรียกปลา')));
+    el('strong',{},'⚡ สกิลกดใช้งาน 20 ความสามารถ'),
+    el('small',{},'เลือกสกิลที่ต้องการใส่ในช่องลัด 4 ช่องด้านล่างฉากตกปลา · ทุกสกิลมีเวลาทำงานและคูลดาวน์แยกกัน · ใช้ร่วมกับออโต้ฟาร์มได้'),
+    el('div',{class:'btns'},...[0,1,2,3].map(i=>el('button',{id:'choose-skill-slot-'+i,'aria-pressed':String(i===selectedAbilitySlot),onclick:()=>{selectedAbilitySlot=i;renderPanel();}},'เลือกช่อง '+(i+1)+(i===selectedAbilitySlot?' ✓':''))))));
+  for(const A of ACTIVE_ABILITIES){
+    const S=abilityState(A.id),left=Math.max(0,Math.ceil(((S.endsAt||0)-now)/1000)),cool=Math.max(0,Math.ceil(((S.cooldownUntil||0)-now)/1000)),equipped=save.skillSlots.indexOf(A.id);
+    body.append(el('div',{class:'quest'},
+      el('strong',{},A.icon+' '+A.name+(equipped>=0?' · อยู่ช่อง '+(equipped+1):'')),
+      el('small',{},A.desc+' · ทำงาน '+A.duration+' วินาที · คูลดาวน์ '+A.cooldown+' วินาที'),
+      el('small',{class:'perk'},left>0?'กำลังทำงาน · '+left+' วินาที':cool>0?'คูลดาวน์ · '+cool+' วินาที':'พร้อมใช้งาน'),
+      el('button',{id:'equip-ability-'+A.id,disabled:equipped===selectedAbilitySlot,onclick:()=>{save.skillSlots[selectedAbilitySlot]=A.id;persist();hud();renderPanel();toast('ใส่ '+A.name+' ในช่อง '+(selectedAbilitySlot+1));}},equipped===selectedAbilitySlot?'ติดตั้งในช่องนี้':'ใส่ช่อง '+(selectedAbilitySlot+1))));
+  }
 
   body.append(el('div', {class:'quest'}, el('strong', {}, 'นักตกปลาเลเวล ' + l), el('small', {}, 'แต้มสกิลเหลือ ' + pts + ' · ได้ 1 แต้มทุกเลเวล'),
     el('div', {class:'qbar'}, el('i', {style:'width:' + (l >= 100 ? 100 : (save.xp-xpFor(l))/(xpFor(l+1)-xpFor(l))*100) + '%'})),
@@ -4383,7 +4440,7 @@ tap('pondKeep', () => {
   toast('เพิ่มปลาในบ่อโชว์แล้ว · ไม่มีรายได้จากบ่อ',2.8);
 });
 tap('baitBtn', () => { shopTab = 'bait'; openPanel('shop'); });
-tap('activeSkillBtn', () => activateRareSkill());
+for(let i=0;i<4;i++) tap('activeSlot'+i,()=>{const id=save.skillSlots[i];if(activateAbility(id)){hud();}});
 tap('closePanel', closePanel);
 tap('autoBtn', () => { wakeAudio(); setAuto(!auto); });
 // dev menu: five quick taps on the title
