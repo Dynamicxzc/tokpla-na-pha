@@ -2930,7 +2930,7 @@ const xpFor = l => 60*(l-1)*(l-1);
 const freePoints = () => level()-1 - Object.values(save.skills).reduce((a,b) => a+b, 0);
 
 function stats(){
-  const r = rodOf(save.rod), reel = reelOf(save.reelType), p = save.rods[r.id] || 0, A = save.acc, K = save.skills, k = r.perk;
+  const r = rodOf(save.rod), reel = reelOf(save.reelType), reelLevel=save.reelLevels[reel.id]||0, reelUpgradeMul=1+.02*reelLevel, reelDrag=reel.drag+.01*reelLevel, p = save.rods[r.id] || 0, A = save.acc, K = save.skills, k = r.perk;
   const C = charPerk();
   const P = save.premiumSkills || {};
   const pet = activePet();
@@ -2938,15 +2938,15 @@ function stats(){
   const petCoin = pet ? (pet.coin || 0) * petMood : 0;
   const petLuck = pet ? (pet.luck || 0) * petMood : 0;
   return {
-    power: (C.power||1)*r.power*(reel.power||1)*(1+.021*p)*(1+.021*A.line)*(1+.015*K.power)*(1+.02*(P.power||0)),
+    power: (C.power||1)*r.power*(reel.power||1)*reelUpgradeMul*(1+.021*p)*(1+.021*A.line)*(1+.015*K.power)*(1+.02*(P.power||0)),
     lineDurability: (1+(lineOf(save.lineType).durability-1)*.7)*(1+.08*(P.line||0)),
-    reelDrag: reel.drag*.7,
-    speed: (C.speed||1)*r.speed*(1+(reel.speed-1)*.7)*(1+(r.id===ROD_GOD_ID?.015:.007)*p)*(1+.028*A.reel)*(1+.01*K.speed)*(1+.02*(P.speed||0)),
-    luck: (C.luck||1)*r.luck*(reel.luck||1)*(1+(r.id===ROD_GOD_ID?.021:.014)*p)*(1+.03*K.luck)*(1+petLuck)*(1+.02*A.sonar)*(1+.05*(P.luck||0)), 
-    control: clamp(r.control + (C.control||0) + .042*A.sinker + reel.drag*.7 + .012*(P.control||0), 0, .95),
+    reelDrag: reelDrag*.7,
+    speed: (C.speed||1)*r.speed*(1+(reel.speed-1)*.7)*reelUpgradeMul*(1+(r.id===ROD_GOD_ID?.015:.007)*p)*(1+.028*A.reel)*(1+.01*K.speed)*(1+.02*(P.speed||0)),
+    luck: (C.luck||1)*r.luck*(reel.luck||1)*reelUpgradeMul*(1+(r.id===ROD_GOD_ID?.021:.014)*p)*(1+.03*K.luck)*(1+petLuck)*(1+.02*A.sonar)*(1+.05*(P.luck||0)), 
+    control: clamp(r.control + (C.control||0) + .042*A.sinker + reelDrag*.7 + .012*(P.control||0), 0, .95),
     window: .021*A.hook + .012*(P.hook||0), bite: (C.bite||1)*(k.bite || 1)*(1-.014*A.hook)*(1-.012*A.float)*(1+.025*(P.bite||0)),
-    coin: (C.coin||1)*(k.coin || 1)*(reel.coin||1)*(1+.03*K.trade)*(1+petCoin)*(1+.05*(P.coin||0)),
-    night: (C.night||1)*(k.night || 1)*(1+.08*(P.night||0)), magic: (C.magic||1)*(k.magic || 1)*(reel.magic||1)*(1+.08*(P.legend||0)), legend: (C.legend||1)*(k.legend || 1)*(reel.legend||1)*(1+.08*(P.legend||0)), weight:(reel.weight||1)*(1+.03*(P.weight||0)), auto:1+.04*(P.auto||0), save: !!(k.save || C.save), nightBite: C.nightBite || 1, thrift: C.thrift || 0, tank: C.tank || 1
+    coin: (C.coin||1)*(k.coin || 1)*(reel.coin||1)*reelUpgradeMul*(1+.03*K.trade)*(1+petCoin)*(1+.05*(P.coin||0)),
+    night: (C.night||1)*(k.night || 1)*(1+.08*(P.night||0)), magic: (C.magic||1)*(k.magic || 1)*(reel.magic||1)*reelUpgradeMul*(1+.08*(P.legend||0)), legend: (C.legend||1)*(k.legend || 1)*(reel.legend||1)*reelUpgradeMul*(1+.08*(P.legend||0)), weight:(reel.weight||1)*reelUpgradeMul*(1+.03*(P.weight||0)), auto:1+.04*(P.auto||0), save: !!(k.save || C.save), nightBite: C.nightBite || 1, thrift: C.thrift || 0, tank: C.tank || 1
   };
 }
 const ROD_GOD_ID='r38', ROD_GOD_MAX=200;
@@ -2961,6 +2961,10 @@ function buyReel(id){
   }
   save.reelType = id; return true;
 }
+const LEGENDARY_REEL_IDS = ['legend-aurora','legend-volcano','legend-abyss','legend-dragon','legend-emperor'];
+const REEL_UPGRADE_MAX = 10;
+const reelUpgradeCost = id => { const reel=reelOf(id), level=save.reelLevels[id]||0; return upgradePrice(Math.round(reel.price*.02*Math.pow(1.55,level))); };
+function upgradeReel(id){ const level=save.reelLevels[id]||0, cost=reelUpgradeCost(id); if(!LEGENDARY_REEL_IDS.includes(id)||!save.ownedReels.includes(id)||level>=REEL_UPGRADE_MAX||save.coins<cost)return false; save.coins-=cost; save.reelLevels[id]=level+1; return true; }
 function buyRod(id){
   const r = rodOf(id);
   if (save.rods[id] === undefined){ if (save.coins < r.price) return false; save.coins -= r.price; save.rods[id] = 0; }
