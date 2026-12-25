@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.103</title>
-<meta name="game-version" content="0.1.103">
-<meta name="game-release" content="v0.1.103: เพิ่มราคาเปิดแมพยุคน้ำแข็งเป็น 2 เท่า และเพิ่มมูลค่าขายปลากับรายได้จากปลายุคน้ำแข็งเป็น 2 เท่า">
+<title>ตกปลาหน้าแพ v0.1.104</title>
+<meta name="game-version" content="0.1.104">
+<meta name="game-release" content="v0.1.104: ปรับประสิทธิภาพเกม จำกัดแคชภาพปลา ลดการสร้าง DOM ซ้ำของปุ่มสกิล และหยุดวาดฉากหลักเมื่อเปิดเมนู">
 <meta name="game-release" content="v0.1.98: เพิ่มโซนยุคน้ำแข็ง 30 แมพ แมพละ 20 สายพันธุ์ปลา พร้อมบอสเพนกวินจักรพรรดิประจำแมพ">
 <meta name="game-release" content="v0.1.97: ปรับราคาตีบวกคันเบ็ดพิเศษทั้งสาม เริ่มต้น 3,000,000,000 บาทและเพิ่มตามระดับ">
 <meta name="game-release" content="v0.1.96: คืนคันเบ็ดพิเศษทั้งสามให้ฟรี ปลดล็อกอัตโนมัติและเริ่มต้น +5 เหมาะกับแมพเลเวล 70 ขึ้นไป">
@@ -229,7 +229,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.103 · ปรับเศรษฐกิจยุคน้ำแข็ง</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.104 · ปรับประสิทธิภาพเกม</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -1746,9 +1746,11 @@ function marking(f,u,v,x,y,px,py,L,top,bot){
   return null;
 }
 const cache = new Map();
+const SPRITE_CACHE_LIMIT = 256;
 function fishSprite(f, L, frame, tint){
   const key = f.id+'|'+L+'|'+frame+'|'+(tint||'');
-  let s = cache.get(key); if (s) return s;
+  let s = cache.get(key);
+  if (s){ cache.delete(key); cache.set(key,s); return s; }
   const sh = SHAPES[f.shape] || SHAPES.std;
   const H = Math.max(3, L*f.h), umin = f.shape === 'ray' ? -.72 : sh.umin || -.66;
   const ox = Math.ceil(-umin*L)+3, oy = Math.ceil(f.shape === 'ray' ? L*.34 : H*(sh.v || 1.05))+3;
@@ -1875,7 +1877,9 @@ function fishSprite(f, L, frame, tint){
     curve(g, ox+L*.3, oy+prof(sh.top,.3)*H, ox+L*.46, oy-H*1.05, lx, ly, firm);
     disc(g, lx, ly, Math.max(1,L*.04), Math.max(1,L*.04), tint || f.pc || '#bfffe8');
   }
-  s = {cv, ox, oy}; cache.set(key, s); return s;
+  s = {cv, ox, oy};
+  if (cache.size >= SPRITE_CACHE_LIMIT){ const oldest = cache.keys().next().value; if (oldest !== undefined) cache.delete(oldest); }
+  cache.set(key, s); return s;
 }
 function putFish(g, f, x, y, L, dir, phase, tint, alpha=1){
   const frame = Math.floor((((phase%6.283)+6.283)%6.283)/1.5708) % 4;
@@ -2293,9 +2297,15 @@ function renderActiveSlots(){
     const id=save.skillSlots[i],A=ACTIVE_ABILITIES.find(x=>x.id===id)||ACTIVE_ABILITIES[0],S=abilityState(id);
     const left=Math.max(0,Math.ceil(((S.endsAt||0)-now)/1000)),cool=Math.max(0,Math.ceil(((S.cooldownUntil||0)-now)/1000));
     const b=$('activeSlot'+i); if(!b)continue;
-    b.disabled=left>0||cool>0;
-    b.innerHTML='<span class="slot-icon">'+A.icon+'</span><small class="slot-name">'+A.name+'</small><small class="slot-state">'+(left>0?'ทำงาน '+left+'s':cool>0?'รอ '+cool+'s':'พร้อม')+'</small>';
-    b.setAttribute('aria-label',A.name+' '+(left>0?'กำลังทำงาน':cool>0?'คูลดาวน์':'พร้อมใช้'));
+    const stateText=left>0?'ทำงาน '+left+'s':cool>0?'รอ '+cool+'s':'พร้อม';
+    const view=id+'|'+stateText;
+    const disabled=left>0||cool>0;
+    if(b.dataset.view!==view){
+      b.dataset.view=view;
+      b.innerHTML='<span class="slot-icon">'+A.icon+'</span><small class="slot-name">'+A.name+'</small><small class="slot-state">'+stateText+'</small>';
+      b.setAttribute('aria-label',A.name+' '+(left>0?'กำลังทำงาน':cool>0?'คูลดาวน์':'พร้อมใช้'));
+    }
+    if(b.disabled!==disabled)b.disabled=disabled;
   }
 }
 
@@ -4542,10 +4552,12 @@ let last = performance.now(), kept = 0, loopErrorReported = false;
 function frame(now){
   try {
     const dt = Math.min(.05, Math.max(0,(now-last)/1000)); last = now;
-    if ($('panel').hidden) for (let i=0;i<(dev.fast?3:1);i++) update(dt);
-    statusBar(); evBar();
+    const gameVisible=$('panel').hidden;
+    if (gameVisible) {
+      for (let i=0;i<(dev.fast?3:1);i++) update(dt);
+      statusBar(); evBar(); render();
+    }
     if (now - kept > 10000){ kept = now; weatherCheck(); persist(); alerts(); }      // keeps the clock even when nothing is caught
-    render();
   } catch (e) {
     // Keep the animation loop alive if one frame hits a transient runtime error.
     if (!loopErrorReported){ loopErrorReported = true; console.error('Game frame recovered:', e); }
