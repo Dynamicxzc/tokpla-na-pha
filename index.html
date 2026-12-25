@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.109</title>
-<meta name="game-version" content="0.1.109">
+<title>ตกปลาหน้าแพ v0.1.110</title>
+<meta name="game-version" content="0.1.110">
+<meta name="game-release" content="v0.1.110: ปิดการเลือกและข้ามเวลา ให้เวลาในเกมเดินอัตโนมัติตามวงจรกลางวันกลางคืน พร้อมคงหน้าดูเวลา อากาศ และกระแสน้ำ">
 <meta name="game-release" content="v0.1.108: ปรับประสิทธิภาพวาดภาพปลา ลดการอ่านพิกเซลซ้ำด้วยแคชขอบเขตภาพ และคงเป้าหมาย 60 FPS พร้อมระบบสำรองเซฟ">
 <meta name="game-release" content="v0.1.109: ปรับสมดุลเศรษฐกิจ ลดการคูณรายได้แผนที่ซ้ำซ้อน และแก้โบนัสเติบโตของราคาขายปลาในตู้ไม่ให้คูณซ้อน">
 <meta name="game-release" content="v0.1.98: เพิ่มโซนยุคน้ำแข็ง 30 แมพ แมพละ 20 สายพันธุ์ปลา พร้อมบอสเพนกวินจักรพรรดิประจำแมพ">
@@ -4463,8 +4464,6 @@ function questView(body){
   });
 }
 
-const REST = [['dawn','รุ่งเช้า',300],['day','กลางวัน',540],['dusk','เย็น',1020],['night','กลางคืน',1200]];
-function setClock(mins){ save.clock = mins; persist(); if (state !== 'idle') toIdle(); hud(); }
 function timeView(body){
   const cur = currentNow(), m = map(), p = phaseNow(), here = FISH.filter(f => f.map === m.id), w=weatherNow();
   $('panelSub').textContent = m.name;
@@ -4473,10 +4472,9 @@ function timeView(body){
     el('strong', {}, clockText(save.clock) + ' น. · ' + PHASES[p]),
     el('small', {}, w.icon+' '+w.name+' · '+w.desc),
     el('small', {}, 'กระแส' + flowName(cur.c) + (cur.tide ? ' · ' + cur.tide : '') + (cur.c >= .5 ? ' · ไหล' + (cur.dir > 0 ? 'ออกจากแพ' : 'เข้าหาแพ') : '')),
-    el('small', {}, cur.c >= 2 ? 'น้ำแรง: ปลาตัวใหญ่ออกมามากขึ้น แต่สู้หนักและทุ่นไหลเร็ว' : cur.c < 1 ? 'น้ำนิ่ง: ปลาเล็กชุม สู้เบา' : 'น้ำเอื่อย: ปลากินไว'),
-    el('small', {}, 'ปลาที่คึกตอนนี้ ' + active.length + '/' + here.length + ' ชนิด')));
-  body.append(el('p', {class:'mapname'}, 'พักรอเวลา'),
-    el('div', {class:'dev'}, ...REST.map(([key,label,mins]) => el('button', {id:'rest-'+key, disabled:p === key, onclick:() => { setClock(mins); closePanel(); toast('รอจนถึง' + label); }}, label + ' ' + clockText(mins)))));
+    el('small', {}, cur.c >= 2 ? 'น้ำแรง: ปลาใหญ่มีโอกาสออกมามากขึ้น แต่สู้หนักและทุ่นไหลเร็ว' : cur.c < 1 ? 'น้ำนิ่ง: ปลาเล็กชุม สู้เบา' : 'น้ำเอื่อย: ปลากินไว'),
+    el('small', {}, 'ปลาที่คึกตอนนี้ ' + active.length + '/' + here.length + ' ชนิด'),
+    el('small', {}, '⏳ เวลาเดินอัตโนมัติ ไม่สามารถเลือกหรือข้ามเวลาได้')));
   diffRow(body);
 }
 
@@ -4505,7 +4503,6 @@ function devView(body){
     act('chars','ปลดล็อกตัวละครทั้งหมด', () => { for (const C of CHARS) save.chars[C.id] = 1; }),
     act('evnext','เริ่มเหตุการณ์สุ่ม (สลับชนิด)', () => { const k = Object.keys(EVENTS); evStart(k[(k.indexOf(ev ? ev.id : '') + 1) % k.length]); }),
     act('dayreset','รีเซ็ตภารกิจรายวัน', () => { save.daily.day = ''; save.daily.last = ''; save.daily.streak = 0; dailyCheck(); }),
-    act('night','สลับกลางวัน/คืน', () => { save.clock = phaseNow() === 'night' ? 600 : 1260; }),
     el('label', {for:'dev-fish'}, 'ปลาที่จะกินเบ็ดครั้งต่อไป'), select,
     act('reset', resetArmed ? 'กดอีกครั้งเพื่อลบเซฟ' : 'ลบเซฟทั้งหมด', () => {
       if (!resetArmed){ resetArmed = true; return; }
