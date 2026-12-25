@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.122</title>
-<meta name="game-version" content="0.1.122">
+<title>ตกปลาหน้าแพ v0.1.123</title>
+<meta name="game-version" content="0.1.123">
 <meta name="game-release" content="v0.1.113: เพิ่มอีเวนต์แมพท้องฟ้าหาเงิน มีเฉพาะบอสจากทุกแมพ น้ำหนักเริ่ม 500 กก. ค่าหัวเริ่ม 100 ล้านบาทตามน้ำหนัก และเพิ่มความยากต่อสู้">
+<meta name="game-release" content="v0.1.123: ปรับราคารอกตำนาน 5 รุ่นเป็น 7.5–20 พันล้านบาท และเพิ่มระบบอัปเกรดรอกตำนานสูงสุด 10 ระดับ">
 <meta name="game-release" content="v0.1.122: เพิ่มรอกระดับตำนานใหม่ 5 รุ่น พร้อมโบนัสความสามารถเฉพาะตัว">
 <meta name="game-release" content="v0.1.121: เพิ่มราคาอาหารและเหยื่อทุกชนิด 50% รวมอาหารปลาในตู้และอาหารสัตว์เลี้ยง โดยของฟรียังคงฟรี">
 <meta name="game-release" content="v0.1.120: เพิ่มราคาอัปเกรดทุกระบบที่ใช้เงินอีก 50% ครอบคลุมสกิลพรีเมียม ตีบวกคันเบ็ด อุปกรณ์เสริม และอัปเกรดตู้ปลา โดยไม่เปลี่ยนราคาขายปลาและราคาซื้ออุปกรณ์">
@@ -240,7 +241,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.122 · เพิ่มรอกระดับตำนาน 5 รุ่น</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.123 · ปรับราคารอกตำนานและเพิ่มระบบอัปเกรด</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -360,7 +361,7 @@ function el(tag, attrs={}, ...kids){
 /* ---------- save (same key as earlier versions, so progress carries over) ---------- */
 const KEY = 'fishing-raft-v1';
 const fresh = () => ({v:2,score:0,count:0,log:{},muted:false,coins:0,map:'khlong',unlocked:['khlong'],quests:[],buffs:{},power:.5,
-  rod:'r0',rods:{r0:0},reelType:'starter',ownedReels:['starter'],lineType:'basic',ownedLines:['basic'],acc:{reel:0,line:0,hook:0,sinker:0,float:0,net:0,sonar:0},xp:0,skills:{power:0,speed:0,luck:0,trade:0},premiumSkills:{},activeSkill:{endsAt:0,cooldownUntil:0},activeAbilityStates:{},skillSlots:['rare','heavy','fortune','gold'],bait:'dough',baits:{},clock:420,char:'c0',chars:{c0:1},diff:'normal',
+  rod:'r0',rods:{r0:0},reelType:'starter',ownedReels:['starter'],reelLevels:{},lineType:'basic',ownedLines:['basic'],acc:{reel:0,line:0,hook:0,sinker:0,float:0,net:0,sonar:0},xp:0,skills:{power:0,speed:0,luck:0,trade:0},premiumSkills:{},activeSkill:{endsAt:0,cooldownUntil:0},activeAbilityStates:{},skillSlots:['rare','heavy','fortune','gold'],bait:'dough',baits:{},clock:420,char:'c0',chars:{c0:1},diff:'normal',
   daily:{day:'',last:'',streak:0,claimed:false,bonus:false,quests:[]},story:{step:0,claimed:[]},gun:{ammo:0,score:0,best:0,hits:0,shots:0},cards:{},museum:{donated:{},claimed:[]},treasure:{chests:0,opened:0},skyBossEvent:{endsAt:0,cooldownUntil:0,returnMap:'khlong'},weather:{day:'',kind:'sun'},npc:{day:'',need:5,progress:0,reward:1800,claimed:false,rewardReduced:false},bosses:{},
   tank:{lv:0,filter:0,auto:0,fish:[],breed:{},cup:{g:0,s:0,b:0},entered:{},water:100,waterTs:Date.now(),decor:[]},pond:{fish:[],decor:[]},pets:{owned:['dog'],active:'dog',care:{dog:100,cat:100,turtle:100,parrot:100}},house:{owned:['plant'],placed:['plant'],theme:'wood',themes:['wood'],pos:{}}});
 let save = fresh();
@@ -419,6 +420,8 @@ function loadSave(d){
   save.ownedLines = Array.isArray(save.ownedLines) ? [...new Set(save.ownedLines.filter(id => LINE_TYPES.some(x => x.id === id)))] : ['basic'];
   if (!save.ownedLines.includes('basic')) save.ownedLines.unshift('basic');
   if (!LINE_TYPES.some(x => x.id === save.lineType) || !save.ownedLines.includes(save.lineType)) save.lineType = 'basic';
+  save.reelLevels = isRecord(save.reelLevels) ? save.reelLevels : {};
+  for (const id of ['legend-aurora','legend-volcano','legend-abyss','legend-dragon','legend-emperor']) { const n=Number(save.reelLevels[id]); save.reelLevels[id]=Number.isFinite(n)?clamp(Math.floor(n),0,10):0; }
   save.ownedReels = Array.isArray(save.ownedReels) ? [...new Set(save.ownedReels.filter(id => REELS.some(x => x.id === id)))] : ['starter'];
   if (!save.ownedReels.includes('starter')) save.ownedReels.unshift('starter');
   if (!REELS.some(x => x.id === save.reelType) || !save.ownedReels.includes(save.reelType)) save.reelType = 'starter';
@@ -2880,11 +2883,11 @@ const REELS = [
   {id:'shimano-stella',brand:'Shimano',name:'Stella SW',price:280000,speed:1.36,drag:.38,desc:'รอกเรือธง ประสิทธิภาพสูงสุด',color:'#8ca7bb'},
   {id:'bangboy-ultimate',brand:'บังบอย Custom',name:'มหาสมุทร X16',price:10000000,speed:1.43,drag:.46,desc:'รอกสั่งทำพิเศษ · สาวสายไวและเบรกหนัก',color:'#d9ad4d'},
   {id:'tondorwaan-cosmic',brand:'ต้นดอหวาน Custom',name:'จักรวาล Infinity',price:20000000,speed:1.52,drag:.54,desc:'รอกระดับจักรวาล · ความเร็วและแรงเบรกสูงสุด',color:'#d78bb6'},
-  {id:'legend-aurora',brand:'ตำนานหน้าแพ',name:'แสงเหนือออโรรา',price:80000000,speed:1.58,drag:.60,luck:1.28,desc:'ระดับตำนาน · เพิ่มโอกาสพบปลาหายาก +28%',color:'#63d8e8'},
-  {id:'legend-volcano',brand:'ตำนานหน้าแพ',name:'เพลิงภูผา',price:110000000,speed:1.62,drag:.68,power:1.18,desc:'ระดับตำนาน · เพิ่มพลังคันเบ็ด +18% และแรงเบรกสูง',color:'#ef7547'},
-  {id:'legend-abyss',brand:'ตำนานหน้าแพ',name:'ราชันอเวจี',price:145000000,speed:1.55,drag:.74,weight:1.45,desc:'ระดับตำนาน · เพิ่มน้ำหนักปลาที่จับได้ +45%',color:'#7772d9'},
-  {id:'legend-dragon',brand:'ตำนานหน้าแพ',name:'มังกรสุริยัน',price:190000000,speed:1.68,drag:.66,legend:1.25,magic:1.20,desc:'ระดับตำนาน · เพิ่มโอกาสปลาตำนาน +25% และปลาวิเศษ +20%',color:'#e9a83e'},
-  {id:'legend-emperor',brand:'ตำนานหน้าแพ',name:'จักรพรรดิทองคำ',price:250000000,speed:1.72,drag:.78,luck:1.35,coin:1.18,desc:'ระดับตำนานสูงสุด · โชคปลา +35% และรายได้จากปลา +18%',color:'#e8cf59'}
+  {id:'legend-aurora',brand:'ตำนานหน้าแพ',name:'แสงเหนือออโรรา',price:6000000000,speed:1.58,drag:.60,luck:1.28,desc:'ระดับตำนาน · เพิ่มโอกาสพบปลาหายาก +28%',color:'#63d8e8'},
+  {id:'legend-volcano',brand:'ตำนานหน้าแพ',name:'เพลิงภูผา',price:8000000000,speed:1.62,drag:.68,power:1.18,desc:'ระดับตำนาน · เพิ่มพลังคันเบ็ด +18% และแรงเบรกสูง',color:'#ef7547'},
+  {id:'legend-abyss',brand:'ตำนานหน้าแพ',name:'ราชันอเวจี',price:10000000000,speed:1.55,drag:.74,weight:1.45,desc:'ระดับตำนาน · เพิ่มน้ำหนักปลาที่จับได้ +45%',color:'#7772d9'},
+  {id:'legend-dragon',brand:'ตำนานหน้าแพ',name:'มังกรสุริยัน',price:12000000000,speed:1.68,drag:.66,legend:1.25,magic:1.20,desc:'ระดับตำนาน · เพิ่มโอกาสปลาตำนาน +25% และปลาวิเศษ +20%',color:'#e9a83e'},
+  {id:'legend-emperor',brand:'ตำนานหน้าแพ',name:'จักรพรรดิทองคำ',price:16000000000,speed:1.72,drag:.78,luck:1.35,coin:1.18,desc:'ระดับตำนานสูงสุด · โชคปลา +35% และรายได้จากปลา +18%',color:'#e8cf59'}
 ];
 const reelOf = id => REELS.find(x => x.id === id) || REELS[0];
 
