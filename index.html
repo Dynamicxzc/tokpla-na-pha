@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.114</title>
-<meta name="game-version" content="0.1.114">
+<title>ตกปลาหน้าแพ v0.1.115</title>
+<meta name="game-version" content="0.1.115">
 <meta name="game-release" content="v0.1.113: เพิ่มอีเวนต์แมพท้องฟ้าหาเงิน มีเฉพาะบอสจากทุกแมพ น้ำหนักเริ่ม 500 กก. ค่าหัวเริ่ม 100 ล้านบาทตามน้ำหนัก และเพิ่มความยากต่อสู้">
-<meta name="game-release" content="v0.1.114: ปรับอีเวนต์แมพท้องฟ้าให้เปิดตก 20 นาที และคูลดาวน์ 2 ชั่วโมงหลังหมดเวลา พร้อมบันทึกเวลาข้ามการรีเฟรชเกม">
+<meta name="game-release" content="v0.1.115: เพิ่มแมพอีเวนต์ท้องฟ้าหาเงินแยกในหน้าแผนที่ เข้าเล่นได้ 20 นาที คูลดาวน์ 2 ชั่วโมง">
 <meta name="game-release" content="v0.1.112: เพิ่มราคาขายปลาออกจากตู้ 30% และเพิ่มรายได้สะสมอัตโนมัติจากปลาในตู้อีก 30%">
 <meta name="game-release" content="v0.1.111: เพิ่ม Screen Wake Lock ป้องกันหน้าจอมือถือดับขณะเปิดเกม และขอเปิดล็อกใหม่เมื่อกลับเข้าเกม">
 <meta name="game-release" content="v0.1.110: ปิดการเลือกและข้ามเวลา ให้เวลาในเกมเดินอัตโนมัติตามวงจรกลางวันกลางคืน พร้อมคงหน้าดูเวลา อากาศ และกระแสน้ำ">
@@ -356,7 +356,7 @@ function el(tag, attrs={}, ...kids){
 const KEY = 'fishing-raft-v1';
 const fresh = () => ({v:2,score:0,count:0,log:{},muted:false,coins:0,map:'khlong',unlocked:['khlong'],quests:[],buffs:{},power:.5,
   rod:'r0',rods:{r0:0},reelType:'starter',ownedReels:['starter'],lineType:'basic',ownedLines:['basic'],acc:{reel:0,line:0,hook:0,sinker:0,float:0,net:0,sonar:0},xp:0,skills:{power:0,speed:0,luck:0,trade:0},premiumSkills:{},activeSkill:{endsAt:0,cooldownUntil:0},activeAbilityStates:{},skillSlots:['rare','heavy','fortune','gold'],bait:'dough',baits:{},clock:420,char:'c0',chars:{c0:1},diff:'normal',
-  daily:{day:'',last:'',streak:0,claimed:false,bonus:false,quests:[]},story:{step:0,claimed:[]},gun:{ammo:0,score:0,best:0,hits:0,shots:0},cards:{},museum:{donated:{},claimed:[]},treasure:{chests:0,opened:0},skyBossEvent:{endsAt:0,cooldownUntil:0},weather:{day:'',kind:'sun'},npc:{day:'',need:5,progress:0,reward:1800,claimed:false,rewardReduced:false},bosses:{},
+  daily:{day:'',last:'',streak:0,claimed:false,bonus:false,quests:[]},story:{step:0,claimed:[]},gun:{ammo:0,score:0,best:0,hits:0,shots:0},cards:{},museum:{donated:{},claimed:[]},treasure:{chests:0,opened:0},skyBossEvent:{endsAt:0,cooldownUntil:0,returnMap:'khlong'},weather:{day:'',kind:'sun'},npc:{day:'',need:5,progress:0,reward:1800,claimed:false,rewardReduced:false},bosses:{},
   tank:{lv:0,filter:0,auto:0,fish:[],breed:{},cup:{g:0,s:0,b:0},entered:{},water:100,waterTs:Date.now(),decor:[]},pond:{fish:[],decor:[]},pets:{owned:['dog'],active:'dog',care:{dog:100,cat:100,turtle:100,parrot:100}},house:{owned:['plant'],placed:['plant'],theme:'wood',themes:['wood'],pos:{}}});
 let save = fresh();
 function loadSave(d){
@@ -1643,6 +1643,17 @@ for (const [i,m] of MAPS.entries()){
 }
 for (const f of FISH) if (!f.ancient) f.s *= 1.4; // +40% fish fight difficulty
 // the number a "heavy fish" quest asks for on each map
+const SKY_EVENT_MAP = Object.assign({}, MAPS[0], {
+  id:'sky_event', name:'🌌 แมพอีเวนต์: ท้องฟ้าหาเงิน',
+  short:'ท้องฟ้าหาเงิน', note:'ล่าบอสจากทุกแมพ · เปิด 20 นาที · คูลดาวน์ 2 ชั่วโมง',
+  price:0, diff:9, pay:100000000, list:[],
+  sky:['#241c55','#55468e','#a78bd8'], sun:['#fff0b8','#ffffff',.72,.22],
+  hill:['#55468e','#8c77b9'], tree:['#352c65','#55468e'],
+  colors:['#6d5ba8','#57488e','#443875','#352b63','#29224f','#1d193c'],
+  bed:['#17142f','#39305f'], cloud:'#e8ddff', eventMap:true
+});
+MAPS.push(SKY_EVENT_MAP);
+
 for (const m of MAPS){
   const w = FISH.filter(f => f.map === m.id && f.r <= 2).map(f => f.max).sort((a,b) => a-b);
   const k = w[Math.floor(w.length*.75)] * .5;
@@ -3390,7 +3401,7 @@ function evStart(id){
   if (id === 'skyboss') {
     const now = Date.now();
     if (now < (save.skyBossEvent?.cooldownUntil || 0)) return false;
-    save.skyBossEvent = {endsAt:now + SKY_BOSS_DURATION_MS,cooldownUntil:now + SKY_BOSS_DURATION_MS + SKY_BOSS_COOLDOWN_MS};
+    save.skyBossEvent = {endsAt:now + SKY_BOSS_DURATION_MS,cooldownUntil:now + SKY_BOSS_DURATION_MS + SKY_BOSS_COOLDOWN_MS,returnMap:save.map === 'sky_event' ? (save.skyBossEvent.returnMap || 'khlong') : save.map};
     ev = {id,left:SKY_BOSS_DURATION_MS/1000}; persist();
   } else ev = {id, left:id === 'moon' ? 150 : 100};
   toast(EVENTS[id].name + ' ' + EVENTS[id].desc, 4.5); chime(); return true;
@@ -3401,7 +3412,7 @@ function evTick(dt){
   if ((!ev || ev.id !== 'skyboss') && now < sky.endsAt) ev = {id:'skyboss',left:(sky.endsAt-now)/1000};
   if (ev && ev.id === 'skyboss') {
     ev.left = Math.max(0,(sky.endsAt-now)/1000);
-    if (ev.left <= 0) { toast('หมดเวลาล่าในแมพท้องฟ้าแล้ว · คูลดาวน์ 2 ชั่วโมง',3.5); ev=null; evCool=rnd(240,420); persist(); }
+    if (ev.left <= 0) { toast('หมดเวลาล่าในแมพท้องฟ้าแล้ว · คูลดาวน์ 2 ชั่วโมง',3.5); ev=null; evCool=rnd(240,420); if(save.map==='sky_event'){save.map=MAPS.some(m=>m.id===sky.returnMap)?sky.returnMap:'khlong';toIdle();buildAmbient();repaint();hud();} persist(); }
     return;
   }
   if (ev){ ev.left -= dt; if (ev.left <= 0){ toast('จบ' + EVENTS[ev.id].name.replace('!','') + 'แล้ว', 2.5); ev = null; evCool = rnd(240,420); } return; }
@@ -3409,7 +3420,7 @@ function evTick(dt){
   const night = phaseNow() === 'night', season=seasonInfo(), pool = Object.keys(EVENTS).filter(k => !EVENTS[k].needNight && !EVENTS[k].skyBoss && !['heat','rain','cool','goldfish','legendrush','bonus'].includes(k));
   if (night) pool.push('moon');
   // The sky event can only be selected after its full two-hour cooldown.
-  if (now >= (sky.cooldownUntil || 0) && Math.random() < .08) pool.push('skyboss');
+  // Sky boss is entered only through its dedicated event-map card.
   if (Math.random() < .45) pool.push(pick(['goldfish','legendrush','bonus']));
   pool.push(season.event);
   evStart(pick(pool));
@@ -4446,9 +4457,10 @@ function openTreasure(){const T=save.treasure;if(T.chests<1)return false;T.chest
 function treasureView(body){const T=save.treasure;$('panelSub').textContent='เปิดแล้ว '+num(T.opened)+' หีบ';body.append(el('div',{class:'quest info'},el('strong',{},'หีบสมบัติใต้น้ำ'),el('small',{},'ระหว่างตกปลาอาจพบหีบสมบัติ หีบมีบาท เหยื่อ พรวิเศษ หรือรางวัลหายาก'),el('div',{class:'big'},'🧰 × '+num(T.chests)),el('button',{disabled:T.chests<1,onclick:()=>openTreasure()},T.chests>0?'เปิดหีบสมบัติ':'ยังไม่มีหีบ')));}
 
 function mapView(body){
-  $('panelSub').textContent = 'มี ' + num(save.coins) + ' บาท · ปลดล็อกแล้ว ' + save.unlocked.length + '/' + MAPS.length;
-  MAPS.slice().sort((a,b) => Number(b.id === save.map) - Number(a.id === save.map) || Number(save.unlocked.includes(b.id)) - Number(save.unlocked.includes(a.id))).forEach((m,i) => {
-    const open = save.unlocked.includes(m.id), here = save.map === m.id, canProgress = canUnlockMap(m), prev = mapUnlockRequirement(m), need = prev ? mapSpeciesGoal(prev.id) : 0, have = prev ? caughtIn(prev.id) : 0, c = el('canvas', {width:'96', height:'48'});
+  $('panelSub').textContent = 'มี ' + num(save.coins) + ' บาท · แมพปกติที่ปลดล็อก ' + save.unlocked.length;
+  const normalMaps=MAPS.filter(m=>!m.eventMap), eventMaps=MAPS.filter(m=>m.eventMap);
+  const renderOne=(m,i,isEvent=false)=> {
+    const open = isEvent || save.unlocked.includes(m.id), here = save.map === m.id, canProgress = canUnlockMap(m), prev = mapUnlockRequirement(m), need = prev ? mapSpeciesGoal(prev.id) : 0, have = prev ? caughtIn(prev.id) : 0, c = el('canvas', {width:'96', height:'48'});
     const g = c.getContext('2d'), layer = mk(96,48);
     paintSky(g, m, 96, 26, 600); paintScene(layer.getContext('2d'), m, 96, 48, 26); g.drawImage(layer,0,0);
     const stars = clamp(Number.isFinite(i) ? 1+Math.floor(i/5) : 1, 0, 5);
@@ -4456,12 +4468,15 @@ function mapView(body){
     el('div', {}, el('strong', {}, (i+1) + '. ' + m.name), el('small', {}, m.note),
         el('small', {}, 'ความยาก ' + '★'.repeat(clamp(stars,0,5)) + '☆'.repeat(5-clamp(stars,0,5)) + ' · ' + {fresh:'น้ำจืด', brackish:'น้ำกร่อย', sea:'ทะเล'}[m.water]),
         el('small', {}, 'บาท x' + m.pay + ' · ปลาในแมพนี้ ' + caughtIn(m.id) + '/' + totalIn(m.id)),
-        el('small', {}, 'บอสก้นน้ำ: '+m.boss.name+' · ค่าตัวเริ่ม '+num(m.boss.bossPrice)+' บาท'),
+        !isEvent ? el('small', {}, 'บอสก้นน้ำ: '+m.boss.name+' · ค่าตัวเริ่ม '+num(m.boss.bossPrice)+' บาท') : el('small', {}, '🎯 บอสจากทุกแมพ · น้ำหนักเริ่ม 500 กก. · ค่าหัวเริ่ม 100 ล้านบาท'),
         !open && prev ? el('small', {class:'map-requirement'}, 'เงื่อนไข: จับปลาใน' + prev.name + 'ให้ได้ ' + have + '/' + need + ' ชนิด') : null),
-      el('button', {id:'map-'+m.id, disabled:here || (!open && (!canProgress || save.coins < m.price)), onclick:() => travel(m)}, here ? 'อยู่ที่นี่' : open ? 'ย้ายไปแมพนี้' : !canProgress ? 'จับปลาให้ครบก่อน' : 'ปลดล็อก ' + num(m.price) + ' บาท')));
-  });
+      el('button', {id:'map-'+m.id, disabled:isEvent ? (here || Date.now() < (save.skyBossEvent?.cooldownUntil||0)) : (here || (!open && (!canProgress || save.coins < m.price))), onclick:() => travel(m)}, here ? 'อยู่ที่นี่' : isEvent ? (Date.now() < (save.skyBossEvent?.cooldownUntil||0) ? 'คูลดาวน์ 2 ชั่วโมง' : 'เข้าแมพอีเวนต์') : open ? 'ย้ายไปแมพนี้' : !canProgress ? 'จับปลาให้ครบก่อน' : 'ปลดล็อก ' + num(m.price) + ' บาท')));
+  };
+  normalMaps.forEach((m,i)=>renderOne(m,i,false));
+  if(eventMaps.length){body.append(el('div',{class:'quest info'},el('strong',{},'✨ แมพอีเวนต์'),el('small',{},'พื้นที่พิเศษ แยกจากแมพปกติ')));eventMaps.forEach((m,i)=>renderOne(m,i,true));}
 }
 function travel(m){
+  if(m.eventMap){const now=Date.now(),sky=save.skyBossEvent||{};if(now<(sky.cooldownUntil||0)){toast('แมพอีเวนต์กำลังคูลดาวน์ เหลือ '+Math.ceil((sky.cooldownUntil-now)/60000)+' นาที');return;}if(now<(sky.endsAt||0)){ev={id:'skyboss',left:(sky.endsAt-now)/1000};}else{evStart('skyboss');}save.map=m.id;persist();splashes=[];toIdle();buildAmbient();repaint();hud();closePanel();toast('เข้าสู่แมพอีเวนต์ท้องฟ้าหาเงิน · เปิด 20 นาที');return;}
   if (!save.unlocked.includes(m.id)){
     if (!canUnlockMap(m)) { const prev = mapUnlockRequirement(m); toast('ต้องจับปลาใน' + prev.name + 'ให้ครบ ' + mapSpeciesGoal(prev.id) + ' ชนิดก่อน'); return; }
     if (save.coins < m.price) return;
