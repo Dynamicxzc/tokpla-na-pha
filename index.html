@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.116</title>
-<meta name="game-version" content="0.1.116">
+<title>ตกปลาหน้าแพ v0.1.117</title>
+<meta name="game-version" content="0.1.117">
 <meta name="game-release" content="v0.1.113: เพิ่มอีเวนต์แมพท้องฟ้าหาเงิน มีเฉพาะบอสจากทุกแมพ น้ำหนักเริ่ม 500 กก. ค่าหัวเริ่ม 100 ล้านบาทตามน้ำหนัก และเพิ่มความยากต่อสู้">
-<meta name="game-release" content="v0.1.116: แก้เลขเวอร์ชันที่แสดงบนหัวเกมให้ตรงกับเวอร์ชันจริง และคงแมพอีเวนต์ท้องฟ้าหาเงินในหน้าแผนที่">
+<meta name="game-release" content="v0.1.117: แยกเมนูแผนที่อีเวนต์เป็นปุ่มด้านขวาของหัวข้อแผนที่ และแยกรายการอีเวนต์ออกจากแมพปกติ">
 <meta name="game-release" content="v0.1.112: เพิ่มราคาขายปลาออกจากตู้ 30% และเพิ่มรายได้สะสมอัตโนมัติจากปลาในตู้อีก 30%">
 <meta name="game-release" content="v0.1.111: เพิ่ม Screen Wake Lock ป้องกันหน้าจอมือถือดับขณะเปิดเกม และขอเปิดล็อกใหม่เมื่อกลับเข้าเกม">
 <meta name="game-release" content="v0.1.110: ปิดการเลือกและข้ามเวลา ให้เวลาในเกมเดินอัตโนมัติตามวงจรกลางวันกลางคืน พร้อมคงหน้าดูเวลา อากาศ และกระแสน้ำ">
@@ -4456,25 +4456,26 @@ function museumView(body){
 function openTreasure(){const T=save.treasure;if(T.chests<1)return false;T.chests--;T.opened++;const roll=Math.random();let msg='';if(roll<.48){const c=Math.round((250+Math.random()*750)*map().pay);save.coins+=c;msg='พบ '+num(c)+' บาท';}else if(roll<.78){const id=pick(['worm','shrimp','pellet','lure','glow']);const n=rint(3,12);save.baits[id]=(save.baits[id]||0)+n;msg='พบ'+baitOf(id).name+' '+n+' ชิ้น';}else if(roll<.94){const id=pick(Object.keys(BUFFS));save.buffs[id]=(save.buffs[id]||0)+BUFFS[id].n;msg='ได้รับพรวิเศษ '+BUFFS[id].label;}else{const c=Math.round(1800*map().pay);save.coins+=c;msg='สมบัติหายาก! '+num(c)+' บาท';}persist();hud();toast('เปิดหีบสมบัติ: '+msg,4);renderPanel();return true;}
 function treasureView(body){const T=save.treasure;$('panelSub').textContent='เปิดแล้ว '+num(T.opened)+' หีบ';body.append(el('div',{class:'quest info'},el('strong',{},'หีบสมบัติใต้น้ำ'),el('small',{},'ระหว่างตกปลาอาจพบหีบสมบัติ หีบมีบาท เหยื่อ พรวิเศษ หรือรางวัลหายาก'),el('div',{class:'big'},'🧰 × '+num(T.chests)),el('button',{disabled:T.chests<1,onclick:()=>openTreasure()},T.chests>0?'เปิดหีบสมบัติ':'ยังไม่มีหีบ')));}
 
-function mapView(body){
-  $('panelSub').textContent = 'มี ' + num(save.coins) + ' บาท · แมพปกติที่ปลดล็อก ' + save.unlocked.length;
-  const normalMaps=MAPS.filter(m=>!m.eventMap), eventMaps=MAPS.filter(m=>m.eventMap);
+function mapView(body,eventOnly=false){
+  $('panelSub').textContent = eventOnly ? 'พื้นที่พิเศษ · เปิด 20 นาที · คูลดาวน์ 2 ชั่วโมง' : 'มี ' + num(save.coins) + ' บาท · แมพปกติที่ปลดล็อก ' + save.unlocked.filter(id=>id!=='sky_event').length;
+  const mapsToShow=MAPS.filter(m=>!!m.eventMap===eventOnly);
   const renderOne=(m,i,isEvent=false)=> {
     const open = isEvent || save.unlocked.includes(m.id), here = save.map === m.id, canProgress = canUnlockMap(m), prev = mapUnlockRequirement(m), need = prev ? mapSpeciesGoal(prev.id) : 0, have = prev ? caughtIn(prev.id) : 0, c = el('canvas', {width:'96', height:'48'});
     const g = c.getContext('2d'), layer = mk(96,48);
     paintSky(g, m, 96, 26, 600); paintScene(layer.getContext('2d'), m, 96, 48, 26); g.drawImage(layer,0,0);
     const stars = clamp(Number.isFinite(i) ? 1+Math.floor(i/5) : 1, 0, 5);
     body.append(el('div', {class:'mapcard' + (here ? ' here' : '')}, c,
-    el('div', {}, el('strong', {}, (i+1) + '. ' + m.name), el('small', {}, m.note),
-        el('small', {}, 'ความยาก ' + '★'.repeat(clamp(stars,0,5)) + '☆'.repeat(5-clamp(stars,0,5)) + ' · ' + {fresh:'น้ำจืด', brackish:'น้ำกร่อย', sea:'ทะเล'}[m.water]),
-        el('small', {}, 'บาท x' + m.pay + ' · ปลาในแมพนี้ ' + caughtIn(m.id) + '/' + totalIn(m.id)),
+      el('div', {}, el('strong', {}, (i+1) + '. ' + m.name), el('small', {}, m.note || ''),
+        !isEvent ? el('small', {}, 'ความยาก ' + '★'.repeat(stars) + '☆'.repeat(5-stars) + ' · ' + {fresh:'น้ำจืด', brackish:'น้ำกร่อย', sea:'ทะเล'}[m.water]) : null,
+        !isEvent ? el('small', {}, 'บาท x' + m.pay + ' · ปลาในแมพนี้ ' + caughtIn(m.id) + '/' + totalIn(m.id)) : null,
         !isEvent ? el('small', {}, 'บอสก้นน้ำ: '+m.boss.name+' · ค่าตัวเริ่ม '+num(m.boss.bossPrice)+' บาท') : el('small', {}, '🎯 บอสจากทุกแมพ · น้ำหนักเริ่ม 500 กก. · ค่าหัวเริ่ม 100 ล้านบาท'),
         !open && prev ? el('small', {class:'map-requirement'}, 'เงื่อนไข: จับปลาใน' + prev.name + 'ให้ได้ ' + have + '/' + need + ' ชนิด') : null),
       el('button', {id:'map-'+m.id, disabled:isEvent ? (here || Date.now() < (save.skyBossEvent?.cooldownUntil||0)) : (here || (!open && (!canProgress || save.coins < m.price))), onclick:() => travel(m)}, here ? 'อยู่ที่นี่' : isEvent ? (Date.now() < (save.skyBossEvent?.cooldownUntil||0) ? 'คูลดาวน์ 2 ชั่วโมง' : 'เข้าแมพอีเวนต์') : open ? 'ย้ายไปแมพนี้' : !canProgress ? 'จับปลาให้ครบก่อน' : 'ปลดล็อก ' + num(m.price) + ' บาท')));
   };
-  normalMaps.forEach((m,i)=>renderOne(m,i,false));
-  if(eventMaps.length){body.append(el('div',{class:'quest info'},el('strong',{},'✨ แมพอีเวนต์'),el('small',{},'พื้นที่พิเศษ แยกจากแมพปกติ')));eventMaps.forEach((m,i)=>renderOne(m,i,true));}
+  if(eventOnly) body.append(el('div',{class:'quest info'},el('strong',{},'✨ แมพอีเวนต์'),el('small',{},'เข้าเล่นแยกจากแมพตกปลาปกติ')));
+  mapsToShow.forEach((m,i)=>renderOne(m,i,!!m.eventMap));
 }
+function eventMapView(body){ mapView(body,true); }
 function travel(m){
   if(m.eventMap){const now=Date.now(),sky=save.skyBossEvent||{};if(now<(sky.cooldownUntil||0)){toast('แมพอีเวนต์กำลังคูลดาวน์ เหลือ '+Math.ceil((sky.cooldownUntil-now)/60000)+' นาที');return;}if(now<(sky.endsAt||0)){ev={id:'skyboss',left:(sky.endsAt-now)/1000};}else{evStart('skyboss');}save.map=m.id;persist();splashes=[];toIdle();buildAmbient();repaint();hud();closePanel();toast('เข้าสู่แมพอีเวนต์ท้องฟ้าหาเงิน · เปิด 20 นาที');return;}
   if (!save.unlocked.includes(m.id)){
@@ -4579,6 +4580,7 @@ addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'Enter') r
 const tap = (id, fn) => $(id).addEventListener('click', () => { fn(); $(id).blur(); });
 tap('again', () => { $('card').hidden = true; toIdle(); lastMood = 'happy'; moodT = 2; });
 tap('mapBtn', () => openPanel('map'));
+tap('eventMapBtn', () => openPanel('eventmap'));
 tap('shopBtn', () => openPanel('shop'));
 tap('bookBtn', () => openPanel('book'));
 tap('timeBtn', () => openPanel('time'));
