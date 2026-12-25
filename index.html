@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.107</title>
-<meta name="game-version" content="0.1.107">
-<meta name="game-release" content="v0.1.107: เพิ่มระบบสำรองเซฟอัตโนมัติและกู้คืนเมื่อไฟล์เซฟหลักเสียหาย พร้อมบันทึกสถานะเมื่อเกิดข้อผิดพลาดและคงเป้าหมาย 60 FPS">
+<title>ตกปลาหน้าแพ v0.1.108</title>
+<meta name="game-version" content="0.1.108">
+<meta name="game-release" content="v0.1.108: ปรับประสิทธิภาพวาดภาพปลา ลดการอ่านพิกเซลซ้ำด้วยแคชขอบเขตภาพ และคงเป้าหมาย 60 FPS พร้อมระบบสำรองเซฟ">
 <meta name="game-release" content="v0.1.98: เพิ่มโซนยุคน้ำแข็ง 30 แมพ แมพละ 20 สายพันธุ์ปลา พร้อมบอสเพนกวินจักรพรรดิประจำแมพ">
 <meta name="game-release" content="v0.1.97: ปรับราคาตีบวกคันเบ็ดพิเศษทั้งสาม เริ่มต้น 3,000,000,000 บาทและเพิ่มตามระดับ">
 <meta name="game-release" content="v0.1.96: คืนคันเบ็ดพิเศษทั้งสามให้ฟรี ปลดล็อกอัตโนมัติและเริ่มต้น +5 เหมาะกับแมพเลเวล 70 ขึ้นไป">
@@ -1770,7 +1770,7 @@ function fishSprite(f, L, frame, tint){
   const sh = SHAPES[f.shape] || SHAPES.std;
   const H = Math.max(3, L*f.h), umin = f.shape === 'ray' ? -.72 : sh.umin || -.66;
   const ox = Math.ceil(-umin*L)+3, oy = Math.ceil(f.shape === 'ray' ? L*.34 : H*(sh.v || 1.05))+3;
-  const cv = mk(ox+Math.ceil(L*.66)+4, oy*2+1), g = cv.getContext('2d', {willReadFrequently:true});
+  const cv = mk(ox+Math.ceil(L*.66)+4, oy*2+1), g = cv.getContext('2d');
   const step = [0,1,0,-1][frame];
   if (f.shape === 'junk'){
     disc(g,ox,oy,L*.48,H*.45, tint || '#c9502a');
@@ -1905,11 +1905,16 @@ function putFish(g, f, x, y, L, dir, phase, tint, alpha=1){
 }
 const artL = f => f.L;
 // the part of a sprite that actually has pixels in it
+const spriteBoundsCache = new WeakMap();
 function bounds(cv){
+  const cached = spriteBoundsCache.get(cv);
+  if (cached) return cached;
   const w = cv.width, h = cv.height, d = cv.getContext('2d').getImageData(0,0,w,h).data;
   let x0 = w, y0 = h, x1 = 0, y1 = 0;
   for (let y=0;y<h;y++) for (let x=0;x<w;x++) if (d[(y*w+x)*4+3] > 0){ x0 = Math.min(x0,x); x1 = Math.max(x1,x); y0 = Math.min(y0,y); y1 = Math.max(y1,y); }
-  return {x:x0, y:y0, w:x1-x0+1, h:y1-y0+1};
+  const result = {x:x0, y:y0, w:x1-x0+1, h:y1-y0+1};
+  spriteBoundsCache.set(cv,result);
+  return result;
 }
 // draws a fish as large as the frame allows, centred, without cutting off fins or snouts
 function portrait(c, f, tint, zoom){
