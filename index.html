@@ -140,7 +140,7 @@ body.house-mode #c{cursor:grab}
 .primary{width:100%;flex:none;margin-top:10px;padding:9px;font-size:16px;font-weight:500;background:var(--sun)}
 #keep{display:block;width:100%;margin-top:8px;padding:8px;font-size:15px;background:var(--mint)}
 #panel .sheet{display:flex;flex-direction:column;overflow:hidden;height:100%}
-#panelSub{font-size:13px}
+#panelHead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px}#panelHead h2{flex:1;min-width:0;margin:0;text-align:left}#eventMapBtn{display:none;flex:none;padding:7px 10px;font-size:12px;background:#ead7ff;border:1px solid #9275b5;border-radius:9px;color:#38245c}#panelSub{font-size:13px}
 #panelBody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;margin-top:8px;padding:6px 5px;text-align:left}
 #panelBody>*{flex:none}
 #panelBody small{display:block;font-size:12px;line-height:1.55}
@@ -282,7 +282,7 @@ body.house-mode #c{cursor:grab}
 </div>
 <div class="overlay" id="panel" hidden role="dialog" aria-modal="true" aria-labelledby="panelTitle">
   <div class="sheet">
-    <h2 id="panelTitle"></h2>
+    <div id="panelHead"><h2 id="panelTitle"></h2><button id="eventMapBtn" type="button">🌌 แผนที่อีเวนต์</button></div>
     <p id="panelSub"></p>
     <div id="panelBody"></div>
     <button class="primary" id="closePanel">ปิด</button>
@@ -3911,7 +3911,7 @@ function statusBar(){
   renderActiveSlots();
   if (time + bait !== statusText){ statusText = time + bait; $('timeBtn').textContent = time; $('baitBtn').textContent = bait; }
 }
-const TITLES = {shop:'ร้านเบ็ด', book:'สมุดปลา', map:'แผนที่', harbor:'ท่าเรือ · NPC และกิจกรรม', quest:'เควส', time:'เวลา กระแสน้ำ ความยาก', tank:'ตู้ปลา', gun:'ปืนยิงปลา', pets:'บ้านสัตว์เลี้ยง', menu:'เมนู', skills:'สกิล', chars:'ตัวละคร', museum:'พิพิธภัณฑ์ปลา', cards:'การ์ดสะสม', treasure:'สมบัติใต้น้ำ', dev:'เมนู Dev'};
+const TITLES = {eventmap:'🌌 แผนที่อีเวนต์', shop:'ร้านเบ็ด', book:'สมุดปลา', map:'แผนที่', harbor:'ท่าเรือ · NPC และกิจกรรม', quest:'เควส', time:'เวลา กระแสน้ำ ความยาก', tank:'ตู้ปลา', gun:'ปืนยิงปลา', pets:'บ้านสัตว์เลี้ยง', menu:'เมนู', skills:'สกิล', chars:'ตัวละคร', museum:'พิพิธภัณฑ์ปลา', cards:'การ์ดสะสม', treasure:'สมบัติใต้น้ำ', dev:'เมนู Dev'};
 function openPanel(kind){
   if (!$('card').hidden) return;
   panel = kind; held = false; $('act').classList.remove('down');
@@ -3923,8 +3923,8 @@ function openPanel(kind){
 function closePanel(){ $('panel').hidden = true; panel = ''; tankNews = []; hud(); }
 function renderPanel(){
   const body = $('panelBody'), y = body.scrollTop;
-  $('panelTitle').textContent = TITLES[panel]; $('panelSub').textContent = ''; body.replaceChildren();
-  ({shop:shopView, book:bookView, map:mapView, harbor:harborView, quest:questView, time:timeView, tank:tankView, gun:gunView, pets:petView, menu:menuView, skills:skillShop, chars:charView, museum:museumView, cards:cardsView, treasure:treasureView, dev:devView})[panel](body);
+  $('panelTitle').textContent = TITLES[panel]; $('panelSub').textContent = ''; $('eventMapBtn').hidden = panel !== 'map'; body.replaceChildren();
+  ({eventmap:eventMapView, shop:shopView, book:bookView, map:mapView, harbor:harborView, quest:questView, time:timeView, tank:tankView, gun:gunView, pets:petView, menu:menuView, skills:skillShop, chars:charView, museum:museumView, cards:cardsView, treasure:treasureView, dev:devView})[panel](body);
   body.scrollTop = y;
 }
 function chime(){ wakeAudio(); [784,988,1319].forEach((f,i) => tone(f,.16,'square',i*.08,.07)); }
@@ -4580,6 +4580,7 @@ addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'Enter') r
 const tap = (id, fn) => $(id).addEventListener('click', () => { fn(); $(id).blur(); });
 tap('again', () => { $('card').hidden = true; toIdle(); lastMood = 'happy'; moodT = 2; });
 tap('mapBtn', () => openPanel('map'));
+tap('eventMapBtn', () => openPanel('eventmap'));
 tap('eventMapBtn', () => openPanel('eventmap'));
 tap('shopBtn', () => openPanel('shop'));
 tap('bookBtn', () => openPanel('book'));
