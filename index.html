@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.94</title>
-<meta name="game-version" content="0.1.94">
+<title>ตกปลาหน้าแพ v0.1.95</title>
+<meta name="game-version" content="0.1.95">
+<meta name="game-release" content="v0.1.95: เพิ่มคันเบ็ดระดับมหาเทพ ราคา 100,000,000,000 บาท และตีบวกได้ถึง +200 เพื่อดันค่าสถานะทะลุ x3">
 <meta name="game-release" content="v0.1.94: เพิ่มอีเวนต์ปลาบอสเกิดทุก 10 นาทีตามเวลาจริง เปิดช่วงล่าบอส 2 นาที พร้อมตัวนับเวลาบนหน้าจอและเพิ่มโอกาสตกบอสระหว่างอีเวนต์">
 <meta name="game-release" content="v0.1.93: ให้ออโต้ฟาร์มเปิดใช้สกิลกดใช้งานที่ติดตั้งในช่องลัดโดยอัตโนมัติเมื่อพ้นคูลดาวน์">
 <meta name="game-release" content="v0.1.88: เพิ่มระบบสกิลกดใช้ใหม่ 20 ความสามารถ เลือกจัดชุด 4 ช่องได้ มีระยะเวลาทำงานและคูลดาวน์แยกแต่ละสกิล ใช้ร่วมกับออโต้ฟาร์ม">
@@ -2732,7 +2733,8 @@ const RODS = [
   ['คันจักรพรรดิมหานที',500000000,8,2.9,4.2,.988,'#176c82','#b8f4ff',{legend:4.5,magic:4.5,coin:1.7,save:1}],
   ['คันดาราจักร',1000000000,9,3.1,4.6,.99,'#513b86','#f2c8ff',{legend:5,magic:5,coin:1.8,save:1}],
   ['คันมิติไร้ขอบเขต',2000000000,10,3.3,5,.992,'#263c50','#75f0df',{legend:5.5,magic:5.5,coin:1.9,save:1}],
-  ['คันผู้พิชิตกาลเวลา',4000000000,12,3.6,5.5,.995,'#7b263d','#fff0b0',{legend:6,magic:6,coin:2,save:1}]
+  ['คันผู้พิชิตกาลเวลา',4000000000,12,3.6,5.5,.995,'#7b263d','#fff0b0',{legend:6,magic:6,coin:2,save:1}],
+  ['คันมหาเทพ',100000000000,30,12,18,.999,'#f4d35e','#ffffff',{legend:12,magic:12,coin:3,save:1}]
 ].map(([name,price,power,speed,luck,control,col,grip,perk={}], i) => ({
   id:'r'+i,i,name,price,
   power:1+(power-1)*.42,speed:1+(speed-1)*.42,luck:1+(luck-1)*.42,control:control*.42,
@@ -2824,15 +2826,17 @@ function stats(){
     power: (C.power||1)*r.power*(1+.021*p)*(1+.021*A.line)*(1+.015*K.power)*(1+.02*(P.power||0)),
     lineDurability: (1+(lineOf(save.lineType).durability-1)*.7)*(1+.08*(P.line||0)),
     reelDrag: reel.drag*.7,
-    speed: (C.speed||1)*r.speed*(1+(reel.speed-1)*.7)*(1+.007*p)*(1+.028*A.reel)*(1+.01*K.speed)*(1+.02*(P.speed||0)),
-    luck: (C.luck||1)*r.luck*(1+.014*p)*(1+.03*K.luck)*(1+petLuck)*(1+.02*A.sonar)*(1+.05*(P.luck||0)), 
+    speed: (C.speed||1)*r.speed*(1+(reel.speed-1)*.7)*(1+(r.id===ROD_GOD_ID?.015:.007)*p)*(1+.028*A.reel)*(1+.01*K.speed)*(1+.02*(P.speed||0)),
+    luck: (C.luck||1)*r.luck*(1+(r.id===ROD_GOD_ID?.021:.014)*p)*(1+.03*K.luck)*(1+petLuck)*(1+.02*A.sonar)*(1+.05*(P.luck||0)), 
     control: clamp(r.control + (C.control||0) + .042*A.sinker + reel.drag*.7 + .012*(P.control||0), 0, .95),
     window: .021*A.hook + .012*(P.hook||0), bite: (C.bite||1)*(k.bite || 1)*(1-.014*A.hook)*(1-.012*A.float)*(1+.025*(P.bite||0)),
     coin: (C.coin||1)*(k.coin || 1)*(1+.03*K.trade)*(1+petCoin)*(1+.05*(P.coin||0)),
     night: (C.night||1)*(k.night || 1)*(1+.08*(P.night||0)), magic: (C.magic||1)*(k.magic || 1)*(1+.08*(P.legend||0)), legend: (C.legend||1)*(k.legend || 1)*(1+.08*(P.legend||0)), weight:1+.03*(P.weight||0), auto:1+.04*(P.auto||0), save: !!(k.save || C.save), nightBite: C.nightBite || 1, thrift: C.thrift || 0, tank: C.tank || 1
   };
 }
-const enhanceCost = (r, p) => priceUp(Math.round(((r.price/ECONOMY_PRICE_MULTIPLIER)*.12+40)*(p+1)/10)*10);
+const ROD_GOD_ID='r'+(RODS.length-1), ROD_GOD_MAX=200;
+const rodMaxEnhance = r => r.id===ROD_GOD_ID ? ROD_GOD_MAX : 10;
+const enhanceCost = (r, p) => r.id===ROD_GOD_ID ? Math.round(r.price*.0005*(1+p*.25)) : priceUp(Math.round(((r.price/ECONOMY_PRICE_MULTIPLIER)*.12+40)*(p+1)/10)*10);
 function buyReel(id){
   const reel = reelOf(id);
   if (!save.ownedReels.includes(id)){
@@ -2848,7 +2852,7 @@ function buyRod(id){
 }
 function enhance(id){
   const p = save.rods[id], cost = enhanceCost(rodOf(id), p);
-  if (p === undefined || p >= 10 || save.coins < cost) return false;
+  if (p === undefined || p >= rodMaxEnhance(rodOf(id)) || save.coins < cost) return false;
   save.coins -= cost; save.rods[id] = p+1; return true;
 }
 function buyAcc(k){
@@ -3817,15 +3821,16 @@ function rodShop(body){
   for (const r of RODS.slice().sort((a,b) => Number(b.id === save.rod) - Number(a.id === save.rod))){
     const p = save.rods[r.id], own = p !== undefined, using = save.rod === r.id;
     const enhanceLevel = p || 0;
+    const maxEnhance=rodMaxEnhance(r);
     const power = r.power * (1 + .021 * enhanceLevel);
-    const speed = r.speed * (1 + .007 * enhanceLevel);
-    const luck = r.luck * (1 + .014 * enhanceLevel);
+    const speed = r.speed * (1 + (r.id===ROD_GOD_ID?.015:.007) * enhanceLevel);
+    const luck = r.luck * (1 + (r.id===ROD_GOD_ID?.021:.014) * enhanceLevel);
     const buttons = el('div', {class:'btns'},
       el('button', {id:'rod-'+r.id, disabled:using || (!own && save.coins < r.price), onclick:() => done(buyRod(r.id))}, using ? 'กำลังใช้' : own ? 'ใช้คันนี้' : 'ซื้อ ' + num(r.price)));
-    if (own) buttons.append(el('button', {id:'plus-'+r.id, disabled:p >= 10 || save.coins < enhanceCost(r,p), onclick:() => done(enhance(r.id))}, p >= 10 ? 'ตีบวกเต็มแล้ว' : 'ตีบวก ' + num(enhanceCost(r,p))));
+    if (own) buttons.append(el('button', {id:'plus-'+r.id, disabled:p >= maxEnhance || save.coins < enhanceCost(r,p), onclick:() => done(enhance(r.id))}, p >= maxEnhance ? 'ตีบวกเต็มแล้ว' : 'ตีบวก +' + (p+1) + ' · ' + num(enhanceCost(r,p))));
     const pk = perkText(r.perk);
     body.append(el('div', {class:'gear' + (using ? ' here' : '')}, canvasIcon(c => rodIcon(c,r)),
-      el('div', {}, el('strong', {}, r.name + (p ? ' +' + p : '')),
+      el('div', {}, el('strong', {}, r.name + (p ? ' +' + p : '') + (r.id===ROD_GOD_ID ? ' · สูงสุด +'+ROD_GOD_MAX : '')),
         el('div', {class:'rod-stats'},
           rodMeter('แรงคัน', (power-.6)/3, 'x' + power.toFixed(2)),
           rodMeter('ความเร็วสาว', (speed-.8)/.85, 'x' + speed.toFixed(2)),
