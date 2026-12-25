@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.121</title>
-<meta name="game-version" content="0.1.121">
+<title>ตกปลาหน้าแพ v0.1.122</title>
+<meta name="game-version" content="0.1.122">
 <meta name="game-release" content="v0.1.113: เพิ่มอีเวนต์แมพท้องฟ้าหาเงิน มีเฉพาะบอสจากทุกแมพ น้ำหนักเริ่ม 500 กก. ค่าหัวเริ่ม 100 ล้านบาทตามน้ำหนัก และเพิ่มความยากต่อสู้">
+<meta name="game-release" content="v0.1.122: เพิ่มรอกระดับตำนานใหม่ 5 รุ่น พร้อมโบนัสความสามารถเฉพาะตัว">
 <meta name="game-release" content="v0.1.121: เพิ่มราคาอาหารและเหยื่อทุกชนิด 50% รวมอาหารปลาในตู้และอาหารสัตว์เลี้ยง โดยของฟรียังคงฟรี">
 <meta name="game-release" content="v0.1.120: เพิ่มราคาอัปเกรดทุกระบบที่ใช้เงินอีก 50% ครอบคลุมสกิลพรีเมียม ตีบวกคันเบ็ด อุปกรณ์เสริม และอัปเกรดตู้ปลา โดยไม่เปลี่ยนราคาขายปลาและราคาซื้ออุปกรณ์">
 <meta name="game-release" content="v0.1.119: ลดราคาขายปลาในตู้อีก 25% และปรับโบนัสความเร็วเติบโตของปลาในตู้จาก 35% เหลือ 25%">
@@ -239,7 +240,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.121 · เพิ่มราคาอาหารและเหยื่อ 50%</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.122 · เพิ่มรอกระดับตำนาน 5 รุ่น</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -2878,7 +2879,12 @@ const REELS = [
   {id:'daiwa-certate',brand:'Daiwa',name:'Certate SW',price:135000,speed:1.3,drag:.32,desc:'รอกพรีเมียม สำหรับปลาทะเลขนาดใหญ่',color:'#d7b84c'},
   {id:'shimano-stella',brand:'Shimano',name:'Stella SW',price:280000,speed:1.36,drag:.38,desc:'รอกเรือธง ประสิทธิภาพสูงสุด',color:'#8ca7bb'},
   {id:'bangboy-ultimate',brand:'บังบอย Custom',name:'มหาสมุทร X16',price:10000000,speed:1.43,drag:.46,desc:'รอกสั่งทำพิเศษ · สาวสายไวและเบรกหนัก',color:'#d9ad4d'},
-  {id:'tondorwaan-cosmic',brand:'ต้นดอหวาน Custom',name:'จักรวาล Infinity',price:20000000,speed:1.52,drag:.54,desc:'รอกระดับจักรวาล · ความเร็วและแรงเบรกสูงสุด',color:'#d78bb6'}
+  {id:'tondorwaan-cosmic',brand:'ต้นดอหวาน Custom',name:'จักรวาล Infinity',price:20000000,speed:1.52,drag:.54,desc:'รอกระดับจักรวาล · ความเร็วและแรงเบรกสูงสุด',color:'#d78bb6'},
+  {id:'legend-aurora',brand:'ตำนานหน้าแพ',name:'แสงเหนือออโรรา',price:80000000,speed:1.58,drag:.60,luck:1.28,desc:'ระดับตำนาน · เพิ่มโอกาสพบปลาหายาก +28%',color:'#63d8e8'},
+  {id:'legend-volcano',brand:'ตำนานหน้าแพ',name:'เพลิงภูผา',price:110000000,speed:1.62,drag:.68,power:1.18,desc:'ระดับตำนาน · เพิ่มพลังคันเบ็ด +18% และแรงเบรกสูง',color:'#ef7547'},
+  {id:'legend-abyss',brand:'ตำนานหน้าแพ',name:'ราชันอเวจี',price:145000000,speed:1.55,drag:.74,weight:1.45,desc:'ระดับตำนาน · เพิ่มน้ำหนักปลาที่จับได้ +45%',color:'#7772d9'},
+  {id:'legend-dragon',brand:'ตำนานหน้าแพ',name:'มังกรสุริยัน',price:190000000,speed:1.68,drag:.66,legend:1.25,magic:1.20,desc:'ระดับตำนาน · เพิ่มโอกาสปลาตำนาน +25% และปลาวิเศษ +20%',color:'#e9a83e'},
+  {id:'legend-emperor',brand:'ตำนานหน้าแพ',name:'จักรพรรดิทองคำ',price:250000000,speed:1.72,drag:.78,luck:1.35,coin:1.18,desc:'ระดับตำนานสูงสุด · โชคปลา +35% และรายได้จากปลา +18%',color:'#e8cf59'}
 ];
 const reelOf = id => REELS.find(x => x.id === id) || REELS[0];
 
@@ -2929,15 +2935,15 @@ function stats(){
   const petCoin = pet ? (pet.coin || 0) * petMood : 0;
   const petLuck = pet ? (pet.luck || 0) * petMood : 0;
   return {
-    power: (C.power||1)*r.power*(1+.021*p)*(1+.021*A.line)*(1+.015*K.power)*(1+.02*(P.power||0)),
+    power: (C.power||1)*r.power*(reel.power||1)*(1+.021*p)*(1+.021*A.line)*(1+.015*K.power)*(1+.02*(P.power||0)),
     lineDurability: (1+(lineOf(save.lineType).durability-1)*.7)*(1+.08*(P.line||0)),
     reelDrag: reel.drag*.7,
     speed: (C.speed||1)*r.speed*(1+(reel.speed-1)*.7)*(1+(r.id===ROD_GOD_ID?.015:.007)*p)*(1+.028*A.reel)*(1+.01*K.speed)*(1+.02*(P.speed||0)),
-    luck: (C.luck||1)*r.luck*(1+(r.id===ROD_GOD_ID?.021:.014)*p)*(1+.03*K.luck)*(1+petLuck)*(1+.02*A.sonar)*(1+.05*(P.luck||0)), 
+    luck: (C.luck||1)*r.luck*(reel.luck||1)*(1+(r.id===ROD_GOD_ID?.021:.014)*p)*(1+.03*K.luck)*(1+petLuck)*(1+.02*A.sonar)*(1+.05*(P.luck||0)), 
     control: clamp(r.control + (C.control||0) + .042*A.sinker + reel.drag*.7 + .012*(P.control||0), 0, .95),
     window: .021*A.hook + .012*(P.hook||0), bite: (C.bite||1)*(k.bite || 1)*(1-.014*A.hook)*(1-.012*A.float)*(1+.025*(P.bite||0)),
-    coin: (C.coin||1)*(k.coin || 1)*(1+.03*K.trade)*(1+petCoin)*(1+.05*(P.coin||0)),
-    night: (C.night||1)*(k.night || 1)*(1+.08*(P.night||0)), magic: (C.magic||1)*(k.magic || 1)*(1+.08*(P.legend||0)), legend: (C.legend||1)*(k.legend || 1)*(1+.08*(P.legend||0)), weight:1+.03*(P.weight||0), auto:1+.04*(P.auto||0), save: !!(k.save || C.save), nightBite: C.nightBite || 1, thrift: C.thrift || 0, tank: C.tank || 1
+    coin: (C.coin||1)*(k.coin || 1)*(reel.coin||1)*(1+.03*K.trade)*(1+petCoin)*(1+.05*(P.coin||0)),
+    night: (C.night||1)*(k.night || 1)*(1+.08*(P.night||0)), magic: (C.magic||1)*(k.magic || 1)*(reel.magic||1)*(1+.08*(P.legend||0)), legend: (C.legend||1)*(k.legend || 1)*(reel.legend||1)*(1+.08*(P.legend||0)), weight:(reel.weight||1)*(1+.03*(P.weight||0)), auto:1+.04*(P.auto||0), save: !!(k.save || C.save), nightBite: C.nightBite || 1, thrift: C.thrift || 0, tank: C.tank || 1
   };
 }
 const ROD_GOD_ID='r38', ROD_GOD_MAX=200;
@@ -3983,7 +3989,7 @@ function reelShop(body){
     const button = el('button', {id:'reel-'+reel.id,disabled:using || (!owned && save.coins < reel.price),onclick:() => done(buyReel(reel.id))}, using ? 'กำลังใช้' : owned ? 'ใช้รอกนี้' : 'ซื้อ '+num(reel.price));
     body.append(el('div', {class:'gear'+(using?' here':'')}, canvasIcon(c => accIcon(c,'reel')),
       el('div', {}, el('strong', {}, reel.brand+' · '+reel.name), el('small', {}, reel.desc),
-        el('small', {class:'perk'}, 'ความเร็วสาวสาย x'+(1+(reel.speed-1)*.7).toFixed(2)+' · แรงเบรก +'+Math.round(reel.drag*70)+'%')),
+        el('small', {class:'perk'}, 'ความเร็วสาวสาย x'+(1+(reel.speed-1)*.7).toFixed(2)+' · แรงเบรก +'+Math.round(reel.drag*70)+'%'+(reel.luck?' · โชค +'+Math.round((reel.luck-1)*100)+'%':'')+(reel.coin?' · รายได้ +'+Math.round((reel.coin-1)*100)+'%':'')+(reel.weight?' · น้ำหนักปลา +'+Math.round((reel.weight-1)*100)+'%':'')+(reel.legend?' · ปลาตำนาน +'+Math.round((reel.legend-1)*100)+'%':'')+(reel.magic?' · ปลาวิเศษ +'+Math.round((reel.magic-1)*100)+'%':'')+(reel.power?' · พลังคันเบ็ด +'+Math.round((reel.power-1)*100)+'%':''))),
       el('div', {class:'btns'}, button)));
   }
 }
