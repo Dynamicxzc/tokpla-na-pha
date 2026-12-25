@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.120</title>
-<meta name="game-version" content="0.1.120">
+<title>ตกปลาหน้าแพ v0.1.121</title>
+<meta name="game-version" content="0.1.121">
 <meta name="game-release" content="v0.1.113: เพิ่มอีเวนต์แมพท้องฟ้าหาเงิน มีเฉพาะบอสจากทุกแมพ น้ำหนักเริ่ม 500 กก. ค่าหัวเริ่ม 100 ล้านบาทตามน้ำหนัก และเพิ่มความยากต่อสู้">
+<meta name="game-release" content="v0.1.121: เพิ่มราคาอาหารและเหยื่อทุกชนิด 50% รวมอาหารปลาในตู้และอาหารสัตว์เลี้ยง โดยของฟรียังคงฟรี">
 <meta name="game-release" content="v0.1.120: เพิ่มราคาอัปเกรดทุกระบบที่ใช้เงินอีก 50% ครอบคลุมสกิลพรีเมียม ตีบวกคันเบ็ด อุปกรณ์เสริม และอัปเกรดตู้ปลา โดยไม่เปลี่ยนราคาขายปลาและราคาซื้ออุปกรณ์">
 <meta name="game-release" content="v0.1.119: ลดราคาขายปลาในตู้อีก 25% และปรับโบนัสความเร็วเติบโตของปลาในตู้จาก 35% เหลือ 25%">
 <meta name="game-release" content="v0.1.118: ลดรายได้สะสมจากการกดเก็บเงินในตู้ปลา 50%">
@@ -238,7 +239,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.120 · เพิ่มราคาอัปเกรดทุกระบบ 50%</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.121 · เพิ่มราคาอาหารและเหยื่อ 50%</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -600,6 +601,7 @@ const ECONOMY_PRICE_MULTIPLIER = 1.25; // v0.1.19: ปรับราคาส�
 const priceUp = value => value > 0 ? Math.round(value * ECONOMY_PRICE_MULTIPLIER) : value;
 const UPGRADE_PRICE_MULTIPLIER = 1.5;
 const upgradePrice = value => value > 0 ? Math.round(value * UPGRADE_PRICE_MULTIPLIER) : value;
+const foodPrice = value => upgradePrice(priceUp(value));
 const FISH_PRICE_MULTIPLIER = 1.30 * ECONOMY_PRICE_MULTIPLIER * 0.85; // v0.1.10: ลดราคาขายปลาและรายได้จากตู้ปลา 15% จาก v0.1.9
 const FISH_TAX_RATE = 0.05; // ภาษีขายปลา 5%
 const fishTax = gross => Math.floor(Math.max(0, gross) * FISH_TAX_RATE);
@@ -3148,7 +3150,7 @@ const sellPrice = t => {
   const growthMul = 1 + 1.5 * clamp(Number(t.g) || 0, 0, 1);
   return Math.round(tankWorth(f,t) * FISH_PRICE_MULTIPLIER * 2 * 1.3 * stats().coin * bossReward * growthMul * (t.specialColor ? 2 : 1) * skillMul * .75); // v0.1.119: ลดราคาขายปลาในตู้อีก 25%
 };
-const feedCost = t => { const f = FISH_BY_ID.get(t.id); return priceUp(Math.max(5, Math.ceil(tankWorth(f,t)*FEED_COST))); };
+const feedCost = t => { const f = FISH_BY_ID.get(t.id); return foodPrice(Math.max(5, Math.ceil(tankWorth(f,t)*FEED_COST))); };
 const waterQuality = (now = Date.now()) => Math.max(0, save.tank.water - Math.max(0, now-save.tank.waterTs)/3600000*(.8 + save.tank.fish.length*.12)/(1 + save.tank.filter*.25));
 const incomeMin = t => { const f = FISH_BY_ID.get(t.id), quality=waterQuality(); return tankWorth(f,t)*FISH_PRICE_MULTIPLIER*RATE_PER_MIN*1.3*sizeMul(t)*stats().tank*trophyMul()*(.5 + .5*quality/100)*(.75 + .25*fishMood(t,t.full,quality)/100); };
 
@@ -4314,7 +4316,7 @@ for (const m of MAPS) m.price = priceUp(m.price);
 for (const r of RODS) r.price = priceUp(r.price);
 for (const reel of REELS) reel.price = priceUp(reel.price);
 for (const c of CHARS) c.price = priceUp(c.price);
-for (const b of BAITS) b.price = priceUp(b.price);
+for (const b of BAITS) b.price = foodPrice(b.price);
 for (const p of PETS) p.price = priceUp(p.price);
 for (let i = 0; i < ACC_PRICE.length; i++) ACC_PRICE[i] = upgradePrice(priceUp(ACC_PRICE[i]));
 for (let i = 0; i < TANK_PRICE.length; i++) TANK_PRICE[i] = upgradePrice(priceUp(TANK_PRICE[i]));
@@ -4322,7 +4324,7 @@ for (let i = 0; i < FILTER_PRICE.length; i++) FILTER_PRICE[i] = upgradePrice(pri
 for (const item of HOUSE_ITEMS) item.price = priceUp(item.price);
 for (const theme of HOUSE_THEMES) theme.price = priceUp(theme.price);
 function activePet(){return PETS.find(p=>p.id===save.pets.active&&save.pets.owned.includes(p.id))||null;}
-function petCare(id,action){const mood=save.pets.care[id]??100;if(action==='feed'){const cost=priceUp(35);if(save.coins<cost||mood>=100)return false;save.coins-=cost;save.pets.care[id]=Math.min(100,mood+30);}else save.pets.care[id]=Math.min(100,mood+18);return true;}
+function petCare(id,action){const mood=save.pets.care[id]??100;if(action==='feed'){const cost=foodPrice(35);if(save.coins<cost||mood>=100)return false;save.coins-=cost;save.pets.care[id]=Math.min(100,mood+30);}else save.pets.care[id]=Math.min(100,mood+18);return true;}
 function petView(body){
   const active=activePet();
   $('panelSub').textContent='สัตว์เลี้ยงคู่ใจ · '+(active?'กำลังติดตาม '+active.name:'ยังไม่มีสัตว์เลี้ยง');
@@ -4333,7 +4335,7 @@ function petView(body){
     body.append(el('div',{class:'gear'+(using?' here':'')},el('div',{style:'font-size:42px;text-align:center;align-self:center'},pet.emoji),
       el('div',{},el('strong',{},pet.name+' · '+pet.kind),el('small',{},pet.desc),el('small',{class:'perk'},own?moodLabel+' · ความสุข '+mood+'%':'ค่ารับเลี้ยง '+num(pet.price)+' บาท'),own?el('div',{class:'qbar'},el('i',{style:'width:'+mood+'%;background:linear-gradient(90deg,#f4bd4f,#63c995)'})) : ''),
       el('div',{class:'btns'},!own?el('button',{disabled:save.coins<pet.price,onclick:()=>{if(save.coins<pet.price)return;save.coins-=pet.price;save.pets.owned.push(pet.id);save.pets.care[pet.id]=100;if(!save.pets.active)save.pets.active=pet.id;done(true);}},'รับเลี้ยง '+num(pet.price)):el('button',{disabled:using,onclick:()=>{save.pets.active=pet.id;done(true);}},using?'กำลังติดตาม':'เลือกติดตาม'),
-      own?el('button',{disabled:mood>=100||save.coins<35,onclick:()=>done(petCare(pet.id,'feed'))},'ให้อาหาร '+num(priceUp(35))): '',own?el('button',{disabled:mood>=100,onclick:()=>done(petCare(pet.id,'play'))},'เล่นด้วย ❤️') : '')));
+      own?el('button',{disabled:mood>=100||save.coins<foodPrice(35),onclick:()=>done(petCare(pet.id,'feed'))},'ให้อาหาร '+num(foodPrice(35))): '',own?el('button',{disabled:mood>=100,onclick:()=>done(petCare(pet.id,'play'))},'เล่นด้วย ❤️') : '')));
   }
   if(active){const coin=(active.coin||0)*100*(save.pets.care[active.id]??100)/100;const luck=(active.luck||0)*100*(save.pets.care[active.id]??100)/100;body.append(el('div',{class:'quest info'},el('strong',{},'โบนัสสัตว์เลี้ยง'),el('small',{},(coin?'บาท +'+coin.toFixed(1)+'% ':'')+(luck?'โชค +'+luck.toFixed(1)+'%':'')+' ตามความสุขของสัตว์เลี้ยง')));}
 }
