@@ -3973,10 +3973,65 @@ const jump = fn => () => { fn(); $('panelBody').scrollTop = 0; renderPanel(); };
 
 /* shop: rods, accessories, bait, skills */
 const SHOP_TABS = {rod:'คันเบ็ด', reel:'รอก', acc:'อุปกรณ์', bait:'เหยื่อ', skill:'สกิล'};
+const EQUIPMENT_RARITIES = [
+  {id:'common',name:'พบบ่อย',icon:'★'},
+  {id:'uncommon',name:'ไม่บ่อย',icon:'●'},
+  {id:'rare',name:'หายาก',icon:'◆'},
+  {id:'legendary',name:'ตำนาน',icon:'♦'},
+  {id:'mythic',name:'วิเศษ',icon:'♛'}
+];
+function equipmentRarity(kind,item){
+  const price=Number(item?.price)||0, id=String(item?.id||'');
+  if(kind==='rod'){
+    if((item.i||0)>=35 || price>=50000000) return 'mythic';
+    if(price>=1500000 || (item.perk?.legend||0)>=2.5 || (item.perk?.magic||0)>=2.5) return 'legendary';
+    if(price>=100000) return 'rare';
+    if(price>=2500) return 'uncommon';
+    return 'common';
+  }
+  if(kind==='reel'){
+    if(id==='tondorwaan-cosmic') return 'mythic';
+    if(LEGENDARY_REEL_IDS.includes(id) || id==='bangboy-ultimate') return 'legendary';
+    if(price>=62000) return 'rare';
+    if(price>=3200) return 'uncommon';
+    return 'common';
+  }
+  if(kind==='line'){
+    if(id==='tondorwaan-line') return 'mythic';
+    if(['abyss','bangboy-line'].includes(id)) return 'legendary';
+    if(price>=30000) return 'rare';
+    if(price>=2200) return 'uncommon';
+    return 'common';
+  }
+  if(kind==='bait'){
+    if(id==='tondorwaan-person') return 'mythic';
+    if(['bangboy-person','gold','glow','gold_permanent','glow_permanent'].includes(id)) return 'legendary';
+    if(['lure','lure_permanent','pakdosang'].includes(id)) return 'rare';
+    if(price>=400) return 'uncommon';
+    return 'common';
+  }
+  if(kind==='acc'){
+    const level=Number(item?.level)||0;
+    return level>=9?'mythic':level>=7?'legendary':level>=5?'rare':level>=3?'uncommon':'common';
+  }
+  return 'common';
+}
+function rarityBadge(kind,item){
+  const id=equipmentRarity(kind,item),meta=EQUIPMENT_RARITIES.find(x=>x.id===id);
+  return el('span',{class:'rarity-badge rarity-'+id},meta.icon+' '+meta.name);
+}
+function matchesShopRarity(kind,item){return shopRarityFilter==='all'||equipmentRarity(kind,item)===shopRarityFilter;}
 function shopView(body){
   $('panelSub').textContent = 'มี ' + num(save.coins) + ' บาท';
   body.append(el('div', {class:'tabs'}, ...Object.entries(SHOP_TABS).map(([k,label]) =>
     el('button', {id:'tab-'+k, 'aria-pressed':String(k === shopTab), onclick:jump(() => { shopTab = k; })}, label + (k === 'skill' && freePoints() > 0 ? ' (' + freePoints() + ')' : '')))));
+  if(shopTab!=='skill'){
+    body.append(el('div',{class:'shop-rarity-guide'},
+      el('strong',{},'ระดับความหายาก · เลือกกรองอุปกรณ์'),
+      el('div',{class:'shop-rarity-filters'},
+        el('button',{id:'rarity-all','aria-pressed':String(shopRarityFilter==='all'),onclick:jump(()=>{shopRarityFilter='all';})},'ทั้งหมด'),
+        ...EQUIPMENT_RARITIES.map(t=>el('button',{id:'rarity-'+t.id,'aria-pressed':String(shopRarityFilter===t.id),onclick:jump(()=>{shopRarityFilter=t.id;})},t.icon+' '+t.name)))));
+  }
   ({rod:rodShop, reel:reelShop, acc:accShop, bait:baitShop, skill:skillShop})[shopTab](body);
 }
 const meter = (label, v) => el('span', {class:'stat'}, label, el('i', {style:'--v:' + Math.round(clamp(v,0,1)*100) + '%'}));
