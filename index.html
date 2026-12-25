@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.110</title>
-<meta name="game-version" content="0.1.110">
+<title>ตกปลาหน้าแพ v0.1.111</title>
+<meta name="game-version" content="0.1.111">
+<meta name="game-release" content="v0.1.111: เพิ่ม Screen Wake Lock ป้องกันหน้าจอมือถือดับขณะเปิดเกม และขอเปิดล็อกใหม่เมื่อกลับเข้าเกม">
 <meta name="game-release" content="v0.1.110: ปิดการเลือกและข้ามเวลา ให้เวลาในเกมเดินอัตโนมัติตามวงจรกลางวันกลางคืน พร้อมคงหน้าดูเวลา อากาศ และกระแสน้ำ">
 <meta name="game-release" content="v0.1.108: ปรับประสิทธิภาพวาดภาพปลา ลดการอ่านพิกเซลซ้ำด้วยแคชขอบเขตภาพ และคงเป้าหมาย 60 FPS พร้อมระบบสำรองเซฟ">
 <meta name="game-release" content="v0.1.109: ปรับสมดุลเศรษฐกิจ ลดการคูณรายได้แผนที่ซ้ำซ้อน และแก้โบนัสเติบโตของราคาขายปลาในตู้ไม่ให้คูณซ้อน">
@@ -4599,11 +4600,36 @@ function frame(now){
     requestAnimationFrame(frame);
   }
 }
+// Keep the mobile display awake while the game is open (supported browsers).
+let gameWakeLock = null;
+let wakeLockRequesting = false;
+async function keepGameScreenAwake(){
+  if (!('wakeLock' in navigator) || document.hidden || gameWakeLock || wakeLockRequesting) return;
+  wakeLockRequesting = true;
+  try {
+    gameWakeLock = await navigator.wakeLock.request('screen');
+    gameWakeLock.addEventListener('release', () => {
+      gameWakeLock = null;
+      if (!document.hidden) setTimeout(keepGameScreenAwake, 300);
+    }, {once:true});
+  } catch (e) {
+    // Some browsers require a user interaction or a secure (HTTPS) page.
+    gameWakeLock = null;
+  } finally {
+    wakeLockRequesting = false;
+  }
+}
 function start(data){
   loadSave(data); fillQuests(); dailyCheck(); weatherCheck(); persist(); resize(); buildAmbient(); hud(); toIdle();
-window.addEventListener('pageshow', () => requestAnimationFrame(resize));
-window.addEventListener('pagehide', persist);
-document.addEventListener('visibilitychange', () => { persist(); if (!document.hidden) requestAnimationFrame(resize); });
+window.addEventListener('pageshow', () => { requestAnimationFrame(resize); keepGameScreenAwake(); });
+window.addEventListener('pagehide', () => { persist(); if (gameWakeLock) { gameWakeLock.release().catch(() => {}); gameWakeLock = null; } });
+document.addEventListener('visibilitychange', () => {
+  persist();
+  if (!document.hidden) { requestAnimationFrame(resize); keepGameScreenAwake(); }
+  else if (gameWakeLock) { gameWakeLock.release().catch(() => {}); gameWakeLock = null; }
+});
+// Retry after the player's first interaction on browsers that defer wake-lock requests.
+['pointerdown','touchstart','keydown'].forEach(type => window.addEventListener(type, keepGameScreenAwake, {passive:true}));
   new RO(resize).observe($('stage'));
   requestAnimationFrame(frame);
 }
