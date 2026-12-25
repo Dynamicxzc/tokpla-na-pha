@@ -4103,15 +4103,16 @@ function accShop(body){
 
 function baitShop(body){
   for (const b of BAITS.slice().sort((a,b) => Number(b.id === save.bait) - Number(a.id === save.bait))){
+    if(!matchesShopRarity('bait',b)) continue;
     const have = save.baits[b.id] || 0, using = save.bait === b.id;
     const locked = b.level && level()<b.level;
-    if (locked) { body.append(el('div',{class:'gear'},canvasIcon(c=>baitIcon(c,b)),el('div',{},el('strong',{},b.name),el('small',{},'ปลดล็อกเมื่อถึง Lv.'+b.level+' · ราคา '+num(b.price))))); continue; }
+    if (locked) { body.append(el('div',{class:'gear rarity-card rarity-'+equipmentRarity('bait',b)},canvasIcon(c=>baitIcon(c,b)),el('div',{},el('strong',{},b.name),rarityBadge('bait',b),el('small',{},'ปลดล็อกเมื่อถึง Lv.'+b.level+' · ราคา '+num(b.price))))); continue; }
     const buttons = el('div', {class:'btns'},
       el('button', {id:'use-'+b.id, disabled:using || (b.permanent ? !have : (b.pack && !have)), onclick:() => equipBait(b.id)}, using ? 'กำลังใช้' : 'ใช้'));
     if (b.permanent) buttons.append(el('button',{id:'buy-'+b.id,disabled:!!have||save.coins<b.price,onclick:()=>done(buyBait(b.id))},have?'ซื้อแล้ว':'ซื้อถาวร '+num(b.price)));
     else if (b.pack) for (const n of [1,5]) buttons.append(el('button', {id:'bait'+n+'-'+b.id, disabled:save.coins < b.price*n, onclick:() => done(buyBait(b.id,n))}, '+' + b.pack*n + ' · ' + num(b.price*n)));
-    body.append(el('div', {class:'gear' + (using ? ' here' : '')}, canvasIcon(c => baitIcon(c,b)),
-      el('div', {}, el('strong', {}, b.name), el('span', {class:'pips'}, b.permanent ? (have?'ถาวร · ซื้อแล้ว':'') : b.pack ? 'มี ' + have : ''), el('small', {}, baitText(b))),
+    body.append(el('div', {class:'gear rarity-card rarity-'+equipmentRarity('bait',b) + (using ? ' here' : '')}, canvasIcon(c => baitIcon(c,b)),
+      el('div', {}, el('strong', {}, b.name), rarityBadge('bait',b), el('span', {class:'pips'}, b.permanent ? (have?'ถาวร · ซื้อแล้ว':'') : b.pack ? 'มี ' + have : ''), el('small', {}, baitText(b))),
       buttons));
   }
 }
