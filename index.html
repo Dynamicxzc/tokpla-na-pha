@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.119</title>
-<meta name="game-version" content="0.1.119">
+<title>ตกปลาหน้าแพ v0.1.120</title>
+<meta name="game-version" content="0.1.120">
 <meta name="game-release" content="v0.1.113: เพิ่มอีเวนต์แมพท้องฟ้าหาเงิน มีเฉพาะบอสจากทุกแมพ น้ำหนักเริ่ม 500 กก. ค่าหัวเริ่ม 100 ล้านบาทตามน้ำหนัก และเพิ่มความยากต่อสู้">
+<meta name="game-release" content="v0.1.120: เพิ่มราคาอัปเกรดทุกระบบที่ใช้เงินอีก 50% ครอบคลุมสกิลพรีเมียม ตีบวกคันเบ็ด อุปกรณ์เสริม และอัปเกรดตู้ปลา โดยไม่เปลี่ยนราคาขายปลาและราคาซื้ออุปกรณ์">
 <meta name="game-release" content="v0.1.119: ลดราคาขายปลาในตู้อีก 25% และปรับโบนัสความเร็วเติบโตของปลาในตู้จาก 35% เหลือ 25%">
 <meta name="game-release" content="v0.1.118: ลดรายได้สะสมจากการกดเก็บเงินในตู้ปลา 50%">
 <meta name="game-release" content="v0.1.117: แยกเมนูแผนที่อีเวนต์เป็นปุ่มด้านขวาของหัวข้อแผนที่ และแยกรายการอีเวนต์ออกจากแมพปกติ">
@@ -237,7 +238,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.119 · ปรับสมดุลตู้ปลา</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.120 · เพิ่มราคาอัปเกรดทุกระบบ 50%</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -597,6 +598,8 @@ const TIER_WEIGHT = [12,6,2,.35,.45], TIER_PTS = [8,25,80,350,220];
 const RARITY = ['พบบ่อย','ไม่บ่อย','หายาก','ตำนาน','วิเศษ'];
 const ECONOMY_PRICE_MULTIPLIER = 1.25; // v0.1.19: ปรับราคาสินค้า/อุปกรณ์ให้สัมพันธ์กับรายได้จากปลา
 const priceUp = value => value > 0 ? Math.round(value * ECONOMY_PRICE_MULTIPLIER) : value;
+const UPGRADE_PRICE_MULTIPLIER = 1.5;
+const upgradePrice = value => value > 0 ? Math.round(value * UPGRADE_PRICE_MULTIPLIER) : value;
 const FISH_PRICE_MULTIPLIER = 1.30 * ECONOMY_PRICE_MULTIPLIER * 0.85; // v0.1.10: ลดราคาขายปลาและรายได้จากตู้ปลา 15% จาก v0.1.9
 const FISH_TAX_RATE = 0.05; // ภาษีขายปลา 5%
 const fishTax = gross => Math.floor(Math.max(0, gross) * FISH_TAX_RATE);
@@ -2905,7 +2908,7 @@ const PREMIUM_SKILLS = {
   auto:['จ้าวออโต้ฟาร์ม','ออโต้ฟาร์มทำงานไวขึ้นและตวัดเบ็ดแม่นขึ้น +4% ต่อระดับ',160000000]
 };
 const PREMIUM_SKILL_MAX = 5;
-const premiumSkillCost = k => Math.round(PREMIUM_SKILLS[k][2] * Math.pow(5, save.premiumSkills[k] || 0));
+const premiumSkillCost = k => upgradePrice(Math.round(PREMIUM_SKILLS[k][2] * Math.pow(5, save.premiumSkills[k] || 0)));
 function buyPremiumSkill(k){
   const level = save.premiumSkills[k] || 0, cost = premiumSkillCost(k);
   if (level >= PREMIUM_SKILL_MAX || save.coins < cost) return false;
@@ -2938,7 +2941,7 @@ function stats(){
 const ROD_GOD_ID='r38', ROD_GOD_MAX=200;
 const FREE_ROD_IDS=['r39','r40','r41'];
 const rodMaxEnhance = r => r.id===ROD_GOD_ID ? ROD_GOD_MAX : 10;
-const enhanceCost = (r, p) => FREE_ROD_IDS.includes(r.id) ? 3000000000 * Math.max(1, p - 4) : r.id===ROD_GOD_ID ? Math.round(r.price*.0005*(1+p*.25)) : priceUp(Math.round(((r.price/ECONOMY_PRICE_MULTIPLIER)*.12+40)*(p+1)/10)*10);
+const enhanceCost = (r, p) => FREE_ROD_IDS.includes(r.id) ? upgradePrice(3000000000 * Math.max(1, p - 4)) : r.id===ROD_GOD_ID ? upgradePrice(Math.round(r.price*.0005*(1+p*.25))) : upgradePrice(priceUp(Math.round(((r.price/ECONOMY_PRICE_MULTIPLIER)*.12+40)*(p+1)/10)*10));
 function buyReel(id){
   const reel = reelOf(id);
   if (!save.ownedReels.includes(id)){
@@ -4313,9 +4316,9 @@ for (const reel of REELS) reel.price = priceUp(reel.price);
 for (const c of CHARS) c.price = priceUp(c.price);
 for (const b of BAITS) b.price = priceUp(b.price);
 for (const p of PETS) p.price = priceUp(p.price);
-for (let i = 0; i < ACC_PRICE.length; i++) ACC_PRICE[i] = priceUp(ACC_PRICE[i]);
-for (let i = 0; i < TANK_PRICE.length; i++) TANK_PRICE[i] = priceUp(TANK_PRICE[i]);
-for (let i = 0; i < FILTER_PRICE.length; i++) FILTER_PRICE[i] = priceUp(FILTER_PRICE[i]);
+for (let i = 0; i < ACC_PRICE.length; i++) ACC_PRICE[i] = upgradePrice(priceUp(ACC_PRICE[i]));
+for (let i = 0; i < TANK_PRICE.length; i++) TANK_PRICE[i] = upgradePrice(priceUp(TANK_PRICE[i]));
+for (let i = 0; i < FILTER_PRICE.length; i++) FILTER_PRICE[i] = upgradePrice(priceUp(FILTER_PRICE[i]));
 for (const item of HOUSE_ITEMS) item.price = priceUp(item.price);
 for (const theme of HOUSE_THEMES) theme.price = priceUp(theme.price);
 function activePet(){return PETS.find(p=>p.id===save.pets.active&&save.pets.owned.includes(p.id))||null;}
