@@ -4042,6 +4042,7 @@ const rodMeter = (label, v, value) => el('div', {class:'rod-stat'},
 function rodShop(body){
   body.append(el('p', {class:'rod-legend'}, 'ตัวคูณ x1.00 คือค่ามาตรฐาน · แถบยิ่งยาวค่ายิ่งสูง · ปรับสมดุลอุปกรณ์และตีบวกแล้ว · ตัวเลขรวมระดับตีบวกของคันแล้ว'));
   for (const r of RODS.slice().sort((a,b) => Number(b.id === save.rod) - Number(a.id === save.rod))){
+    if(!matchesShopRarity('rod',r)) continue;
     const p = save.rods[r.id], own = p !== undefined, using = save.rod === r.id;
     const enhanceLevel = p || 0;
     const maxEnhance=rodMaxEnhance(r);
@@ -4052,8 +4053,8 @@ function rodShop(body){
       el('button', {id:'rod-'+r.id, disabled:using || (!own && save.coins < r.price), onclick:() => done(buyRod(r.id))}, using ? 'กำลังใช้' : own ? 'ใช้คันนี้' : 'ซื้อ ' + num(r.price)));
     if (own) buttons.append(el('button', {id:'plus-'+r.id, disabled:p >= maxEnhance || save.coins < enhanceCost(r,p), onclick:() => done(enhance(r.id))}, p >= maxEnhance ? 'ตีบวกเต็มแล้ว' : 'ตีบวก +' + (p+1) + ' · ' + num(enhanceCost(r,p))));
     const pk = perkText(r.perk);
-    body.append(el('div', {class:'gear' + (using ? ' here' : '')}, canvasIcon(c => rodIcon(c,r)),
-      el('div', {}, el('strong', {}, r.name + (p ? ' +' + p : '') + (r.id===ROD_GOD_ID ? ' · สูงสุด +'+ROD_GOD_MAX : '')),
+    body.append(el('div', {class:'gear rarity-card rarity-'+equipmentRarity('rod',r) + (using ? ' here' : '')}, canvasIcon(c => rodIcon(c,r)),
+      el('div', {}, el('strong', {}, r.name + (p ? ' +' + p : '') + (r.id===ROD_GOD_ID ? ' · สูงสุด +'+ROD_GOD_MAX : '')), rarityBadge('rod',r),
         el('div', {class:'rod-stats'},
           rodMeter('แรงคัน', (power-.6)/3, 'x' + power.toFixed(2)),
           rodMeter('ความเร็วสาว', (speed-.8)/.85, 'x' + speed.toFixed(2)),
@@ -4066,12 +4067,13 @@ function rodShop(body){
 function reelShop(body){
   body.append(el('p', {class:'muted'}, 'เลือกรอกหลายแบรนด์ แต่ละรุ่นมีความเร็วในการสาวสายและแรงเบรกต่างกัน รอกที่ซื้อแล้วเปลี่ยนใช้ได้ตลอดเวลา'));
   for (const reel of REELS.slice().sort((a,b) => Number(save.reelType === b.id)-Number(save.reelType === a.id))){
+    if(!matchesShopRarity('reel',reel)) continue;
     const owned = save.ownedReels.includes(reel.id), using = save.reelType === reel.id;
     const button = el('button', {id:'reel-'+reel.id,disabled:using || (!owned && save.coins < reel.price),onclick:() => done(buyReel(reel.id))}, using ? 'กำลังใช้' : owned ? 'ใช้รอกนี้' : 'ซื้อ '+num(reel.price));
     const reelLevel=save.reelLevels[reel.id]||0, isLegendary=LEGENDARY_REEL_IDS.includes(reel.id);
     const upgradeButton=isLegendary&&owned?el('button',{id:'upgrade-reel-'+reel.id,disabled:reelLevel>=REEL_UPGRADE_MAX||save.coins<reelUpgradeCost(reel.id),onclick:()=>done(upgradeReel(reel.id))},reelLevel>=REEL_UPGRADE_MAX?'อัปเกรดเต็ม Lv.10':'อัปเกรดรอก Lv.'+(reelLevel+1)+' · '+num(reelUpgradeCost(reel.id))):'';
-    body.append(el('div', {class:'gear'+(using?' here':'')}, canvasIcon(c => accIcon(c,'reel')),
-      el('div', {}, el('strong', {}, reel.brand+' · '+reel.name+(isLegendary?' Lv.'+reelLevel:'')), el('small', {}, reel.desc),
+    body.append(el('div', {class:'gear rarity-card rarity-'+equipmentRarity('reel',reel)+(using?' here':'')}, canvasIcon(c => accIcon(c,'reel')),
+      el('div', {}, el('strong', {}, reel.brand+' · '+reel.name+(isLegendary?' Lv.'+reelLevel:'')), rarityBadge('reel',reel), el('small', {}, reel.desc),
         el('small', {class:'perk'}, 'ความเร็วสาวสาย x'+(1+(reel.speed-1)*.7).toFixed(2)+' · แรงเบรก +'+Math.round(reel.drag*70)+'%'+(isLegendary?' · อัปเกรดแต่ละครั้งเพิ่มประสิทธิภาพ +2% และแรงเบรก +1%':'')+(reel.luck?' · โชค +'+Math.round((reel.luck-1)*100)+'%':'')+(reel.coin?' · รายได้ +'+Math.round((reel.coin-1)*100)+'%':'')+(reel.weight?' · น้ำหนักปลา +'+Math.round((reel.weight-1)*100)+'%':'')+(reel.legend?' · ปลาตำนาน +'+Math.round((reel.legend-1)*100)+'%':'')+(reel.magic?' · ปลาวิเศษ +'+Math.round((reel.magic-1)*100)+'%':'')+(reel.power?' · พลังคันเบ็ด +'+Math.round((reel.power-1)*100)+'%':''))),
       el('div', {class:'btns'}, button, upgradeButton)));
   }
@@ -4079,20 +4081,22 @@ function reelShop(body){
 function accShop(body){
   for (const [k,A] of Object.entries(ACC)){
     const l = clamp(Number.isFinite(+save.acc[k]) ? Math.floor(+save.acc[k]) : 0, 0, 10);
-    body.append(el('div', {class:'gear'}, canvasIcon(c => accIcon(c,k)),
-      el('div', {}, el('strong', {}, A.label + ' Lv.' + l), el('span', {class:'pips'}, '■'.repeat(clamp(l,0,10)) + '□'.repeat(10-clamp(l,0,10))), el('small', {}, A.effect(l)), l < 10 ? el('small', {class:'next'}, 'ถัดไป: ' + A.effect(l+1)) : ''),
+    if(!matchesShopRarity('acc',{level:l})) continue;
+    body.append(el('div', {class:'gear rarity-card rarity-'+equipmentRarity('acc',{level:l})}, canvasIcon(c => accIcon(c,k)),
+      el('div', {}, el('strong', {}, A.label + ' Lv.' + l), rarityBadge('acc',{level:l}), el('span', {class:'pips'}, '■'.repeat(clamp(l,0,10)) + '□'.repeat(10-clamp(l,0,10))), el('small', {}, A.effect(l)), l < 10 ? el('small', {class:'next'}, 'ถัดไป: ' + A.effect(l+1)) : ''),
       el('div', {class:'btns'}, el('button', {id:'acc-'+k, disabled:l >= 10 || save.coins < ACC_PRICE[l], onclick:() => done(buyAcc(k))}, l < 10 ? 'อัพเกรด ' + num(ACC_PRICE[l]) : 'สูงสุดแล้ว'))));
   }
   body.append(el('h3', {}, 'เลือกซื้อสายเอ็น'));
   for (const line of LINE_TYPES.slice().sort((a,b) => Number(b.id === save.lineType) - Number(a.id === save.lineType))){
+    if(!matchesShopRarity('line',line)) continue;
     const owned = save.ownedLines.includes(line.id), using = save.lineType === line.id;
     const lineButton = el('button', {disabled:using || (!owned && save.coins < line.price), onclick:() => {
       if (!owned){ if (save.coins < line.price) return; save.coins -= line.price; save.ownedLines.push(line.id); }
       save.lineType = line.id; done(true);
     }}, using ? 'กำลังใช้' : owned ? 'ใช้สายนี้' : 'ซื้อ '+num(line.price));
-    body.append(el('div', {class:'gear' + (using ? ' here' : '')},
+    body.append(el('div', {class:'gear rarity-card rarity-'+equipmentRarity('line',line) + (using ? ' here' : '')},
       el('span', {class:'chip',style:'background:'+line.color}, 'สาย'),
-      el('div', {}, el('strong', {}, line.name), el('small', {}, line.desc), el('small', {}, 'ประสิทธิภาพรับแรงดึง x'+(1+(line.durability-1)*.7).toFixed(2))),
+      el('div', {}, el('strong', {}, line.name), rarityBadge('line',line), el('small', {}, line.desc), el('small', {}, 'ประสิทธิภาพรับแรงดึง x'+(1+(line.durability-1)*.7).toFixed(2))),
       el('div', {class:'btns'}, lineButton)));
   }
 }
