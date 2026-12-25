@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.85</title>
-<meta name="game-version" content="0.1.85">
+<title>ตกปลาหน้าแพ v0.1.86</title>
+<meta name="game-version" content="0.1.86">
+<meta name="game-release" content="v0.1.86: เพิ่มทางลัดเมนูสกิลให้เข้าถึงสกิลพื้นฐานและสกิลพิเศษได้โดยตรง พร้อมปรับบันทึกประวัติอัปเดตให้ตรงกับเวอร์ชันปัจจุบัน">
 <meta name="game-release" content="v0.1.85: แก้ RangeError จาก String.repeat ในหน้าร้านอุปกรณ์ โดยตรวจและจำกัดระดับอุปกรณ์จากเซฟให้อยู่ในช่วงที่ถูกต้องก่อนแสดงผล">
 <meta name="game-release" content="v0.1.84: ขยายระบบสกิลติดตัว เพิ่มสายเพิ่มน้ำหนักปลาและสายออโต้ฟาร์ม พร้อมอีเวนต์ปลาทองนำโชค อีเวนต์ปลาตำนาน และโบนัสขายปลา">
 <meta name="game-release" content="v0.1.83: เพิ่มสกิลกดใช้งาน เต้ยเลียเรียกปลา เพิ่มโอกาสพบปลาระดับหายากขึ้นไป 30 วินาที คูลดาวน์ 60 วินาที ใช้ร่วมกับออโต้ฟาร์มได้">
@@ -212,7 +213,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.85 · แก้บั๊กหน้าร้านอุปกรณ์</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.86 · คืนทางลัดเมนูสกิล</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -3702,7 +3703,7 @@ function statusBar(){
   else { skillIcon.textContent = '🐟'; skillLabel.innerHTML = 'เต้ยเลีย<br>เรียกปลา'; skillBtn.disabled = false; }
   if (time + bait !== statusText){ statusText = time + bait; $('timeBtn').textContent = time; $('baitBtn').textContent = bait; }
 }
-const TITLES = {shop:'ร้านเบ็ด', book:'สมุดปลา', map:'แผนที่', harbor:'ท่าเรือ · NPC และกิจกรรม', quest:'เควส', time:'เวลา กระแสน้ำ ความยาก', tank:'ตู้ปลา', gun:'ปืนยิงปลา', pets:'บ้านสัตว์เลี้ยง', menu:'เมนู', chars:'ตัวละคร', museum:'พิพิธภัณฑ์ปลา', cards:'การ์ดสะสม', treasure:'สมบัติใต้น้ำ', dev:'เมนู Dev'};
+const TITLES = {shop:'ร้านเบ็ด', book:'สมุดปลา', map:'แผนที่', harbor:'ท่าเรือ · NPC และกิจกรรม', quest:'เควส', time:'เวลา กระแสน้ำ ความยาก', tank:'ตู้ปลา', gun:'ปืนยิงปลา', pets:'บ้านสัตว์เลี้ยง', menu:'เมนู', skills:'สกิล', chars:'ตัวละคร', museum:'พิพิธภัณฑ์ปลา', cards:'การ์ดสะสม', treasure:'สมบัติใต้น้ำ', dev:'เมนู Dev'};
 function openPanel(kind){
   if (!$('card').hidden) return;
   panel = kind; held = false; $('act').classList.remove('down');
@@ -3715,7 +3716,7 @@ function closePanel(){ $('panel').hidden = true; panel = ''; tankNews = []; hud(
 function renderPanel(){
   const body = $('panelBody'), y = body.scrollTop;
   $('panelTitle').textContent = TITLES[panel]; $('panelSub').textContent = ''; body.replaceChildren();
-  ({shop:shopView, book:bookView, map:mapView, harbor:harborView, quest:questView, time:timeView, tank:tankView, gun:gunView, pets:petView, menu:menuView, chars:charView, museum:museumView, cards:cardsView, treasure:treasureView, dev:devView})[panel](body);
+  ({shop:shopView, book:bookView, map:mapView, harbor:harborView, quest:questView, time:timeView, tank:tankView, gun:gunView, pets:petView, menu:menuView, skills:skillShop, chars:charView, museum:museumView, cards:cardsView, treasure:treasureView, dev:devView})[panel](body);
   body.scrollTop = y;
 }
 function chime(){ wakeAudio(); [784,988,1319].forEach((f,i) => tone(f,.16,'square',i*.08,.07)); }
@@ -4054,6 +4055,7 @@ function cardsView(body){
 function menuView(body){
   const items = [
     ['harbor', 'ท่าเรือ', false, 'NPC · บอส · ฤดูกาล'],
+    ['skills', 'สกิล', false, 'สกิลพื้นฐานและสกิลพิเศษ'],
     ['quest', 'เควส', questAlert(), 'ภารกิจและรายวัน'],
     ['tank', 'ตู้ปลา', tankAlert(), 'เลี้ยง ' + save.tank.fish.length + ' ตัว'],
     ['gun', 'ปืนยิงปลา', false, 'กระสุน ' + save.gun.ammo + ' นัด · คะแนนสูงสุด ' + num(save.gun.best)],
@@ -4066,7 +4068,7 @@ function menuView(body){
     el('div', {class:'menu'}, ...items.map(([k,label,on,sub]) =>
       el('button', {id:'menu-'+k, class:on ? 'dot' : '', onclick:() => openPanel(k)}, el('strong', {}, label), el('small', {}, sub)))),
     el('button', {id:'mute', 'aria-pressed':String(save.muted), onclick:() => { save.muted = !save.muted; persist(); renderPanel(); }}, 'เสียง: ' + (save.muted ? 'ปิด' : 'เปิด')),
-    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.83'),el('small',{},'เพิ่มสกิลกดใช้งาน เต้ยเลียเรียกปลา: เพิ่มโอกาสพบปลาระดับหายากขึ้นไป 30 วินาที คูลดาวน์ 60 วินาที ใช้กับออโต้ฟาร์มได้')),
+    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.86'),el('small',{},'เพิ่มปุ่มสกิลในเมนูหลัก เข้าถึงสกิลพื้นฐานและสกิลพิเศษทั้งหมดได้โดยตรง · v0.1.85 แก้บั๊กหน้าร้านอุปกรณ์ · v0.1.84 เพิ่มราชาน้ำหนัก จ้าวออโต้ฟาร์ม และอีเวนต์พิเศษ')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.59'),el('small',{},'เพิ่มสัญลักษณ์ BOSS ระหว่างสู้ปลาบอส พร้อมชื่อบอส แถบความคืบหน้าการดึง และข้อความพิชิตบอสเมื่อจับสำเร็จ')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.58'),el('small',{},'ปรับราคาอุปกรณ์ระดับพิเศษ: คันเบ็ดเริ่ม 50 ล้านบาทตามระดับ และรอกเริ่ม 10 ล้านบาท')),
     el('div',{class:'quest info'},el('strong',{},'สำรองและย้ายเซฟ'),el('small',{},'เซฟอัตโนมัติในเบราว์เซอร์นี้ · ส่งออกเป็นไฟล์เพื่อเก็บสำรองหรือย้ายเครื่อง'),
