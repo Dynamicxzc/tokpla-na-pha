@@ -1864,8 +1864,8 @@ const BOSS_INTERVAL_MS=10*60*1000, BOSS_WINDOW_MS=2*60*1000;
 let bossNextAt=Date.now()+BOSS_INTERVAL_MS, bossEndsAt=0, bossEventActive=false, bossHudSecond=-1;
 function updateBossSchedule(){
   const now=Date.now();
-  if(!bossEventActive && now>=bossNextAt){bossEventActive=true;bossEndsAt=now+BOSS_WINDOW_MS;toast('🐉 บอสปรากฏแล้ว! มีเวลา 2 นาที ไปตกที่ก้นน้ำ!',4);}
-  if(bossEventActive && now>=bossEndsAt){bossEventActive=false;bossEndsAt=0;bossNextAt=now+BOSS_INTERVAL_MS;toast('บอสกลับสู่ห้วงน้ำลึกแล้ว พบกันใหม่ใน 10 นาที',3);}
+  if(!bossEventActive && now>=bossNextAt){bossEventActive=true;bossEndsAt=now+BOSS_WINDOW_MS;bossNextAt+=BOSS_INTERVAL_MS;toast('🐉 บอสปรากฏแล้ว! มีเวลา 2 นาที ไปตกที่ก้นน้ำ!',4);}
+  if(bossEventActive && now>=bossEndsAt){bossEventActive=false;bossEndsAt=0;toast('บอสกลับสู่ห้วงน้ำลึกแล้ว พบกันใหม่ใน 10 นาที',3);}
   const sec=Math.max(0,Math.ceil(((bossEventActive?bossEndsAt:bossNextAt)-now)/1000));
   if(sec!==bossHudSecond){bossHudSecond=sec;const elBar=$('bossEventBar');if(elBar){elBar.classList.toggle('active',bossEventActive);elBar.textContent=bossEventActive?'🐉 บอสเกิดแล้ว! เหลือเวลา '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+' · ตกก้นน้ำ':'🐉 บอสจะเกิดใน '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}}
 }
