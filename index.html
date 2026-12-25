@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.125</title>
-<meta name="game-version" content="0.1.125">
+<title>ตกปลาหน้าแพ v0.1.126</title>
+<meta name="game-version" content="0.1.126">
 <meta name="game-release" content="v0.1.113: เพิ่มอีเวนต์แมพท้องฟ้าหาเงิน มีเฉพาะบอสจากทุกแมพ น้ำหนักเริ่ม 500 กก. ค่าหัวเริ่ม 100 ล้านบาทตามน้ำหนัก และเพิ่มความยากต่อสู้">
+<meta name="game-release" content="v0.1.126: ย้ายอัปเกรดรอก สายเอ็น ตะขอ ตะกั่ว ทุ่น สวิง และโซนาร์ไปหมวดทั่วไป พร้อมขยายระดับอัปเกรดถึง Lv.20 โดยราคา Lv.11 เริ่ม 100,000,000,000 บาท">
 <meta name="game-release" content="v0.1.125: ตรึงหัวข้อร้านเบ็ด ยอดเงิน หมวดอุปกรณ์ และตัวกรองระดับความหายากไม่ให้เลื่อนตามรายการ">
 <meta name="game-release" content="v0.1.124: เพิ่มป้ายสีระดับความหายากและตัวกรองอุปกรณ์ทุกหมวดในร้านค้า">
 <meta name="game-release" content="v0.1.123: ปรับราคารอกตำนาน 5 รุ่นเป็น 7.5–20 พันล้านบาท และเพิ่มระบบอัปเกรดรอกตำนานสูงสุด 10 ระดับ">
@@ -412,7 +413,7 @@ function loadSave(d){
   // Sanitize saved upgrade levels before any UI uses String.repeat or price arrays.
   for (const k of Object.keys(base.acc)) {
     const n = Number(save.acc[k]);
-    save.acc[k] = Number.isFinite(n) ? clamp(Math.floor(n), 0, 10) : 0;
+    save.acc[k] = Number.isFinite(n) ? clamp(Math.floor(n), 0, 20) : 0;
   }
   for (const k of Object.keys(base.skills)) {
     const n = Number(save.skills[k]);
@@ -2926,6 +2927,8 @@ const ACC = {
   sonar:{label:'โซนาร์ค้นหาฝูงปลา', effect:l => 'โอกาสพบปลาหายาก +' + (l*2).toFixed(1) + '%'}
 };
 const ACC_PRICE = [60,150,300,600,1200,2500,5000,10000,20000,40000,60000,90000];
+const ACC_UPGRADE_MAX = 20;
+const accUpgradeCost = level => level < 10 ? (ACC_PRICE[level] ?? 90000) : Math.round(100000000000 * Math.pow(1.5, level-10));
 const SKILLS = {power:['พลังแขน','แรงคันเบ็ด +1.5% ต่อแต้ม'], speed:['มือไว','สาวสายเร็ว +1% ต่อแต้ม'], luck:['ดวงดี','ปลาหายาก +3% ต่อแต้ม'], trade:['พ่อค้าปลา','บาท +3% ต่อแต้ม']};
 const SKILL_MAX = 20;
 const PREMIUM_SKILLS = {
@@ -3000,9 +3003,9 @@ function enhance(id){
   save.coins -= cost; save.rods[id] = p+1; return true;
 }
 function buyAcc(k){
-  const l = save.acc[k];
-  if (l >= 10 || save.coins < ACC_PRICE[l]) return false;
-  save.coins -= ACC_PRICE[l]; save.acc[k] = l+1; return true;
+  const l = save.acc[k], cost = accUpgradeCost(l);
+  if (!Object.prototype.hasOwnProperty.call(ACC,k) || l >= ACC_UPGRADE_MAX || save.coins < cost) return false;
+  save.coins -= cost; save.acc[k] = l+1; return true;
 }
 
 /* ---------- bait: one piece per cast, dough never runs out ---------- */
@@ -3978,7 +3981,7 @@ const canvasIcon = draw => { const c = el('canvas'); draw(c); return c; };
 const jump = fn => () => { fn(); $('panelBody').scrollTop = 0; renderPanel(); };
 
 /* shop: rods, accessories, bait, skills */
-const SHOP_TABS = {rod:'คันเบ็ด', reel:'รอก', acc:'อุปกรณ์', bait:'เหยื่อ', skill:'สกิล'};
+const SHOP_TABS = {rod:'คันเบ็ด', reel:'รอก', acc:'ทั่วไป', bait:'เหยื่อ', skill:'สกิล'};
 const EQUIPMENT_RARITIES = [
   {id:'common',name:'พบบ่อย',icon:'★'},
   {id:'uncommon',name:'ไม่บ่อย',icon:'●'},
@@ -4087,11 +4090,11 @@ function reelShop(body){
 }
 function accShop(body){
   for (const [k,A] of Object.entries(ACC)){
-    const l = clamp(Number.isFinite(+save.acc[k]) ? Math.floor(+save.acc[k]) : 0, 0, 10);
+    const l = clamp(Number.isFinite(+save.acc[k]) ? Math.floor(+save.acc[k]) : 0, 0, ACC_UPGRADE_MAX), cost=accUpgradeCost(l);
     if(!matchesShopRarity('acc',{level:l})) continue;
     body.append(el('div', {class:'gear rarity-card rarity-'+equipmentRarity('acc',{level:l})}, canvasIcon(c => accIcon(c,k)),
-      el('div', {}, el('strong', {}, A.label + ' Lv.' + l), rarityBadge('acc',{level:l}), el('span', {class:'pips'}, '■'.repeat(clamp(l,0,10)) + '□'.repeat(10-clamp(l,0,10))), el('small', {}, A.effect(l)), l < 10 ? el('small', {class:'next'}, 'ถัดไป: ' + A.effect(l+1)) : ''),
-      el('div', {class:'btns'}, el('button', {id:'acc-'+k, disabled:l >= 10 || save.coins < ACC_PRICE[l], onclick:() => done(buyAcc(k))}, l < 10 ? 'อัพเกรด ' + num(ACC_PRICE[l]) : 'สูงสุดแล้ว'))));
+      el('div', {}, el('strong', {}, A.label + ' Lv.' + l + '/' + ACC_UPGRADE_MAX), rarityBadge('acc',{level:l}), el('span', {class:'pips'}, '■'.repeat(Math.min(l,20)) + '□'.repeat(20-Math.min(l,20))), el('small', {}, A.effect(l)), l < ACC_UPGRADE_MAX ? el('small', {class:'next'}, 'ถัดไป: ' + A.effect(l+1)) : ''),
+      el('div', {class:'btns'}, el('button', {id:'acc-'+k, disabled:l >= ACC_UPGRADE_MAX || save.coins < cost, onclick:() => done(buyAcc(k))}, l < ACC_UPGRADE_MAX ? 'อัปเกรด Lv.'+(l+1)+' · '+num(cost) : 'สูงสุดแล้ว'))));
   }
   body.append(el('h3', {}, 'เลือกซื้อสายเอ็น'));
   for (const line of LINE_TYPES.slice().sort((a,b) => Number(b.id === save.lineType) - Number(a.id === save.lineType))){
