@@ -3994,10 +3994,12 @@ function reelShop(body){
   for (const reel of REELS.slice().sort((a,b) => Number(save.reelType === b.id)-Number(save.reelType === a.id))){
     const owned = save.ownedReels.includes(reel.id), using = save.reelType === reel.id;
     const button = el('button', {id:'reel-'+reel.id,disabled:using || (!owned && save.coins < reel.price),onclick:() => done(buyReel(reel.id))}, using ? 'กำลังใช้' : owned ? 'ใช้รอกนี้' : 'ซื้อ '+num(reel.price));
+    const reelLevel=save.reelLevels[reel.id]||0, isLegendary=LEGENDARY_REEL_IDS.includes(reel.id);
+    const upgradeButton=isLegendary&&owned?el('button',{id:'upgrade-reel-'+reel.id,disabled:reelLevel>=REEL_UPGRADE_MAX||save.coins<reelUpgradeCost(reel.id),onclick:()=>done(upgradeReel(reel.id))},reelLevel>=REEL_UPGRADE_MAX?'อัปเกรดเต็ม Lv.10':'อัปเกรดรอก Lv.'+(reelLevel+1)+' · '+num(reelUpgradeCost(reel.id))):'';
     body.append(el('div', {class:'gear'+(using?' here':'')}, canvasIcon(c => accIcon(c,'reel')),
-      el('div', {}, el('strong', {}, reel.brand+' · '+reel.name), el('small', {}, reel.desc),
-        el('small', {class:'perk'}, 'ความเร็วสาวสาย x'+(1+(reel.speed-1)*.7).toFixed(2)+' · แรงเบรก +'+Math.round(reel.drag*70)+'%'+(reel.luck?' · โชค +'+Math.round((reel.luck-1)*100)+'%':'')+(reel.coin?' · รายได้ +'+Math.round((reel.coin-1)*100)+'%':'')+(reel.weight?' · น้ำหนักปลา +'+Math.round((reel.weight-1)*100)+'%':'')+(reel.legend?' · ปลาตำนาน +'+Math.round((reel.legend-1)*100)+'%':'')+(reel.magic?' · ปลาวิเศษ +'+Math.round((reel.magic-1)*100)+'%':'')+(reel.power?' · พลังคันเบ็ด +'+Math.round((reel.power-1)*100)+'%':''))),
-      el('div', {class:'btns'}, button)));
+      el('div', {}, el('strong', {}, reel.brand+' · '+reel.name+(isLegendary?' Lv.'+reelLevel:'')), el('small', {}, reel.desc),
+        el('small', {class:'perk'}, 'ความเร็วสาวสาย x'+(1+(reel.speed-1)*.7).toFixed(2)+' · แรงเบรก +'+Math.round(reel.drag*70)+'%'+(isLegendary?' · อัปเกรดแต่ละครั้งเพิ่มประสิทธิภาพ +2% และแรงเบรก +1%':'')+(reel.luck?' · โชค +'+Math.round((reel.luck-1)*100)+'%':'')+(reel.coin?' · รายได้ +'+Math.round((reel.coin-1)*100)+'%':'')+(reel.weight?' · น้ำหนักปลา +'+Math.round((reel.weight-1)*100)+'%':'')+(reel.legend?' · ปลาตำนาน +'+Math.round((reel.legend-1)*100)+'%':'')+(reel.magic?' · ปลาวิเศษ +'+Math.round((reel.magic-1)*100)+'%':'')+(reel.power?' · พลังคันเบ็ด +'+Math.round((reel.power-1)*100)+'%':''))),
+      el('div', {class:'btns'}, button, upgradeButton)));
   }
 }
 function accShop(body){
