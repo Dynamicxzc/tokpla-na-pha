@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.97</title>
-<meta name="game-version" content="0.1.97">
-<meta name="game-release" content="v0.1.97: ปรับราคาตีบวกคันต้นขวดเดียวยันเช้า คันอวุโสตี และคันบังบอยไม่กินหมู เริ่มต้น 3,000,000,000 บาทและเพิ่มตามระดับ">\n<meta name="game-release" content="v0.1.96: คืนคันเบ็ดพิเศษทั้งสามให้ฟรี ปลดล็อกอัตโนมัติและเริ่มต้น +5 เหมาะกับแมพเลเวล 70 ขึ้นไป">\n<meta name="game-release" content="v0.1.95: เพิ่มคันเบ็ดระดับมหาเทพ ราคา 100,000,000,000 บาท และตีบวกได้ถึง +200 เพื่อดันค่าสถานะทะลุ x3">
+<title>ตกปลาหน้าแพ v0.1.98</title>
+<meta name="game-version" content="0.1.98">
+<meta name="game-release" content="v0.1.98: เพิ่มโซนยุคน้ำแข็ง 30 แมพ แมพละ 20 สายพันธุ์ปลา พร้อมบอสเพนกวินจักรพรรดิประจำแมพ">\n<meta name="game-release" content="v0.1.97: ปรับราคาตีบวกคันเบ็ดพิเศษทั้งสาม เริ่มต้น 3,000,000,000 บาทและเพิ่มตามระดับ">\n<meta name="game-release" content="v0.1.96: คืนคันเบ็ดพิเศษทั้งสามให้ฟรี ปลดล็อกอัตโนมัติและเริ่มต้น +5 เหมาะกับแมพเลเวล 70 ขึ้นไป">\n<meta name="game-release" content="v0.1.95: เพิ่มคันเบ็ดระดับมหาเทพ ราคา 100,000,000,000 บาท และตีบวกได้ถึง +200 เพื่อดันค่าสถานะทะลุ x3">
 <meta name="game-release" content="v0.1.94: เพิ่มอีเวนต์ปลาบอสเกิดทุก 10 นาทีตามเวลาจริง เปิดช่วงล่าบอส 2 นาที พร้อมตัวนับเวลาบนหน้าจอและเพิ่มโอกาสตกบอสระหว่างอีเวนต์">
 <meta name="game-release" content="v0.1.93: ให้ออโต้ฟาร์มเปิดใช้สกิลกดใช้งานที่ติดตั้งในช่องลัดโดยอัตโนมัติเมื่อพ้นคูลดาวน์">
 <meta name="game-release" content="v0.1.88: เพิ่มระบบสกิลกดใช้ใหม่ 20 ความสามารถ เลือกจัดชุด 4 ช่องได้ มีระยะเวลาทำงานและคูลดาวน์แยกแต่ละสกิล ใช้ร่วมกับออโต้ฟาร์ม">
@@ -599,6 +599,44 @@ const MAPS = [
   sky:['#c8566a','#ec8462','#f9bd73'], sun:['#ffdc6a','#fff1b0',.66,.66], hill:['#8a5a62','#a87272'], tree:['#5f3f48','#775058'],
   colors:['#b08a5a','#96714a','#7d5a3c','#654832','#4f3829','#3b2a22'], bed:['#2e2119','#6a5038'], cloud:'#ffd2b8'}
 ];
+/* ---------- Ice Age expansion: 30 maps, 20 local fish per map ---------- */
+const ICE_AGE_NAMES = [
+ 'อ่าวน้ำแข็งแรกกำเนิด','ทะเลสาบธารน้ำเงิน','ชายฝั่งภูเขาน้ำแข็ง','ถ้ำน้ำแข็งผลึก','ฟยอร์ดหมอกขาว',
+ 'ทุ่งหิมะไร้ขอบ','ทะเลน้ำแข็งแตกตัว','อาณาจักรแมมมอธ','ธารน้ำแข็งพันปี','อ่าวแสงเหนือ',
+ 'ปากปล่องน้ำแข็ง','ทะเลสาบใต้ธาร','หุบเขาหิมะคราม','เกาะน้ำแข็งลอยฟ้า','ทะเลหมอกเยือกแข็ง',
+ 'สุสานเรือโบราณ','ร่องลึกน้ำแข็ง','ป่าคริสตัลหิมะ','ขั้วโลกพายุคลั่ง','มหาสมุทรน้ำแข็ง',
+ 'ถ้ำเพชรน้ำแข็ง','อ่าวแมวน้ำยักษ์','ทวีปน้ำแข็งโบราณ','ทะเลสาบดาวตก','ธารน้ำแข็งสีเงิน',
+ 'อาณาจักรหิมะนิรันดร์','ขอบโลกเยือกแข็ง','บัลลังก์น้ำแข็ง','ทะเลน้ำแข็งบรรพกาล','จักรวรรดิขั้วโลก'
+];
+const ICE_FISH_NAMES = [
+ 'ปลาคอดหิมะ','ปลาแซลมอนน้ำแข็ง','ปลาคาร์ปเกล็ดน้ำแข็ง','ปลาหิมะเขี้ยวเงิน','ปลากระเบนน้ำแข็ง',
+ 'ปลาฉลามขั้วโลก','ปลาไหลธารน้ำแข็ง','ปลาปักเป้าหิมะ','ปลาหมึกคริสตัล','ปลาสเตอร์เจียนขาว',
+ 'ปลาทูน่าครีบน้ำแข็ง','ปลากะพงน้ำเย็น','ปลากระโทงหิมะ','ปลาดุกถ้ำเยือกแข็ง','ปลากะรังน้ำแข็ง',
+ 'ปลาแสงเหนือ','ปลามังกรน้ำแข็ง','ปลากระโหลกโบราณ','ปลาเข็มน้ำแข็ง','ปลาวาฬจิ๋วขั้วโลก'
+];
+const ICE_SHAPES = ['std','sheat','puffer','ray','shark','eel','needle','tuna','sturgeon','angler'];
+const ICE_MAPS = ICE_AGE_NAMES.map((name,i) => {
+ const n=i+1, colors=[
+  ['#b8e4ef','#eafaff','#d8f3fb'],['#8bc9df','#c9edf7','#effcff'],['#a6d6e8','#e7f8ff','#c4e6f2']
+ ][i%3];
+ const cols=['#79b8d1','#5799b8','#397b9b','#285d7a','#19465f','#103247'];
+ const fish=ICE_FISH_NAMES.map((base,j)=>({
+  id:'ice'+n+'_fish'+(j+1),name:base+' '+(n<10?'0'+n:n)+'-'+(j+1),
+  shape:ICE_SHAPES[(j+i)%ICE_SHAPES.length],min:+(1.2+n*.42+j*.18).toFixed(1),
+  max:+(5+n*2.1+j*1.35).toFixed(1),L:22+(j%5)*3,h:.32+(j%4)*.07,
+  c:hex(cols[(j+i)%cols.length]),b:hex(j%2?'#eafaff':'#b7dce9'),
+  r:j<7?1:j<13?2:j<17?3:j<19?4:5,z:j%3,diet:'fish',time:'any',iceAge:true
+ }));
+ return {
+  id:'ice_age_'+n,water:'fresh',flow:Math.min(4,1+Math.floor(i/7)),name:'ยุคน้ำแข็ง · '+name,
+  short:'น้ำแข็ง '+n,note:'แผ่นน้ำแข็งลอย หิมะโปรย และปลาดึกดำบรรพ์',
+  price:Math.round(2500000*Math.pow(1.72,i)),diff:3.2+i*.16,pay:12*Math.pow(1.19,i),
+  list:fish,sky:colors,sun:['#e8f8ff','#ffffff',.72,.28],
+  hill:['#9fc9d8','#e8f7ff'],tree:['#527f96','#8fb8c9'],
+  colors:cols,bed:['#153d58','#4e91ae'],cloud:'#f4fbff',iceAge:true
+ };
+});
+MAPS.push(...ICE_MAPS);
 const JUNK = {id:'junk',name:'รองเท้าแตะข้างเดียว',shape:'junk',min:.2,max:.3,pts:1,s:.15,L:14,h:.4,r:1};
 
 /* ---------- new waters. one fish per line: name|species|shape|max kg|back|belly|rarity 1-4|extras ---------- */
@@ -1569,10 +1607,10 @@ for (const m of MAPS) {
 }
 const BOSS_SHAPES=['shark','hammer','saw','ray','tuna','angler','sturgeon','mola','deep','cuda'];
 for (const [i,m] of MAPS.entries()){
-  const naga=m.id==='khong',megalodon=m.id==='coral',shape=naga?'eel':megalodon?'shark':BOSS_SHAPES[i%BOSS_SHAPES.length],name=naga?'พญานาค':megalodon?'เมกาโลดอน':'อสูรแห่ง'+m.name;
+  const naga=m.id==='khong',megalodon=m.id==='coral',iceBoss=!!m.iceAge,shape=iceBoss?'puffer':naga?'eel':megalodon?'shark':BOSS_SHAPES[i%BOSS_SHAPES.length],name=iceBoss?'เพนกวินจักรพรรดิ':naga?'พญานาค':megalodon?'เมกาโลดอน':'อสูรแห่ง'+m.name;
   const max=140+i*18,boss={id:'boss_'+m.id,map:m.id,name,shape,min:Math.max(25,Math.round(max*.18)),max,L:sizeOf(shape,4),h:DEPTH[shape]||.42,
-    c:hex(naga?'#d5aa57':megalodon?'#344c72':(m.colors||[])[3]||'#556c78'),b:hex(naga?'#f4e5a8':megalodon?'#91b4c6':(m.colors||[])[0]||'#c0c9ca'),
-    r:5,z:2,boss:true,bossPrice:10000*(i+1),pts:TIER_PTS[4],diet:'fish',time:'any',s:3.3+Math.log2(i+1)*.45};
+    c:hex(iceBoss?'#202a35':naga?'#d5aa57':megalodon?'#344c72':(m.colors||[])[3]||'#556c78'),b:hex(iceBoss?'#f7fbff':naga?'#f4e5a8':megalodon?'#91b4c6':(m.colors||[])[0]||'#c0c9ca'),
+    r:5,z:2,boss:true,bossPrice:iceBoss?250000000*(i+1):10000*(i+1),pts:TIER_PTS[4],diet:'fish',time:'any',s:3.3+Math.log2(i+1)*.45};
   m.boss=boss;FISH.push(boss);
 }
 for (const f of FISH) if (!f.ancient) f.s *= 1.4; // +40% fish fight difficulty
