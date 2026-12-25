@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.102</title>
-<meta name="game-version" content="0.1.102">
-<meta name="game-release" content="v0.1.102: ลบข้อความ escape ที่หลุดมาแสดงเหนือหน้าเกม และปรับการจัดหน้าเต็มจอบนมือถือ">
+<title>ตกปลาหน้าแพ v0.1.103</title>
+<meta name="game-version" content="0.1.103">
+<meta name="game-release" content="v0.1.103: เพิ่มราคาเปิดแมพยุคน้ำแข็งเป็น 2 เท่า และเพิ่มมูลค่าขายปลากับรายได้จากปลายุคน้ำแข็งเป็น 2 เท่า">
 <meta name="game-release" content="v0.1.98: เพิ่มโซนยุคน้ำแข็ง 30 แมพ แมพละ 20 สายพันธุ์ปลา พร้อมบอสเพนกวินจักรพรรดิประจำแมพ">
 <meta name="game-release" content="v0.1.97: ปรับราคาตีบวกคันเบ็ดพิเศษทั้งสาม เริ่มต้น 3,000,000,000 บาทและเพิ่มตามระดับ">
 <meta name="game-release" content="v0.1.96: คืนคันเบ็ดพิเศษทั้งสามให้ฟรี ปลดล็อกอัตโนมัติและเริ่มต้น +5 เหมาะกับแมพเลเวล 70 ขึ้นไป">
@@ -229,7 +229,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.102 · แก้พื้นที่ว่างเหนือเกม</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.103 · ปรับเศรษฐกิจยุคน้ำแข็ง</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -636,7 +636,7 @@ const ICE_MAPS = ICE_AGE_NAMES.map((name,i) => {
  return {
   id:'ice_age_'+n,water:'fresh',flow:Math.min(4,1+Math.floor(i/7)),name:'ยุคน้ำแข็ง · '+name,
   short:'น้ำแข็ง '+n,note:'แผ่นน้ำแข็งลอย หิมะโปรย และปลาดึกดำบรรพ์',
-  price:Math.round(2500000*Math.pow(1.72,i)),diff:3.2+i*.16,pay:12*Math.pow(1.19,i),
+  price:Math.round(2500000*Math.pow(1.72,i)*2),diff:3.2+i*.16,pay:12*Math.pow(1.19,i),
   list:fish,sky:colors,sun:['#e8f8ff','#ffffff',.72,.28],
   hill:['#9fc9d8','#e8f7ff'],tree:['#527f96','#8fb8c9'],
   colors:cols,bed:['#153d58','#4e91ae'],cloud:'#f4fbff',iceAge:true
@@ -2407,7 +2407,7 @@ function land(){
   const kg = fish ? Math.min(f.max, baseKg * (cast.hookBonus || 1) * (1+.01*save.acc.net)) : baseKg;
   const points = fish ? Math.round(f.pts + Math.min(kg,100)*3) : 1;
   const sale = fish
-    ? Math.round((f.boss ? f.bossPrice*(.9+.2*kg/f.max)*3 : worth(f, kg) * FISH_PRICE_MULTIPLIER * 2) * stats().coin * diffOf().pay * (E().coin || 1) * (cast.buff.coins ? 2 : 1) * (specialColor ? 2 : 1))
+    ? Math.round((f.boss ? f.bossPrice*(.9+.2*kg/f.max)*3*(f.iceAge?2:1) : worth(f, kg) * FISH_PRICE_MULTIPLIER * 2) * stats().coin * diffOf().pay * (E().coin || 1) * (cast.buff.coins ? 2 : 1) * (specialColor ? 2 : 1))
     : 2;
   const tax = fish ? fishTax(sale) : 0, netSale = fish ? fishNet(sale) : sale;
   let coins = netSale, gift = '';
@@ -3074,13 +3074,13 @@ const goalKg = (f, k0) => Math.max(f.max*1.1, k0*1.05);
 const kgOf = (f, t) => t.k0 + (goalKg(f, t.k0) - t.k0)*t.g;
 // ราคาปลาคิดจากทั้งน้ำหนักและความหายาก: ตัวใหญ่ขึ้น/หายากขึ้นจะมีมูลค่าสูงขึ้น
 const worth = (f, kg) => {
-  if(f.boss)return Math.round(f.bossPrice*(.72+.63*Math.pow(clamp(kg/f.max,0,1),.65)));
+  if(f.boss)return Math.round(f.bossPrice*(.72+.63*Math.pow(clamp(kg/f.max,0,1),.65))*(f.iceAge?2:1));
   const rarityBase = [20, 50, 130, 420, 1200][Math.max(0, Math.min(4, (f.r || 1)-1))];
   const weightFactor = 0.6 + Math.pow(Math.max(0.01, kg), 0.65) * 0.9;
   // ราคาปลาโตตามความก้าวหน้าของแผนที่ เพื่อให้ซื้ออุปกรณ์ระดับสูงได้สมเหตุสมผล
   // ใช้เส้นโค้ง 1.25: ช่วงต้นแทบไม่เปลี่ยน แต่แผนที่ท้ายเกมให้ราคาสูงขึ้นตามต้นทุนอุปกรณ์
   const progression = Math.pow(Math.max(1, payOf(f)), 1.25);
-  return Math.round(rarityBase * weightFactor * progression);
+  return Math.round(rarityBase * weightFactor * progression * (f.iceAge?2:1));
 };
 const sizeMul = t => 1 + .8*t.g;
 const sellPrice = t => { const f = FISH_BY_ID.get(t.id); const bossReward = f && f.boss ? 3 : 1; const skillMul=(abilityActive('gold')?2:1)*(abilityActive('double')?2:1); return Math.round(worth(f, kgOf(f,t))*FISH_PRICE_MULTIPLIER*2*sizeMul(t)*stats().coin*bossReward*(1+1.5*clamp(Number(t.g)||0,0,1))*(t.specialColor?2:1)*skillMul); };
