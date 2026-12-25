@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.96</title>
-<meta name="game-version" content="0.1.96">
-<meta name="game-release" content="v0.1.96: คืนคันต้นขวดเดียวยันเช้า คันอวุโสตี และคันบังบอยไม่กินหมู ให้ฟรีพร้อมปลดล็อกและตีบวกเริ่มต้น +5 ปรับค่าสถานะสำหรับแมพเลเวล 70 ขึ้นไป">\n<meta name="game-release" content="v0.1.95: เพิ่มคันเบ็ดระดับมหาเทพ ราคา 100,000,000,000 บาท และตีบวกได้ถึง +200 เพื่อดันค่าสถานะทะลุ x3">
+<title>ตกปลาหน้าแพ v0.1.97</title>
+<meta name="game-version" content="0.1.97">
+<meta name="game-release" content="v0.1.97: ปรับราคาตีบวกคันต้นขวดเดียวยันเช้า คันอวุโสตี และคันบังบอยไม่กินหมู เริ่มต้น 3,000,000,000 บาทและเพิ่มตามระดับ">\n<meta name="game-release" content="v0.1.96: คืนคันเบ็ดพิเศษทั้งสามให้ฟรี ปลดล็อกอัตโนมัติและเริ่มต้น +5 เหมาะกับแมพเลเวล 70 ขึ้นไป">\n<meta name="game-release" content="v0.1.95: เพิ่มคันเบ็ดระดับมหาเทพ ราคา 100,000,000,000 บาท และตีบวกได้ถึง +200 เพื่อดันค่าสถานะทะลุ x3">
 <meta name="game-release" content="v0.1.94: เพิ่มอีเวนต์ปลาบอสเกิดทุก 10 นาทีตามเวลาจริง เปิดช่วงล่าบอส 2 นาที พร้อมตัวนับเวลาบนหน้าจอและเพิ่มโอกาสตกบอสระหว่างอีเวนต์">
 <meta name="game-release" content="v0.1.93: ให้ออโต้ฟาร์มเปิดใช้สกิลกดใช้งานที่ติดตั้งในช่องลัดโดยอัตโนมัติเมื่อพ้นคูลดาวน์">
 <meta name="game-release" content="v0.1.88: เพิ่มระบบสกิลกดใช้ใหม่ 20 ความสามารถ เลือกจัดชุด 4 ช่องได้ มีระยะเวลาทำงานและคูลดาวน์แยกแต่ละสกิล ใช้ร่วมกับออโต้ฟาร์ม">
@@ -2842,7 +2842,7 @@ function stats(){
 const ROD_GOD_ID='r38', ROD_GOD_MAX=200;
 const FREE_ROD_IDS=['r39','r40','r41'];
 const rodMaxEnhance = r => r.id===ROD_GOD_ID ? ROD_GOD_MAX : 10;
-const enhanceCost = (r, p) => r.id===ROD_GOD_ID ? Math.round(r.price*.0005*(1+p*.25)) : priceUp(Math.round(((r.price/ECONOMY_PRICE_MULTIPLIER)*.12+40)*(p+1)/10)*10);
+const enhanceCost = (r, p) => FREE_ROD_IDS.includes(r.id) ? 3000000000 * Math.max(1, p - 4) : r.id===ROD_GOD_ID ? Math.round(r.price*.0005*(1+p*.25)) : priceUp(Math.round(((r.price/ECONOMY_PRICE_MULTIPLIER)*.12+40)*(p+1)/10)*10);
 function buyReel(id){
   const reel = reelOf(id);
   if (!save.ownedReels.includes(id)){
