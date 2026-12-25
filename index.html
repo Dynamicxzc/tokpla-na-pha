@@ -2336,7 +2336,7 @@ function renderActiveSlots(){
 }
 
 function pickCatch(zone, buff, bait){
-  if (dev.force){ const f = FISH.find(f => f.id === dev.force); dev.force = ''; if (f) return roll(f); }
+  if (dev.force){ const f = FISH.find(f => f.id === dev.force && (!E().skyBoss || f.boss)); dev.force = ''; if (f) return roll(E().skyBoss ? {...f,eventBoss:true,min:500,max:Math.round(500+Math.max(100,f.max*2)),s:f.s*3.2,bossPrice:100000000} : f); }
   const S = stats(), cur = currentNow(), night = phaseNow() === 'night';
   const skyBossEvent = !!E().skyBoss;
   const all = skyBossEvent ? FISH.filter(f => f.boss).map(f => ({...f,eventBoss:true,min:500,max:Math.round(500+Math.max(100,f.max*2)),s:f.s*3.2,bossPrice:100000000})) : FISH.filter(f => f.map === save.map).concat(JUNK);
@@ -2477,7 +2477,7 @@ function land(){
   $('fishKg').textContent = fish ? kgText(kg) : 'เก็บขยะ';
   const story = f.alien ? 'ปลาต่างถิ่นรุกราน ไม่ปล่อยคืน' : f.free ? 'ถ่ายรูปแล้วปล่อยคืนสู่น้ำ' : f.r === 4 ? 'ตำนานแห่ง' + m.name : '';
   $('fishNote').replaceChildren(...[f.boss ? '🎉 เอาชนะบอสประจำแผนที่ได้สำเร็จ!' : '', f.sci, story, cardDrop ? (cardReward.duplicate ? 'การ์ดซ้ำขายทันที ได้รับ '+num(cardReward.sold)+' บาท' : 'ได้รับการ์ด ' + f.name + ' 1 ใบ') : '', fish ? 'ราคาปลา ' + num(sale) + ' · ภาษี ' + num(tax) + ' (5%) · ลดรายได้ขายปลา 10% · รับสุทธิ ' + num(netSale) : '', gift, '+' + num(points) + ' แต้ม · +' + num(coins) + ' บาท', up, done ? 'เควสสำเร็จ! ไปรับรางวัลได้' : '', chestFound ? 'พบหีบสมบัติใต้น้ำ 1 ใบ! ไปเปิดได้ที่เมนูสมบัติ' : ''].filter(Boolean).map(line => el('div', {}, line)));
-  $('tags').replaceChildren(...[f.boss && 'บอส · ค่าตัว ' + num(f.bossPrice) + ' บาท', fish && RARITY[f.r-1], cast.hookQuality === 'perfect' && 'PERFECT HOOK +8%', cast.hookQuality === 'good' && 'GOOD HOOK +3%', isNew && 'เจอครั้งแรก', specialColor && '✨ สีพิเศษ ×2', record && 'สถิติใหม่'].filter(Boolean).map(x => el('span', {class:'tag r'+f.r}, x)));
+  $('tags').replaceChildren(...[f.boss && 'บอส · ค่าตัว ' + num(f.eventBoss ? 100000000 : f.bossPrice) + ' บาท', fish && RARITY[f.r-1], cast.hookQuality === 'perfect' && 'PERFECT HOOK +8%', cast.hookQuality === 'good' && 'GOOD HOOK +3%', isNew && 'เจอครั้งแรก', specialColor && '✨ สีพิเศษ ×2', record && 'สถิติใหม่'].filter(Boolean).map(x => el('span', {class:'tag r'+f.r}, x)));
   keepOffer = fish ? {f, kg, sale, specialColor} : null; keepButton();
   $('card').hidden = false;
   $('fishPic').classList.toggle('dark', f.r >= 4);
@@ -3112,6 +3112,7 @@ const goalKg = (f, k0) => Math.max(f.max*1.1, k0*1.05);
 const kgOf = (f, t) => t.k0 + (goalKg(f, t.k0) - t.k0)*t.g;
 // ราคาปลาคิดจากทั้งน้ำหนักและความหายาก: ตัวใหญ่ขึ้น/หายากขึ้นจะมีมูลค่าสูงขึ้น
 const worth = (f, kg) => {
+  if(f.eventBoss)return Math.round(100000000*Math.max(1,kg/500));
   if(f.boss)return Math.round(f.bossPrice*(.72+.63*Math.pow(clamp(kg/f.max,0,1),.65))*(f.iceAge?2:1));
   const rarityBase = [20, 50, 130, 420, 1200][Math.max(0, Math.min(4, (f.r || 1)-1))];
   const weightFactor = 0.6 + Math.pow(Math.max(0.01, kg), 0.65) * 0.9;
@@ -3123,7 +3124,7 @@ const worth = (f, kg) => {
 const sizeMul = t => 1 + .8*t.g;
 const sellPrice = t => {
   const f = FISH_BY_ID.get(t.id);
-  const bossReward = f && f.boss ? 3 : 1;
+  const bossReward = f && f.boss && !t.eventBoss ? 3 : 1;
   const skillMul = (abilityActive('gold') ? 2 : 1) * (abilityActive('double') ? 2 : 1);
   // v0.1.109: โบนัสปลาโตใช้สูตรเดียวตามคำอธิบาย (+150% เมื่อโตเต็มที่) ไม่คูณกับ sizeMul ซ้ำ
   const growthMul = 1 + 1.5 * clamp(Number(t.g) || 0, 0, 1);
@@ -3172,7 +3173,7 @@ function tankSettle(now = Date.now()){
 const tankRoom = () => save.tank.fish.length < tankCap();
 function keepFish(f, kg, specialColor=false){
   if (!tankRoom() || f.id === 'junk') return false;
-  save.tank.fish.push({id:f.id, k0:kg, g:0, ts:Date.now(), full:1, bank:0, nature:pick(FISH_NATURES).id, ageMs:0, bestKg:kg, specialColor:!!specialColor}); return true;
+  save.tank.fish.push({id:f.id, k0:kg, g:0, ts:Date.now(), full:1, bank:0, nature:pick(FISH_NATURES).id, ageMs:0, bestKg:kg, specialColor:!!specialColor, eventBoss:!!f.eventBoss}); return true;
 }
 function feedFish(t){
   const f = FISH_BY_ID.get(t.id), c = feedCost(t); tankSettle();
