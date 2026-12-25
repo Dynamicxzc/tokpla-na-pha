@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.123</title>
-<meta name="game-version" content="0.1.123">
+<title>ตกปลาหน้าแพ v0.1.124</title>
+<meta name="game-version" content="0.1.124">
 <meta name="game-release" content="v0.1.113: เพิ่มอีเวนต์แมพท้องฟ้าหาเงิน มีเฉพาะบอสจากทุกแมพ น้ำหนักเริ่ม 500 กก. ค่าหัวเริ่ม 100 ล้านบาทตามน้ำหนัก และเพิ่มความยากต่อสู้">
+<meta name="game-release" content="v0.1.124: เพิ่มป้ายสีระดับความหายากและตัวกรองอุปกรณ์ทุกหมวดในร้านค้า">
 <meta name="game-release" content="v0.1.123: ปรับราคารอกตำนาน 5 รุ่นเป็น 7.5–20 พันล้านบาท และเพิ่มระบบอัปเกรดรอกตำนานสูงสุด 10 ระดับ">
 <meta name="game-release" content="v0.1.122: เพิ่มรอกระดับตำนานใหม่ 5 รุ่น พร้อมโบนัสความสามารถเฉพาะตัว">
 <meta name="game-release" content="v0.1.121: เพิ่มราคาอาหารและเหยื่อทุกชนิด 50% รวมอาหารปลาในตู้และอาหารสัตว์เลี้ยง โดยของฟรียังคงฟรี">
@@ -155,6 +156,24 @@ body.house-mode #c{cursor:grab}
 .map-requirement{color:#b7791f!important;font-weight:700}
 .mapcard,.quest,.cell{background:var(--card);border:1px solid var(--line);border-radius:10px}
 .gear{display:grid;grid-template-columns:52px 1fr;gap:6px 10px;padding:8px}
+.gear.rarity-card{border-width:2px;border-left-width:5px}
+.gear.rarity-common{border-color:#9ca3af;background:linear-gradient(110deg,#f2f3f4,#fffdf5)}
+.gear.rarity-uncommon{border-color:#38a65b;background:linear-gradient(110deg,#e8f8e9,#fffdf5)}
+.gear.rarity-rare{border-color:#3988d9;background:linear-gradient(110deg,#e8f3ff,#fffdf5)}
+.gear.rarity-legendary{border-color:#a34bd4;background:linear-gradient(110deg,#f5e9ff,#fffdf5)}
+.gear.rarity-mythic{border-color:#e0a322;background:linear-gradient(110deg,#fff1ce,#fffdf5);box-shadow:0 0 0 1px #f7d778 inset}
+.rarity-badge{display:inline-flex;align-items:center;gap:3px;margin:2px 4px 2px 0;padding:1px 7px;border:1px solid currentColor;border-radius:99px;font-size:10px;font-weight:700;line-height:1.5;white-space:nowrap;vertical-align:middle}
+.rarity-badge.rarity-common{color:#626b75;background:#e8ebef}
+.rarity-badge.rarity-uncommon{color:#237b3e;background:#dcf5df}
+.rarity-badge.rarity-rare{color:#1765b5;background:#dceeff}
+.rarity-badge.rarity-legendary{color:#8432b0;background:#f0dcff}
+.rarity-badge.rarity-mythic{color:#9a5b00;background:#ffedbd}
+.shop-rarity-guide{padding:7px;background:#f4ecd7;border:1px solid #d7c49b;border-radius:9px}
+.shop-rarity-guide strong{display:block;font-size:12px;margin-bottom:5px}
+.shop-rarity-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.shop-rarity-filters button{padding:5px 2px;font-size:11px;min-width:0}
+.shop-rarity-filters button[aria-pressed=true]{background:var(--sun);border-color:#8a6035;box-shadow:inset 0 0 0 1px #8a6035}
+
 .gear.chr{grid-template-columns:60px 1fr}
 .gear canvas{width:52px;height:52px;background:var(--sky);border-radius:6px;image-rendering:pixelated}
 .gear canvas.ch{width:56px;height:64px}
@@ -241,7 +260,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.123 · ปรับราคารอกตำนานและเพิ่มระบบอัปเกรด</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.124 · แยกระดับความหายากอุปกรณ์ทุกหมวด</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -3897,7 +3916,7 @@ function render(){
 }
 
 /* ---------- panels ---------- */
-let panel = '', bookMap = 0, shopTab = 'rod', resetArmed = false;
+let panel = '', bookMap = 0, shopTab = 'rod', shopRarityFilter = 'all', resetArmed = false;
 let houseMode = false;
 const overlayOpen = () => !$('card').hidden || !$('panel').hidden;
 const caughtIn = id => FISH.filter(f => f.map === id && save.log[f.id] && (save.log[f.id].n|0) > 0).length;
