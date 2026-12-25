@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.88</title>
-<meta name="game-version" content="0.1.88">
+<title>ตกปลาหน้าแพ v0.1.89</title>
+<meta name="game-version" content="0.1.89">
+<meta name="game-release" content="v0.1.89: แยกหน้าสกิลเป็นหมวดสกิลติดตัวและสกิลกดใช้งาน พร้อมแท็บสลับหมวดอย่างชัดเจน">
 <meta name="game-release" content="v0.1.88: เพิ่มระบบสกิลกดใช้ใหม่ 20 ความสามารถ เลือกจัดชุด 4 ช่องได้ มีระยะเวลาทำงานและคูลดาวน์แยกแต่ละสกิล ใช้ร่วมกับออโต้ฟาร์ม">
 <meta name="game-release" content="v0.1.87: คืนการเข้าถึงสกิลกดใช้งาน เต้ยเลียเรียกปลา เพิ่มการ์ดและปุ่มใช้สกิลในหน้าเมนูสกิล พร้อมแสดงเวลาทำงานและคูลดาวน์">
 <meta name="game-release" content="v0.1.86: เพิ่มทางลัดเมนูสกิลให้เข้าถึงสกิลพื้นฐานและสกิลพิเศษได้โดยตรง พร้อมปรับบันทึกประวัติอัปเดตให้ตรงกับเวอร์ชันปัจจุบัน">
@@ -218,7 +219,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.88 · สกิลกดใช้ 20 แบบ</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.89 · แยกหมวดสกิลติดตัว / กดใช้</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -4120,7 +4121,7 @@ function menuView(body){
     el('div', {class:'menu'}, ...items.map(([k,label,on,sub]) =>
       el('button', {id:'menu-'+k, class:on ? 'dot' : '', onclick:() => openPanel(k)}, el('strong', {}, label), el('small', {}, sub)))),
     el('button', {id:'mute', 'aria-pressed':String(save.muted), onclick:() => { save.muted = !save.muted; persist(); renderPanel(); }}, 'เสียง: ' + (save.muted ? 'ปิด' : 'เปิด')),
-    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.88'),el('small',{},'เพิ่มสกิลกดใช้งานใหม่ 20 ความสามารถ จัดชุดสกิลลัดได้ 4 ช่อง แต่ละสกิลมีระยะเวลาทำงานและคูลดาวน์แยกกัน')),
+    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.89'),el('small',{},'แยกหมวดสกิลติดตัวและสกิลกดใช้งานออกจากกัน สามารถกดแท็บเพื่อดูและจัดการแต่ละประเภทได้')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.59'),el('small',{},'เพิ่มสัญลักษณ์ BOSS ระหว่างสู้ปลาบอส พร้อมชื่อบอส แถบความคืบหน้าการดึง และข้อความพิชิตบอสเมื่อจับสำเร็จ')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.58'),el('small',{},'ปรับราคาอุปกรณ์ระดับพิเศษ: คันเบ็ดเริ่ม 50 ล้านบาทตามระดับ และรอกเริ่ม 10 ล้านบาท')),
     el('div',{class:'quest info'},el('strong',{},'สำรองและย้ายเซฟ'),el('small',{},'เซฟอัตโนมัติในเบราว์เซอร์นี้ · ส่งออกเป็นไฟล์เพื่อเก็บสำรองหรือย้ายเครื่อง'),
@@ -4186,7 +4187,7 @@ function charView(body){
       el('div', {class:'btns'}, el('button', {id:'char-'+C.id, disabled:using || (!own && save.coins < C.price), onclick:() => done(buyChar(C.id))}, using ? 'กำลังใช้' : own ? 'ใช้ตัวนี้' : 'ซื้อ ' + num(C.price)))));
   }
 }
-let selectedAbilitySlot=0;
+let selectedAbilitySlot=0, skillCategory='passive';
 function skillShop(body){
   const l = level(), pts = freePoints();
   const active = save.activeSkill || {endsAt:0,cooldownUntil:0};
@@ -4194,6 +4195,10 @@ function skillShop(body){
   const activeLeft = Math.max(0, Math.ceil((active.endsAt-now)/1000));
   const coolLeft = Math.max(0, Math.ceil((active.cooldownUntil-now)/1000));
   const timerText = n => Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+  body.append(el('div',{class:'tabs d2'},
+    el('button',{id:'skill-tab-passive','aria-pressed':String(skillCategory==='passive'),onclick:()=>{skillCategory='passive';renderPanel();}},'🛡️ สกิลติดตัว'),
+    el('button',{id:'skill-tab-active','aria-pressed':String(skillCategory==='active'),onclick:()=>{skillCategory='active';renderPanel();}},'⚡ สกิลกดใช้งาน')));
+  if(skillCategory==='active'){
   body.append(el('div',{class:'quest info'},
     el('strong',{},'⚡ สกิลกดใช้งาน 20 ความสามารถ'),
     el('small',{},'เลือกสกิลที่ต้องการใส่ในช่องลัด 4 ช่องด้านล่างฉากตกปลา · ทุกสกิลมีเวลาทำงานและคูลดาวน์แยกกัน · ใช้ร่วมกับออโต้ฟาร์มได้'),
@@ -4206,7 +4211,8 @@ function skillShop(body){
       el('small',{class:'perk'},left>0?'กำลังทำงาน · '+left+' วินาที':cool>0?'คูลดาวน์ · '+cool+' วินาที':'พร้อมใช้งาน'),
       el('button',{id:'equip-ability-'+A.id,disabled:equipped===selectedAbilitySlot,onclick:()=>{save.skillSlots[selectedAbilitySlot]=A.id;persist();hud();renderPanel();toast('ใส่ '+A.name+' ในช่อง '+(selectedAbilitySlot+1));}},equipped===selectedAbilitySlot?'ติดตั้งในช่องนี้':'ใส่ช่อง '+(selectedAbilitySlot+1))));
   }
-
+  } else {
+  body.append(el('div',{class:'quest info'},el('strong',{},'🛡️ สกิลติดตัว'),el('small',{},'สกิลติดตัวทำงานตลอดเวลาโดยไม่ต้องกดใช้ แบ่งเป็นสกิลแต้มเลเวลและสกิลพรีเมียมที่ซื้อด้วยเงินในเกม')));
   body.append(el('div', {class:'quest'}, el('strong', {}, 'นักตกปลาเลเวล ' + l), el('small', {}, 'แต้มสกิลเหลือ ' + pts + ' · ได้ 1 แต้มทุกเลเวล'),
     el('div', {class:'qbar'}, el('i', {style:'width:' + (l >= 100 ? 100 : (save.xp-xpFor(l))/(xpFor(l+1)-xpFor(l))*100) + '%'})),
     el('small', {}, l >= 100 ? 'เลเวลสูงสุด' : 'อีก ' + num(Math.ceil(xpFor(l+1)-save.xp)) + ' แต้ม'),
@@ -4223,6 +4229,7 @@ function skillShop(body){
       el('div',{class:'qbar'},el('i',{style:'width:'+v/PREMIUM_SKILL_MAX*100+'%'})),
       el('small',{},maxed?'อัปเกรดเต็มแล้ว':('ราคาอัปเกรดครั้งถัดไป '+num(cost)+' บาท')),
       el('button',{id:'premium-skill-'+k,disabled:maxed||save.coins<cost,onclick:()=>{if(buyPremiumSkill(k))done(true);}},maxed?'เต็มแล้ว':('ซื้อ / อัปเกรด · '+num(cost)+' บาท'))));
+  }
   }
 }
 
