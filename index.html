@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.92</title>
-<meta name="game-version" content="0.1.92">
-<meta name="game-release" content="v0.1.92: ย้ายแถบแจ้งเตือนบัฟและสกิลที่กำลังทำงานไปมุมขวาบนของฉากเกม">
+<title>ตกปลาหน้าแพ v0.1.93</title>
+<meta name="game-version" content="0.1.93">
+<meta name="game-release" content="v0.1.93: ให้ออโต้ฟาร์มเปิดใช้สกิลกดใช้งานที่ติดตั้งในช่องลัดโดยอัตโนมัติเมื่อพ้นคูลดาวน์">
 <meta name="game-release" content="v0.1.88: เพิ่มระบบสกิลกดใช้ใหม่ 20 ความสามารถ เลือกจัดชุด 4 ช่องได้ มีระยะเวลาทำงานและคูลดาวน์แยกแต่ละสกิล ใช้ร่วมกับออโต้ฟาร์ม">
 <meta name="game-release" content="v0.1.87: คืนการเข้าถึงสกิลกดใช้งาน เต้ยเลียเรียกปลา เพิ่มการ์ดและปุ่มใช้สกิลในหน้าเมนูสกิล พร้อมแสดงเวลาทำงานและคูลดาวน์">
 <meta name="game-release" content="v0.1.86: เพิ่มทางลัดเมนูสกิลให้เข้าถึงสกิลพื้นฐานและสกิลพิเศษได้โดยตรง พร้อมปรับบันทึกประวัติอัปเดตให้ตรงกับเวอร์ชันปัจจุบัน">
@@ -220,7 +220,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.92 · แยกหมวดสกิลติดตัว / กดใช้</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.93 · แยกหมวดสกิลติดตัว / กดใช้</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -2220,6 +2220,12 @@ function activateAbility(id){
   persist(); statusBar(); toast(A.icon+' '+A.name+'! '+A.desc,A.duration>45?3.5:3);
   return true;
 }
+function autoUseEquippedAbilities(){
+  if(!auto || houseMode) return;
+  for(const id of new Set(save.skillSlots)){
+    if(id && abilityReady(id)) activateAbility(id);
+  }
+}
 function activateRareSkill(){return activateAbility('rare');}
 function renderActiveSlots(){
   const now=Date.now();
@@ -2435,6 +2441,7 @@ function update(dt){
   t += dt; st += dt;
   save.clock = (save.clock + dt*RATE) % 1440;
   if (!houseMode) evTick(dt);
+  if(auto) autoUseEquippedAbilities();
   if (state === 'waiting' || state === 'nibble' || state === 'bite'){
     const cur = currentNow();
     cast.x = clamp(cast.x + cur.dir*cur.c*(1-stats().control)*2.2*dt, castX(0)-4, W*.97);
@@ -4122,7 +4129,7 @@ function menuView(body){
     el('div', {class:'menu'}, ...items.map(([k,label,on,sub]) =>
       el('button', {id:'menu-'+k, class:on ? 'dot' : '', onclick:() => openPanel(k)}, el('strong', {}, label), el('small', {}, sub)))),
     el('button', {id:'mute', 'aria-pressed':String(save.muted), onclick:() => { save.muted = !save.muted; persist(); renderPanel(); }}, 'เสียง: ' + (save.muted ? 'ปิด' : 'เปิด')),
-    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.92'),el('small',{},'แยกหมวดสกิลติดตัวและสกิลกดใช้งานออกจากกัน สามารถกดแท็บเพื่อดูและจัดการแต่ละประเภทได้')),
+    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.93'),el('small',{},'แยกหมวดสกิลติดตัวและสกิลกดใช้งานออกจากกัน สามารถกดแท็บเพื่อดูและจัดการแต่ละประเภทได้')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.59'),el('small',{},'เพิ่มสัญลักษณ์ BOSS ระหว่างสู้ปลาบอส พร้อมชื่อบอส แถบความคืบหน้าการดึง และข้อความพิชิตบอสเมื่อจับสำเร็จ')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.58'),el('small',{},'ปรับราคาอุปกรณ์ระดับพิเศษ: คันเบ็ดเริ่ม 50 ล้านบาทตามระดับ และรอกเริ่ม 10 ล้านบาท')),
     el('div',{class:'quest info'},el('strong',{},'สำรองและย้ายเซฟ'),el('small',{},'เซฟอัตโนมัติในเบราว์เซอร์นี้ · ส่งออกเป็นไฟล์เพื่อเก็บสำรองหรือย้ายเครื่อง'),
