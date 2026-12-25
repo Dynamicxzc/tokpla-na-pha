@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.95</title>
-<meta name="game-version" content="0.1.95">
-<meta name="game-release" content="v0.1.95: เพิ่มคันเบ็ดระดับมหาเทพ ราคา 100,000,000,000 บาท และตีบวกได้ถึง +200 เพื่อดันค่าสถานะทะลุ x3">
+<title>ตกปลาหน้าแพ v0.1.96</title>
+<meta name="game-version" content="0.1.96">
+<meta name="game-release" content="v0.1.96: คืนคันต้นขวดเดียวยันเช้า คันอวุโสตี และคันบังบอยไม่กินหมู ให้ฟรีพร้อมปลดล็อกและตีบวกเริ่มต้น +5 ปรับค่าสถานะสำหรับแมพเลเวล 70 ขึ้นไป">\n<meta name="game-release" content="v0.1.95: เพิ่มคันเบ็ดระดับมหาเทพ ราคา 100,000,000,000 บาท และตีบวกได้ถึง +200 เพื่อดันค่าสถานะทะลุ x3">
 <meta name="game-release" content="v0.1.94: เพิ่มอีเวนต์ปลาบอสเกิดทุก 10 นาทีตามเวลาจริง เปิดช่วงล่าบอส 2 นาที พร้อมตัวนับเวลาบนหน้าจอและเพิ่มโอกาสตกบอสระหว่างอีเวนต์">
 <meta name="game-release" content="v0.1.93: ให้ออโต้ฟาร์มเปิดใช้สกิลกดใช้งานที่ติดตั้งในช่องลัดโดยอัตโนมัติเมื่อพ้นคูลดาวน์">
 <meta name="game-release" content="v0.1.88: เพิ่มระบบสกิลกดใช้ใหม่ 20 ความสามารถ เลือกจัดชุด 4 ช่องได้ มีระยะเวลาทำงานและคูลดาวน์แยกแต่ละสกิล ใช้ร่วมกับออโต้ฟาร์ม">
@@ -364,6 +364,8 @@ function loadSave(d){
   // Merge only plain record-like save sections. A malformed section should not
   // prevent the rest of the player's progress from loading.
   for (const k of ['acc','skills','premiumSkills','activeSkill','activeAbilityStates','rods','tank','pond','chars','daily','story','gun','cards','museum','treasure','weather','pets','house'])
+  // Restore free bonus rods without changing the equipped rod.
+  for (const id of FREE_ROD_IDS) if (save.rods[id] === undefined) save.rods[id] = 5;
     save[k] = Object.assign(base[k], isRecord(save[k]) ? save[k] : {});
   // Sanitize saved upgrade levels before any UI uses String.repeat or price arrays.
   for (const k of Object.keys(base.acc)) {
@@ -2735,6 +2737,9 @@ const RODS = [
   ['คันมิติไร้ขอบเขต',2000000000,10,3.3,5,.992,'#263c50','#75f0df',{legend:5.5,magic:5.5,coin:1.9,save:1}],
   ['คันผู้พิชิตกาลเวลา',4000000000,12,3.6,5.5,.995,'#7b263d','#fff0b0',{legend:6,magic:6,coin:2,save:1}],
   ['คันมหาเทพ',100000000000,30,12,18,.999,'#f4d35e','#ffffff',{legend:12,magic:12,coin:3,save:1}]
+  ,['คันต้นขวดเดียวยันเช้า',0,14,4.8,6.8,.94,'#d6a65b','#f8e6bd',{legend:5.5,magic:4.8,save:1}]
+  ,['คันอวุโสตี',0,15.5,5.2,7.2,.95,'#8b6fc1','#e7dcff',{legend:6,magic:5.2,coin:1.25,save:1}]
+  ,['คันบังบอยไม่กินหมู',0,17,5.5,7.8,.96,'#356c55','#f2c45f',{legend:6.5,magic:5.8,coin:1.35,save:1}]
 ].map(([name,price,power,speed,luck,control,col,grip,perk={}], i) => ({
   id:'r'+i,i,name,price,
   power:1+(power-1)*.42,speed:1+(speed-1)*.42,luck:1+(luck-1)*.42,control:control*.42,
@@ -2834,7 +2839,8 @@ function stats(){
     night: (C.night||1)*(k.night || 1)*(1+.08*(P.night||0)), magic: (C.magic||1)*(k.magic || 1)*(1+.08*(P.legend||0)), legend: (C.legend||1)*(k.legend || 1)*(1+.08*(P.legend||0)), weight:1+.03*(P.weight||0), auto:1+.04*(P.auto||0), save: !!(k.save || C.save), nightBite: C.nightBite || 1, thrift: C.thrift || 0, tank: C.tank || 1
   };
 }
-const ROD_GOD_ID='r'+(RODS.length-1), ROD_GOD_MAX=200;
+const ROD_GOD_ID='r38', ROD_GOD_MAX=200;
+const FREE_ROD_IDS=['r39','r40','r41'];
 const rodMaxEnhance = r => r.id===ROD_GOD_ID ? ROD_GOD_MAX : 10;
 const enhanceCost = (r, p) => r.id===ROD_GOD_ID ? Math.round(r.price*.0005*(1+p*.25)) : priceUp(Math.round(((r.price/ECONOMY_PRICE_MULTIPLIER)*.12+40)*(p+1)/10)*10);
 function buyReel(id){
