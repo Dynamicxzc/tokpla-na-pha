@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.106</title>
-<meta name="game-version" content="0.1.106">
-<meta name="game-release" content="v0.1.106: คืนเป้าหมายการวาดฉากหลัก ตู้ปลา และบ่อปลาเป็น 60 FPS พร้อมคงการลด DOM updates และการจัดการแคชภาพ">
+<title>ตกปลาหน้าแพ v0.1.107</title>
+<meta name="game-version" content="0.1.107">
+<meta name="game-release" content="v0.1.107: เพิ่มระบบสำรองเซฟอัตโนมัติและกู้คืนเมื่อไฟล์เซฟหลักเสียหาย พร้อมบันทึกสถานะเมื่อเกิดข้อผิดพลาดและคงเป้าหมาย 60 FPS">
 <meta name="game-release" content="v0.1.98: เพิ่มโซนยุคน้ำแข็ง 30 แมพ แมพละ 20 สายพันธุ์ปลา พร้อมบอสเพนกวินจักรพรรดิประจำแมพ">
 <meta name="game-release" content="v0.1.97: ปรับราคาตีบวกคันเบ็ดพิเศษทั้งสาม เริ่มต้น 3,000,000,000 บาทและเพิ่มตามระดับ">
 <meta name="game-release" content="v0.1.96: คืนคันเบ็ดพิเศษทั้งสามให้ฟรี ปลดล็อกอัตโนมัติและเริ่มต้น +5 เหมาะกับแมพเลเวล 70 ขึ้นไป">
@@ -444,7 +444,23 @@ function loadSave(d){
   save.npc = Object.assign(base.npc, isRecord(save.npc) ? save.npc : {}); save.npc.need=Math.max(1,save.npc.need|0); save.npc.progress=Math.max(0,save.npc.progress|0); save.npc.reward=Math.max(0,save.npc.reward|0); if(!save.npc.rewardReduced){save.npc.reward=Math.round(save.npc.reward*.5);save.npc.rewardReduced=true;} save.npc.claimed=!!save.npc.claimed; save.bosses=isRecord(save.bosses)?save.bosses:{};
   save.weather.day = save.weather.day || ''; save.weather.kind = save.weather.kind || 'sun';
 }
-function persist(){ try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
+const BACKUP_KEY = KEY + '-backup';
+function persist(){
+  try {
+    const serialized = JSON.stringify(save);
+    // Keep the last known-good save before replacing the primary copy.
+    try {
+      const previous = localStorage.getItem(KEY);
+      if (previous) {
+        const parsed = JSON.parse(previous);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) localStorage.setItem(BACKUP_KEY, previous);
+      }
+    } catch (_) {}
+    localStorage.setItem(KEY, serialized);
+  } catch (e) {
+    console.warn('Save could not be written:', e);
+  }
+}
 function exportSave(){
   persist();const blob=new Blob([JSON.stringify(save,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
   a.href=url;a.download='tokpla-save-'+todayKey()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('ดาวน์โหลดไฟล์สำรองเซฟแล้ว',2.5);
@@ -4563,8 +4579,12 @@ function frame(now){
     }
     if (now - kept > 10000){ kept = now; weatherCheck(); persist(); alerts(); }      // keeps the clock even when nothing is caught
   } catch (e) {
-    // Keep the animation loop alive if one frame hits a transient runtime error.
-    if (!loopErrorReported){ loopErrorReported = true; console.error('Game frame recovered:', e); }
+    // Preserve the latest playable state and keep the animation loop alive after a frame error.
+    if (!loopErrorReported){
+      loopErrorReported = true;
+      console.error('Game frame recovered:', e);
+      try { persist(); } catch (_) {}
+    }
   } finally {
     requestAnimationFrame(frame);
   }
@@ -4577,7 +4597,31 @@ document.addEventListener('visibilitychange', () => { persist(); if (!document.h
   new RO(resize).observe($('stage'));
   requestAnimationFrame(frame);
 }
-try { loadSave(JSON.parse(localStorage.getItem(KEY))); } catch (e) {}
+// Load the primary save first; if it is damaged, recover the last known-good backup.
+try {
+  const primary = localStorage.getItem(KEY);
+  let loaded = false;
+  if (primary) {
+    try {
+      const data = JSON.parse(primary);
+      if (data && typeof data === 'object' && !Array.isArray(data)) { loadSave(data); loaded = true; }
+    } catch (_) {}
+  }
+  if (!loaded) {
+    const backup = localStorage.getItem(BACKUP_KEY);
+    if (backup) {
+      try {
+        const data = JSON.parse(backup);
+        if (data && typeof data === 'object' && !Array.isArray(data)) {
+          loadSave(data); loaded = true;
+          console.warn('Recovered game save from backup.');
+        }
+      } catch (_) {}
+    }
+  }
+} catch (e) {
+  console.warn('Save storage is unavailable:', e);
+}
 window.claude?.hot?.snapshot?.(() => save);
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? null);
 
