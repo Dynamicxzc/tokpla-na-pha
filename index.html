@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.83</title>
-<meta name="game-version" content="0.1.83">
+<title>ตกปลาหน้าแพ v0.1.84</title>
+<meta name="game-version" content="0.1.84">
+<meta name="game-release" content="v0.1.84: ขยายระบบสกิลติดตัว เพิ่มสายเพิ่มน้ำหนักปลาและสายออโต้ฟาร์ม พร้อมอีเวนต์ปลาทองนำโชค อีเวนต์ปลาตำนาน และโบนัสขายปลา">
 <meta name="game-release" content="v0.1.83: เพิ่มสกิลกดใช้งาน เต้ยเลียเรียกปลา เพิ่มโอกาสพบปลาระดับหายากขึ้นไป 30 วินาที คูลดาวน์ 60 วินาที ใช้ร่วมกับออโต้ฟาร์มได้">
 <meta name="game-release" content="v0.1.81: เพิ่มสกิลติดตัวพิเศษ 10 แบบ ซื้อด้วยเงินในเกม ราคาสูงมาก อัปเกรดได้สูงสุด 5 ระดับและบันทึกถาวร">
 <meta name="game-release" content="v0.1.80: แก้บั๊กตัวละครหายระหว่างเล่นด้วยการรีเซ็ตสถานะ Canvas และตรวจภาพตัวละครทุกเฟรม">
@@ -210,7 +211,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.83 · สกิลกดใช้งานใหม่</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.84 · สกิลและอีเวนต์ใหม่</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -1835,7 +1836,9 @@ const zoneOf = p => p < .2 ? 0 : p < .4 ? 1 : p < .6 ? 2 : p < .8 ? 3 : 4;
 // Auto-farm favors middle depths but can reach the surface and bottom.
 function autoFarmPower(){
   const r = Math.random();
-  const zone = r < .15 ? 0 : r < .35 ? 1 : r < .65 ? 2 : r < .85 ? 3 : 4;
+  const autoSkill = stats().auto || 1;
+  const deepBias = Math.min(.18, (autoSkill-1)*.9);
+  const zone = r < .15-deepBias*.5 ? 0 : r < .35-deepBias*.4 ? 1 : r < .65-deepBias*.25 ? 2 : r < .85-deepBias*.1 ? 3 : 4;
   const ranges = [[0,.199],[.2,.399],[.4,.599],[.6,.799],[.8,1]];
   const [lo,hi] = ranges[zone];
   return lo + Math.random() * (hi-lo);
@@ -2200,7 +2203,7 @@ function pickCatch(zone, buff, bait){
   for (const f of all){ n -= weight(f); if (n <= 0) return roll(f); }
   return roll(all[0]);
 }
-const roll = f => { const u=Math.random(), spread=.65*u+.35*Math.pow(u,.62); return {f,kg:f.min+(f.max-f.min)*spread}; };
+const roll = f => { const u=Math.random(), spread=.65*u+.35*Math.pow(u,.62); return {f,kg:Math.min(f.max,f.min+(f.max-f.min)*spread*(stats().weight||1))}; };
 
 function startCast(p){
   const zone = zoneOf(p);
@@ -2380,7 +2383,7 @@ function update(dt){
   else if (state === 'waiting' && st > cast.wait){
     if (cast.nibbles > 0){ cast.nibbles--; state = 'nibble'; st = 0; say('ตอดอยู่… ยังไม่ต้องกด'); tone(330,.07); }
     else {
-      state = 'bite'; st = 0; cast.hookAt = auto ? rnd(.35,1.12) * biteWindow() : rnd(.2,.45); say('ทุ่นจมแล้ว กดเลย!', true);
+      state = 'bite'; st = 0; cast.hookAt = auto ? rnd(.35,1.12) * biteWindow() / (stats().auto||1) : rnd(.2,.45); say('ทุ่นจมแล้ว กดเลย!', true);
       tone(880,.1,'square'); tone(1175,.14,'square',.12); buzz([80,40,80]); splash(cast.x, 8);
     }
   }
@@ -2403,7 +2406,7 @@ function updateReel(dt){
   if (auto){
     cast.manual = false; autoT -= dt;
     // the helper reacts slowly on purpose, so big fish can still beat it
-    if (autoT <= 0){ autoT = (.3 / AUTO_POWER_BOOST) * AUTO_DELAY_MULTIPLIER; if (running || tension > .72) held = false; else if (tension < .5 || slack > .4) held = true; }
+    if (autoT <= 0){ autoT = (.3 / AUTO_POWER_BOOST) * AUTO_DELAY_MULTIPLIER / (stats().auto||1); if (running || tension > .72) held = false; else if (tension < .5 || slack > .4) held = true; }
   }
   runT -= dt;
   if (s > .3 && runT <= 0){
@@ -2699,7 +2702,9 @@ const PREMIUM_SKILLS = {
   line:['สายเอ็นอมตะ','เพิ่มความทนทานสาย +8% ต่อระดับ',60000000],
   hook:['จังหวะทองคำ','เพิ่มหน้าต่างจังหวะเกี่ยวปลา +1.2% ต่อระดับ',75000000],
   night:['ผู้พิชิตรัตติกาล','เพิ่มโบนัสปลากลางคืน +8% ต่อระดับ',90000000],
-  legend:['ตำนานมีชีวิต','เพิ่มโบนัสปลาตำนานและปลาวิเศษ +8% ต่อระดับ',120000000]
+  legend:['ตำนานมีชีวิต','เพิ่มโบนัสปลาตำนานและปลาวิเศษ +8% ต่อระดับ',120000000],
+  weight:['ราชาน้ำหนัก','เพิ่มน้ำหนักปลาที่จับได้ +3% ต่อระดับ',140000000],
+  auto:['จ้าวออโต้ฟาร์ม','ออโต้ฟาร์มทำงานไวขึ้นและตวัดเบ็ดแม่นขึ้น +4% ต่อระดับ',160000000]
 };
 const PREMIUM_SKILL_MAX = 5;
 const premiumSkillCost = k => Math.round(PREMIUM_SKILLS[k][2] * Math.pow(5, save.premiumSkills[k] || 0));
@@ -2729,7 +2734,7 @@ function stats(){
     control: clamp(r.control + (C.control||0) + .042*A.sinker + reel.drag*.7 + .012*(P.control||0), 0, .95),
     window: .021*A.hook + .012*(P.hook||0), bite: (C.bite||1)*(k.bite || 1)*(1-.014*A.hook)*(1-.012*A.float)*(1+.025*(P.bite||0)),
     coin: (C.coin||1)*(k.coin || 1)*(1+.03*K.trade)*(1+petCoin)*(1+.05*(P.coin||0)),
-    night: (C.night||1)*(k.night || 1)*(1+.08*(P.night||0)), magic: (C.magic||1)*(k.magic || 1)*(1+.08*(P.legend||0)), legend: (C.legend||1)*(k.legend || 1)*(1+.08*(P.legend||0)), save: !!(k.save || C.save), nightBite: C.nightBite || 1, thrift: C.thrift || 0, tank: C.tank || 1
+    night: (C.night||1)*(k.night || 1)*(1+.08*(P.night||0)), magic: (C.magic||1)*(k.magic || 1)*(1+.08*(P.legend||0)), legend: (C.legend||1)*(k.legend || 1)*(1+.08*(P.legend||0)), weight:1+.03*(P.weight||0), auto:1+.04*(P.auto||0), save: !!(k.save || C.save), nightBite: C.nightBite || 1, thrift: C.thrift || 0, tank: C.tank || 1
   };
 }
 const enhanceCost = (r, p) => priceUp(Math.round(((r.price/ECONOMY_PRICE_MULTIPLIER)*.12+40)*(p+1)/10)*10);
@@ -3169,6 +3174,9 @@ const EVENTS = {
   shoal:{name:'ฝูงปลามาแล้ว!', desc:'ปลากินเบ็ดเร็วขึ้น 45% · ปลาหายากมาบ่อยขึ้น', bite:.55, luck:1.4, col:'#1f8f80'},
   storm:{name:'พายุเข้า!', desc:'กระแสน้ำแรงขึ้น · ปลาใหญ่ออกมา · บาท +25%', cur:1, big:1.6, coin:1.25, col:'#56688c'},
   gold:{name:'ชั่วโมงทอง!', desc:'บาทจากปลาคูณ 2', coin:2, col:'#b8860b'},
+  goldfish:{name:'ปลาทองนำโชค!',desc:'โอกาสพบปลาระดับหายากขึ้นไป x1.6 · ปลาทองออกมาให้โชค',luck:1.6,legend:1.25,coin:1.25,col:'#e0a51b'},
+  legendrush:{name:'กระแสปลาตำนาน!',desc:'ปลาระดับตำนาน x2 · ปลาวิเศษ x1.5',luck:1.35,legend:2,magic:1.5,col:'#8955c7'},
+  bonus:{name:'ตลาดปลาคึกคัก!',desc:'ขายปลาได้เงินเพิ่ม 50%',coin:1.5,col:'#32865d'},
   moon:{name:'จันทร์เต็มดวง!', desc:'ปลาวิเศษ x2 · ปลาตำนาน x1.5 · ปลากลางคืนมาก', magic:2, legend:1.5, night:1.5, col:'#7a3fd0', needNight:true},
   heat:{name:'คลื่นร้อนฤดูร้อน!',desc:'ปลาใหญ่ขึ้นมาหากิน · บาทจากปลา x1.25',big:1.35,coin:1.25,col:'#d97732'},
   rain:{name:'น้ำหลากฤดูฝน!',desc:'ปลาน้ำจืดกินดี · ปลากินไวขึ้น',bite:.78,luck:1.2,col:'#397da8'},
@@ -3184,6 +3192,8 @@ function evTick(dt){
   evCool -= dt; if (evCool > 0) return;
   const night = phaseNow() === 'night', season=seasonInfo(), pool = Object.keys(EVENTS).filter(k => !EVENTS[k].needNight && !['heat','rain','cool'].includes(k));
   if (night) pool.push('moon');
+  // Special events are less frequent than the regular weather and fishing events.
+  if (Math.random() < .45) pool.push(pick(['goldfish','legendrush','bonus']));
   pool.push(season.event);
   evStart(pick(pool));
 }
