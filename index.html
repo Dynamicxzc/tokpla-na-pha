@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.86</title>
-<meta name="game-version" content="0.1.86">
+<title>ตกปลาหน้าแพ v0.1.87</title>
+<meta name="game-version" content="0.1.87">
+<meta name="game-release" content="v0.1.87: คืนการเข้าถึงสกิลกดใช้งาน เต้ยเลียเรียกปลา เพิ่มการ์ดและปุ่มใช้สกิลในหน้าเมนูสกิล พร้อมแสดงเวลาทำงานและคูลดาวน์">
 <meta name="game-release" content="v0.1.86: เพิ่มทางลัดเมนูสกิลให้เข้าถึงสกิลพื้นฐานและสกิลพิเศษได้โดยตรง พร้อมปรับบันทึกประวัติอัปเดตให้ตรงกับเวอร์ชันปัจจุบัน">
 <meta name="game-release" content="v0.1.85: แก้ RangeError จาก String.repeat ในหน้าร้านอุปกรณ์ โดยตรวจและจำกัดระดับอุปกรณ์จากเซฟให้อยู่ในช่วงที่ถูกต้องก่อนแสดงผล">
 <meta name="game-release" content="v0.1.84: ขยายระบบสกิลติดตัว เพิ่มสายเพิ่มน้ำหนักปลาและสายออโต้ฟาร์ม พร้อมอีเวนต์ปลาทองนำโชค อีเวนต์ปลาตำนาน และโบนัสขายปลา">
@@ -213,7 +214,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.86 · คืนทางลัดเมนูสกิล</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.87 · คืนสกิลกดใช้งาน</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -4068,7 +4069,7 @@ function menuView(body){
     el('div', {class:'menu'}, ...items.map(([k,label,on,sub]) =>
       el('button', {id:'menu-'+k, class:on ? 'dot' : '', onclick:() => openPanel(k)}, el('strong', {}, label), el('small', {}, sub)))),
     el('button', {id:'mute', 'aria-pressed':String(save.muted), onclick:() => { save.muted = !save.muted; persist(); renderPanel(); }}, 'เสียง: ' + (save.muted ? 'ปิด' : 'เปิด')),
-    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.86'),el('small',{},'เพิ่มปุ่มสกิลในเมนูหลัก เข้าถึงสกิลพื้นฐานและสกิลพิเศษทั้งหมดได้โดยตรง · v0.1.85 แก้บั๊กหน้าร้านอุปกรณ์ · v0.1.84 เพิ่มราชาน้ำหนัก จ้าวออโต้ฟาร์ม และอีเวนต์พิเศษ')),
+    el('div',{class:'quest info'},el('strong',{},'อัปเดต v0.1.87'),el('small',{},'คืนการเข้าถึงสกิลกดใช้งาน เต้ยเลียเรียกปลา เพิ่มปุ่มใช้สกิลในหน้าเมนูสกิล พร้อมแสดงเวลาทำงานและคูลดาวน์')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.59'),el('small',{},'เพิ่มสัญลักษณ์ BOSS ระหว่างสู้ปลาบอส พร้อมชื่อบอส แถบความคืบหน้าการดึง และข้อความพิชิตบอสเมื่อจับสำเร็จ')),
     el('div',{class:'quest info'},el('strong',{},'อัปเดตก่อนหน้า v0.1.58'),el('small',{},'ปรับราคาอุปกรณ์ระดับพิเศษ: คันเบ็ดเริ่ม 50 ล้านบาทตามระดับ และรอกเริ่ม 10 ล้านบาท')),
     el('div',{class:'quest info'},el('strong',{},'สำรองและย้ายเซฟ'),el('small',{},'เซฟอัตโนมัติในเบราว์เซอร์นี้ · ส่งออกเป็นไฟล์เพื่อเก็บสำรองหรือย้ายเครื่อง'),
@@ -4136,6 +4137,17 @@ function charView(body){
 }
 function skillShop(body){
   const l = level(), pts = freePoints();
+  const active = save.activeSkill || {endsAt:0,cooldownUntil:0};
+  const now = Date.now();
+  const activeLeft = Math.max(0, Math.ceil((active.endsAt-now)/1000));
+  const coolLeft = Math.max(0, Math.ceil((active.cooldownUntil-now)/1000));
+  const timerText = n => Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+  body.append(el('div',{class:'quest info'},
+    el('strong',{},'✨ สกิลกดใช้งาน · เต้ยเลียเรียกปลา'),
+    el('small',{},'เพิ่มโอกาสพบปลาระดับหายากขึ้นไปเป็นเวลา 30 วินาที · คูลดาวน์ 60 วินาที · ใช้ร่วมกับออโต้ฟาร์มได้'),
+    el('small',{class:'perk'},activeLeft>0?'กำลังทำงาน · เหลือ '+timerText(activeLeft):coolLeft>0?'กำลังคูลดาวน์ · เหลือ '+timerText(coolLeft):'พร้อมใช้งาน'),
+    el('button',{id:'active-skill-from-menu',disabled:activeLeft>0||coolLeft>0,onclick:()=>{if(activateRareSkill()){hud();renderPanel();}}},activeLeft>0?'กำลังทำงาน':coolLeft>0?'คูลดาวน์ '+timerText(coolLeft):'ใช้สกิล · เต้ยเลียเรียกปลา')));
+
   body.append(el('div', {class:'quest'}, el('strong', {}, 'นักตกปลาเลเวล ' + l), el('small', {}, 'แต้มสกิลเหลือ ' + pts + ' · ได้ 1 แต้มทุกเลเวล'),
     el('div', {class:'qbar'}, el('i', {style:'width:' + (l >= 100 ? 100 : (save.xp-xpFor(l))/(xpFor(l+1)-xpFor(l))*100) + '%'})),
     el('small', {}, l >= 100 ? 'เลเวลสูงสุด' : 'อีก ' + num(Math.ceil(xpFor(l+1)-save.xp)) + ' แต้ม'),
