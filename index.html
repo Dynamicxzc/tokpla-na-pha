@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.118</title>
-<meta name="game-version" content="0.1.118">
+<title>ตกปลาหน้าแพ v0.1.119</title>
+<meta name="game-version" content="0.1.119">
 <meta name="game-release" content="v0.1.113: เพิ่มอีเวนต์แมพท้องฟ้าหาเงิน มีเฉพาะบอสจากทุกแมพ น้ำหนักเริ่ม 500 กก. ค่าหัวเริ่ม 100 ล้านบาทตามน้ำหนัก และเพิ่มความยากต่อสู้">
+<meta name="game-release" content="v0.1.119: ลดราคาขายปลาในตู้อีก 25% และปรับโบนัสความเร็วเติบโตของปลาในตู้จาก 35% เหลือ 25%">
 <meta name="game-release" content="v0.1.118: ลดรายได้สะสมจากการกดเก็บเงินในตู้ปลา 50%">
 <meta name="game-release" content="v0.1.117: แยกเมนูแผนที่อีเวนต์เป็นปุ่มด้านขวาของหัวข้อแผนที่ และแยกรายการอีเวนต์ออกจากแมพปกติ">
 <meta name="game-release" content="v0.1.112: เพิ่มราคาขายปลาออกจากตู้ 30% และเพิ่มรายได้สะสมอัตโนมัติจากปลาในตู้อีก 30%">
@@ -236,7 +237,7 @@ body.house-mode #c{cursor:grab}
 <body>
 <div id="app">
 <header id="hud">
-  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.118 · ปรับรายได้ตู้ปลา</small></h1>
+  <h1 id="title">ตกปลาหน้าแพ <small>v0.1.119 · ปรับสมดุลตู้ปลา</small></h1>
   <button class="chip" id="devTag" hidden>DEV</button>
   <span class="chip" id="coins">0 บาท</span>
 </header>
@@ -3096,7 +3097,7 @@ function addRandomFishCard(source='quest',mapId=null){const f=randomCardFish(1,m
 function drawCardPack(n){const cost=n===10?100000:CARD_GACHA_COST;if(save.coins<cost)return false;save.coins-=cost;const count=n===10?11:1,drawn=Array.from({length:count},()=>randomCardFish());if(n===10&&!drawn.some(f=>f.r>=3))drawn[drawn.length-1]=randomCardFish(3);let sold=0;drawn.forEach(f=>{sold+=addFishCard(f).sold;});persist();hud();const rare=drawn.filter(f=>f.r>=3).length;toast((n===10?'เปิดกาชา 10 ใบ แถม 1 ใบ':'เปิดกาชา 1 ใบ')+' · การ์ดซ้ำขายทันที ได้เงินคืน '+num(sold)+' บาท'+(n===10?' · ระดับหายากขึ้นไป '+rare+' ใบ':''),4);renderPanel();return true;}
 const TANK_PRICE = [800, 2400, 6500, 16000, 40000, 100000, 240000, 560000];      // each step adds 3 places
 const FILTER_PRICE = [500, 2000, 7000, 22000, 70000];                           // each step: fish stay fed 25% longer
-const HUNGER_MS = 60*60000, BREED_MS = 25*60000, GROW_MS = 6*3600000/1.35, BANK_CAP_MS = 8*3600000;
+const HUNGER_MS = 60*60000, BREED_MS = 25*60000, GROW_MS = 6*3600000/1.25, BANK_CAP_MS = 8*3600000;
 const RATE_PER_MIN = .0065, FEED_COST = .03, BREED_CHANCE = [.55,.4,.28,.15,.07]; // v0.1.118: ลดรายได้สะสมจากตู้ปลา 50%
 const AUTO_KEEP = [['ปิด', 99], ['หายากขึ้นไป', 3], ['ตำนานขึ้นไป', 4]];
 const FISH_NATURES = [
@@ -3142,7 +3143,7 @@ const sellPrice = t => {
   const skillMul = (abilityActive('gold') ? 2 : 1) * (abilityActive('double') ? 2 : 1);
   // v0.1.109: โบนัสปลาโตใช้สูตรเดียวตามคำอธิบาย (+150% เมื่อโตเต็มที่) ไม่คูณกับ sizeMul ซ้ำ
   const growthMul = 1 + 1.5 * clamp(Number(t.g) || 0, 0, 1);
-  return Math.round(tankWorth(f,t) * FISH_PRICE_MULTIPLIER * 2 * 1.3 * stats().coin * bossReward * growthMul * (t.specialColor ? 2 : 1) * skillMul); // โบนัสราคาขายปลาในตู้ +30%
+  return Math.round(tankWorth(f,t) * FISH_PRICE_MULTIPLIER * 2 * 1.3 * stats().coin * bossReward * growthMul * (t.specialColor ? 2 : 1) * skillMul * .75); // v0.1.119: ลดราคาขายปลาในตู้อีก 25%
 };
 const feedCost = t => { const f = FISH_BY_ID.get(t.id); return priceUp(Math.max(5, Math.ceil(tankWorth(f,t)*FEED_COST))); };
 const waterQuality = (now = Date.now()) => Math.max(0, save.tank.water - Math.max(0, now-save.tank.waterTs)/3600000*(.8 + save.tank.fish.length*.12)/(1 + save.tank.filter*.25));
@@ -3303,7 +3304,7 @@ function tankView(body){
   for (const t of T.fish){ bank += Math.floor(t.bank); if (t.full < .95){ hungry++; feedSum += feedCost(t); } }
   const cv = el('canvas', {id:'tankCv', width:TW, height:TH, 'aria-label':'ตู้ปลา'});
   if (tankNews.length) body.append(el('div', {class:'quest info', id:'tankNews'}, ...tankNews.map(x => el('small', {}, x))));
-  body.append(cv, el('div',{class:'quest info'},el('strong',{},'การเติบโตของปลา +35% · ยิ่งโตยิ่งมีราคา'),el('small',{},'ปลาในตู้โตเร็วขึ้น 35% และราคาขายเพิ่มตามการเติบโต: โต 100% ได้โบนัสราคาเพิ่ม 150% (ยังคงโบนัสปลาสีพิเศษ ×2)')));
+  body.append(cv, el('div',{class:'quest info'},el('strong',{},'การเติบโตของปลา +25% · ยิ่งโตยิ่งมีราคา'),el('small',{},'ปลาในตู้โตเร็วขึ้น 25% และราคาขายเพิ่มตามการเติบโต: โต 100% ได้โบนัสราคาเพิ่ม 150% (ยังคงโบนัสปลาสีพิเศษ ×2)')));
   const id = ++tankRun; requestAnimationFrame(() => tankLoop(cv, id));
   body.append(el('div', {class:'btns'},
     el('button', {id:'tank-collect', disabled:bank < 1, onclick:() => { const c = collectBank(); if (c) done(true); }}, 'เก็บเงินจากตู้ +' + num(bank)),
