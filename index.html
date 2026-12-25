@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.99</title>
-<meta name="game-version" content="0.1.99">
+<title>ตกปลาหน้าแพ v0.1.100</title>
+<meta name="game-version" content="0.1.100">
 <meta name="game-release" content="v0.1.98: เพิ่มโซนยุคน้ำแข็ง 30 แมพ แมพละ 20 สายพันธุ์ปลา พร้อมบอสเพนกวินจักรพรรดิประจำแมพ">\n<meta name="game-release" content="v0.1.97: ปรับราคาตีบวกคันเบ็ดพิเศษทั้งสาม เริ่มต้น 3,000,000,000 บาทและเพิ่มตามระดับ">\n<meta name="game-release" content="v0.1.96: คืนคันเบ็ดพิเศษทั้งสามให้ฟรี ปลดล็อกอัตโนมัติและเริ่มต้น +5 เหมาะกับแมพเลเวล 70 ขึ้นไป">\n<meta name="game-release" content="v0.1.95: เพิ่มคันเบ็ดระดับมหาเทพ ราคา 100,000,000,000 บาท และตีบวกได้ถึง +200 เพื่อดันค่าสถานะทะลุ x3">
 <meta name="game-release" content="v0.1.94: เพิ่มอีเวนต์ปลาบอสเกิดทุก 10 นาทีตามเวลาจริง เปิดช่วงล่าบอส 2 นาที พร้อมตัวนับเวลาบนหน้าจอและเพิ่มโอกาสตกบอสระหว่างอีเวนต์">
 <meta name="game-release" content="v0.1.93: ให้ออโต้ฟาร์มเปิดใช้สกิลกดใช้งานที่ติดตั้งในช่องลัดโดยอัตโนมัติเมื่อพ้นคูลดาวน์">
@@ -625,7 +625,7 @@ const ICE_MAPS = ICE_AGE_NAMES.map((name,i) => {
   id:'ice'+n+'_fish'+(j+1),name:base+' '+(n<10?'0'+n:n)+'-'+(j+1),
   shape:ICE_SHAPES[(j+i)%ICE_SHAPES.length],min:+(1.2+n*.42+j*.18).toFixed(1),
   max:+(5+n*2.1+j*1.35).toFixed(1),L:22+(j%5)*3,h:.32+(j%4)*.07,
-  c:hex(cols[(j+i)%cols.length]),b:hex(j%2?'#eafaff':'#b7dce9'),
+  c:cols[(j+i)%cols.length],b:j%2?'#eafaff':'#b7dce9',
   r:j<7?1:j<13?2:j<17?3:j<19?4:5,z:j%3,diet:'fish',time:'any',iceAge:true
  }));
  return {
