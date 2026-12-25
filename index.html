@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.124</title>
-<meta name="game-version" content="0.1.124">
+<title>ตกปลาหน้าแพ v0.1.125</title>
+<meta name="game-version" content="0.1.125">
 <meta name="game-release" content="v0.1.113: เพิ่มอีเวนต์แมพท้องฟ้าหาเงิน มีเฉพาะบอสจากทุกแมพ น้ำหนักเริ่ม 500 กก. ค่าหัวเริ่ม 100 ล้านบาทตามน้ำหนัก และเพิ่มความยากต่อสู้">
+<meta name="game-release" content="v0.1.125: ตรึงหัวข้อร้านเบ็ด ยอดเงิน หมวดอุปกรณ์ และตัวกรองระดับความหายากไม่ให้เลื่อนตามรายการ">
 <meta name="game-release" content="v0.1.124: เพิ่มป้ายสีระดับความหายากและตัวกรองอุปกรณ์ทุกหมวดในร้านค้า">
 <meta name="game-release" content="v0.1.123: ปรับราคารอกตำนาน 5 รุ่นเป็น 7.5–20 พันล้านบาท และเพิ่มระบบอัปเกรดรอกตำนานสูงสุด 10 ระดับ">
 <meta name="game-release" content="v0.1.122: เพิ่มรอกระดับตำนานใหม่ 5 รุ่น พร้อมโบนัสความสามารถเฉพาะตัว">
@@ -148,7 +149,9 @@ body.house-mode #c{cursor:grab}
 #keep{display:block;width:100%;margin-top:8px;padding:8px;font-size:15px;background:var(--mint)}
 #panel .sheet{display:flex;flex-direction:column;overflow:hidden;height:100%}
 #panelHead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px}#panelHead h2{flex:1;min-width:0;margin:0;text-align:left}#eventMapBtn{display:block;flex:none;padding:7px 10px;font-size:12px;background:#ead7ff;border:1px solid #9275b5;border-radius:9px;color:#38245c}#panelSub{font-size:13px}
-#panelBody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;margin-top:8px;padding:6px 5px;text-align:left}
+#panelSticky{display:flex;flex-direction:column;gap:8px;flex:none;margin-top:8px}
+#panelSticky[hidden]{display:none}
+#panelBody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;margin-top:0;padding:6px 5px;text-align:left}
 #panelBody>*{flex:none}
 #panelBody small{display:block;font-size:12px;line-height:1.55}
 #panelBody strong{font-weight:500}
@@ -310,6 +313,7 @@ body.house-mode #c{cursor:grab}
   <div class="sheet">
     <div id="panelHead"><h2 id="panelTitle"></h2><button id="eventMapBtn" type="button">🌌 แผนที่อีเวนต์</button></div>
     <p id="panelSub"></p>
+    <div id="panelSticky" hidden></div>
     <div id="panelBody"></div>
     <button class="primary" id="closePanel">ปิด</button>
   </div>
@@ -3962,8 +3966,9 @@ function openPanel(kind){
 }
 function closePanel(){ $('panel').hidden = true; panel = ''; tankNews = []; hud(); }
 function renderPanel(){
-  const body = $('panelBody'), y = body.scrollTop;
+  const body = $('panelBody'), y = body.scrollTop, sticky=$('panelSticky');
   $('panelTitle').textContent = TITLES[panel]; $('panelSub').textContent = ''; $('eventMapBtn').hidden = panel !== 'map'; body.replaceChildren();
+  sticky.replaceChildren(); sticky.hidden=true;
   ({eventmap:eventMapView, shop:shopView, book:bookView, map:mapView, harbor:harborView, quest:questView, time:timeView, tank:tankView, gun:gunView, pets:petView, menu:menuView, skills:skillShop, chars:charView, museum:museumView, cards:cardsView, treasure:treasureView, dev:devView})[panel](body);
   body.scrollTop = y;
 }
@@ -4024,10 +4029,11 @@ function rarityBadge(kind,item){
 function matchesShopRarity(kind,item){return shopRarityFilter==='all'||equipmentRarity(kind,item)===shopRarityFilter;}
 function shopView(body){
   $('panelSub').textContent = 'มี ' + num(save.coins) + ' บาท';
-  body.append(el('div', {class:'tabs'}, ...Object.entries(SHOP_TABS).map(([k,label]) =>
+  const sticky=$('panelSticky'); sticky.hidden=false;
+  sticky.append(el('div', {class:'tabs'}, ...Object.entries(SHOP_TABS).map(([k,label]) =>
     el('button', {id:'tab-'+k, 'aria-pressed':String(k === shopTab), onclick:jump(() => { shopTab = k; })}, label + (k === 'skill' && freePoints() > 0 ? ' (' + freePoints() + ')' : '')))));
   if(shopTab!=='skill'){
-    body.append(el('div',{class:'shop-rarity-guide'},
+    sticky.append(el('div',{class:'shop-rarity-guide'},
       el('strong',{},'ระดับความหายาก · เลือกกรองอุปกรณ์'),
       el('div',{class:'shop-rarity-filters'},
         el('button',{id:'rarity-all','aria-pressed':String(shopRarityFilter==='all'),onclick:jump(()=>{shopRarityFilter='all';})},'ทั้งหมด'),
