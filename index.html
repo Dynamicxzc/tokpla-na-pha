@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.129</title>
-<meta name="game-version" content="0.1.129">
+<title>ตกปลาหน้าแพ v0.1.130</title>
+<meta name="game-version" content="0.1.130">
 <meta name="game-release" content="v0.1.113: เพิ่มอีเวนต์แมพท้องฟ้าหาเงิน มีเฉพาะบอสจากทุกแมพ น้ำหนักเริ่ม 500 กก. ค่าหัวเริ่ม 100 ล้านบาทตามน้ำหนัก และเพิ่มความยากต่อสู้">
+<meta name="game-release" content="v0.1.130: ปรับเศรษฐกิจระดับท้าทาย ลดรายได้ขายปลา 25% รายได้ตู้ปลา 40% ลดเงินรางวัลภารกิจ และเพิ่มราคาอุปกรณ์/อาหาร พร้อมรีเซ็ตเฉพาะเงินผู้เล่นเป็น 0 โดยเก็บความคืบหน้าเดิม">
 <meta name="game-release" content="v0.1.129: ลดเงินรางวัลประกวดปลา 50% รีเซ็ตเซฟผู้เล่นทุกเครื่องเป็นค่าเริ่มต้น และเปลี่ยนคันเบ็ดพิเศษที่เคยแจกฟรีเป็นแบบซื้อ">
 <meta name="game-release" content="v0.1.128: เพิ่มสกิลประจำบอสทุกแผนที่ พร้อมแจ้งเตือนและเอฟเฟกต์ระหว่างต่อสู้">
 <meta name="game-release" content="v0.1.127: ปรับโอกาสเกิดบอสแบบเปอร์เซ็นต์ต่อการตกในโซนก้นน้ำ: ปกติ 0.1%, ช่วงกิจกรรม 5%, ใช้สกิลบอสช่วงกิจกรรม 10%">
@@ -629,12 +630,12 @@ const RAW = [
 ];
 const TIER_WEIGHT = [12,6,2,.35,.45], TIER_PTS = [8,25,80,350,220];
 const RARITY = ['พบบ่อย','ไม่บ่อย','หายาก','ตำนาน','วิเศษ'];
-const ECONOMY_PRICE_MULTIPLIER = 1.25; // v0.1.19: ปรับราคาสินค้า/อุปกรณ์ให้สัมพันธ์กับรายได้จากปลา
+const ECONOMY_PRICE_MULTIPLIER = 1.50; // v0.1.130: challenge economy, non-zero shop prices +20% from prior pricing
 const priceUp = value => value > 0 ? Math.round(value * ECONOMY_PRICE_MULTIPLIER) : value;
 const UPGRADE_PRICE_MULTIPLIER = 1.5;
 const upgradePrice = value => value > 0 ? Math.round(value * UPGRADE_PRICE_MULTIPLIER) : value;
 const foodPrice = value => upgradePrice(priceUp(value));
-const FISH_PRICE_MULTIPLIER = 1.30 * ECONOMY_PRICE_MULTIPLIER * 0.85; // v0.1.10: ลดราคาขายปลาและรายได้จากตู้ปลา 15% จาก v0.1.9
+const FISH_PRICE_MULTIPLIER = 1.30 * ECONOMY_PRICE_MULTIPLIER * 0.85 * 0.75; // v0.1.130: ลดรายได้ขายปลาเพิ่ม 25%
 const FISH_TAX_RATE = 0.05; // ภาษีขายปลา 5%
 const fishTax = gross => Math.floor(Math.max(0, gross) * FISH_TAX_RATE);
 const FISH_SELL_PAYOUT_RATE = 0.90; // v0.1.17: ลดเงินรับจากการขายปลา 10% หลังหักภาษี
@@ -2560,11 +2561,11 @@ function land(){
 
 /* ---------- quests ---------- */
 const STORY = [
-  {title:'เสียงเรียกจากสายน้ำ',text:'จับปลาให้ครบ 15 ตัวเพื่อเริ่มต้นชีวิตนักตกปลา',need:15,reward:1200,progress:()=>save.count},
-  {title:'ออกเดินทางสำรวจ',text:'ปลดล็อกแผนที่ให้ได้ 3 แห่ง',need:3,reward:2400,progress:()=>save.unlocked.length},
-  {title:'ตามหาตำนานใต้น้ำ',text:'ค้นพบปลาโบราณอย่างน้อย 3 ชนิด',need:3,reward:6000,progress:()=>FISH.filter(f=>f.ancient&&save.log[f.id]&&(save.log[f.id].n|0)>0).length},
-  {title:'นักสะสมแห่งลุ่มน้ำ',text:'ค้นพบปลาให้ได้ 100 ชนิด',need:100,reward:12000,progress:()=>Object.values(save.log).filter(x=>(x.n|0)>0).length},
-  {title:'ตำนานหน้าแพ',text:'ปลดล็อกแผนที่ให้ได้ 10 แห่ง',need:10,reward:25000,progress:()=>save.unlocked.length}
+  {title:'เสียงเรียกจากสายน้ำ',text:'จับปลาให้ครบ 15 ตัวเพื่อเริ่มต้นชีวิตนักตกปลา',need:15,reward:900,progress:()=>save.count},
+  {title:'ออกเดินทางสำรวจ',text:'ปลดล็อกแผนที่ให้ได้ 3 แห่ง',need:3,reward:1800,progress:()=>save.unlocked.length},
+  {title:'ตามหาตำนานใต้น้ำ',text:'ค้นพบปลาโบราณอย่างน้อย 3 ชนิด',need:3,reward:4500,progress:()=>FISH.filter(f=>f.ancient&&save.log[f.id]&&(save.log[f.id].n|0)>0).length},
+  {title:'นักสะสมแห่งลุ่มน้ำ',text:'ค้นพบปลาให้ได้ 100 ชนิด',need:100,reward:9000,progress:()=>Object.values(save.log).filter(x=>(x.n|0)>0).length},
+  {title:'ตำนานหน้าแพ',text:'ปลดล็อกแผนที่ให้ได้ 10 แห่ง',need:10,reward:18750,progress:()=>save.unlocked.length}
 ];
 function claimStory(){const s=save.story,i=s.step,q=STORY[i];if(!q||q.progress()<q.need)return false;save.coins+=q.reward;const card=addRandomFishCard('quest');s.claimed.push(i);s.step++;toast('รับรางวัลเนื้อเรื่อง · '+(card.duplicate?'การ์ดซ้ำขายทันที +'+num(card.sold)+' บาท':'การ์ด '+card.f.name),3);return true;}
 function storyView(body){
@@ -2588,7 +2589,7 @@ function newQuest(){
   if (type === 'night'){ q.need = extra(3); q.reward = q.need*40; }
   if (type === 'rare'){ q.reward = 250; }
   if (type === 'magic'){ q.reward = 500; }
-  q.reward = Math.round(q.reward * m.pay);
+  q.reward = Math.round(q.reward * m.pay * .8); // v0.1.130: ลดรายได้ภารกิจรายวัน 20%
   return q;
 }
 function fillQuests(){ if (!Array.isArray(save.quests)) save.quests = []; while (save.quests.length < 3) save.quests.push(newQuest()); }
@@ -3175,7 +3176,7 @@ function drawCardPack(n){const cost=n===10?100000:CARD_GACHA_COST;if(save.coins<
 const TANK_PRICE = [800, 2400, 6500, 16000, 40000, 100000, 240000, 560000];      // each step adds 3 places
 const FILTER_PRICE = [500, 2000, 7000, 22000, 70000];                           // each step: fish stay fed 25% longer
 const HUNGER_MS = 60*60000, BREED_MS = 25*60000, GROW_MS = 6*3600000/1.25, BANK_CAP_MS = 8*3600000;
-const RATE_PER_MIN = .0065, FEED_COST = .03, BREED_CHANCE = [.55,.4,.28,.15,.07]; // v0.1.118: ลดรายได้สะสมจากตู้ปลา 50%
+const RATE_PER_MIN = .0039, FEED_COST = .036, BREED_CHANCE = [.55,.4,.28,.15,.07]; // v0.1.130: ลดรายได้ตู้ปลาอีก 40% และเพิ่มค่าอาหาร 20%
 const AUTO_KEEP = [['ปิด', 99], ['หายากขึ้นไป', 3], ['ตำนานขึ้นไป', 4]];
 const FISH_NATURES = [
   {id:'shy',name:'ขี้อาย',desc:'ชอบมุมสงบและพืชน้ำ'},
@@ -4806,7 +4807,16 @@ async function keepGameScreenAwake(){
   }
 }
 function start(data){
-  if(!FORCED_SAVE_RESET) loadSave(data); fillQuests(); dailyCheck(); weatherCheck(); persist(); resize(); buildAmbient(); hud(); toIdle();
+  if(!FORCED_SAVE_RESET) loadSave(data);
+  // v0.1.130: one-time money-only reset; preserve levels, fish, gear, maps and achievements.
+  try {
+    const moneyResetKey = KEY + '-money-reset-version';
+    if(localStorage.getItem(moneyResetKey) !== '0.1.130'){
+      save.coins = 0;
+      localStorage.setItem(moneyResetKey,'0.1.130');
+    }
+  } catch(e) { save.coins = 0; console.warn('Could not persist money reset marker:',e); }
+  fillQuests(); dailyCheck(); weatherCheck(); persist(); resize(); buildAmbient(); hud(); toIdle();
 window.addEventListener('pageshow', () => { requestAnimationFrame(resize); keepGameScreenAwake(); });
 window.addEventListener('pagehide', () => { persist(); if (gameWakeLock) { gameWakeLock.release().catch(() => {}); gameWakeLock = null; } });
 document.addEventListener('visibilitychange', () => {
