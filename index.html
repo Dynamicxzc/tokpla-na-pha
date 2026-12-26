@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ตกปลาหน้าแพ v0.1.128</title>
-<meta name="game-version" content="0.1.128">
+<title>ตกปลาหน้าแพ v0.1.129</title>
+<meta name="game-version" content="0.1.129">
 <meta name="game-release" content="v0.1.113: เพิ่มอีเวนต์แมพท้องฟ้าหาเงิน มีเฉพาะบอสจากทุกแมพ น้ำหนักเริ่ม 500 กก. ค่าหัวเริ่ม 100 ล้านบาทตามน้ำหนัก และเพิ่มความยากต่อสู้">
+<meta name="game-release" content="v0.1.129: ลดเงินรางวัลประกวดปลา 50% รีเซ็ตเซฟผู้เล่นทุกเครื่องเป็นค่าเริ่มต้น และเปลี่ยนคันเบ็ดพิเศษที่เคยแจกฟรีเป็นแบบซื้อ">
 <meta name="game-release" content="v0.1.128: เพิ่มสกิลประจำบอสทุกแผนที่ พร้อมแจ้งเตือนและเอฟเฟกต์ระหว่างต่อสู้">
 <meta name="game-release" content="v0.1.127: ปรับโอกาสเกิดบอสแบบเปอร์เซ็นต์ต่อการตกในโซนก้นน้ำ: ปกติ 0.1%, ช่วงกิจกรรม 5%, ใช้สกิลบอสช่วงกิจกรรม 10%">
 <meta name="game-release" content="v0.1.126: ย้ายอัปเกรดรอก สายเอ็น ตะขอ ตะกั่ว ทุ่น สวิง และโซนาร์ไปหมวดทั่วไป พร้อมขยายระดับอัปเกรดถึง Lv.20 โดยราคา Lv.11 เริ่ม 100,000,000,000 บาท">
@@ -412,8 +413,6 @@ function loadSave(d){
   for (const k of ['acc','skills','premiumSkills','activeSkill','activeAbilityStates','rods','tank','pond','chars','daily','story','gun','cards','museum','treasure','skyBossEvent','weather','pets','house']) {
     save[k] = Object.assign(base[k], isRecord(save[k]) ? save[k] : {});
   }
-  // Restore free bonus rods without changing the equipped rod.
-  for (const id of FREE_ROD_IDS) if (save.rods[id] === undefined) save.rods[id] = 5;
   // Sanitize saved upgrade levels before any UI uses String.repeat or price arrays.
   for (const k of Object.keys(base.acc)) {
     const n = Number(save.acc[k]);
@@ -2900,9 +2899,9 @@ const RODS = [
   ['คันมิติไร้ขอบเขต',2000000000,10,3.3,5,.992,'#263c50','#75f0df',{legend:5.5,magic:5.5,coin:1.9,save:1}],
   ['คันผู้พิชิตกาลเวลา',4000000000,12,3.6,5.5,.995,'#7b263d','#fff0b0',{legend:6,magic:6,coin:2,save:1}],
   ['คันมหาเทพ',100000000000,30,12,18,.999,'#f4d35e','#ffffff',{legend:12,magic:12,coin:3,save:1}]
-  ,['คันต้นขวดเดียวยันเช้า',0,14,4.8,6.8,.94,'#d6a65b','#f8e6bd',{legend:5.5,magic:4.8,save:1}]
-  ,['คันอวุโสตี',0,15.5,5.2,7.2,.95,'#8b6fc1','#e7dcff',{legend:6,magic:5.2,coin:1.25,save:1}]
-  ,['คันบังบอยไม่กินหมู',0,17,5.5,7.8,.96,'#356c55','#f2c45f',{legend:6.5,magic:5.8,coin:1.35,save:1}]
+  ,['คันต้นขวดเดียวยันเช้า',5000000000,14,4.8,6.8,.94,'#d6a65b','#f8e6bd',{legend:5.5,magic:4.8,save:1}]
+  ,['คันอวุโสตี',7500000000,15.5,5.2,7.2,.95,'#8b6fc1','#e7dcff',{legend:6,magic:5.2,coin:1.25,save:1}]
+  ,['คันบังบอยไม่กินหมู',10000000000,17,5.5,7.8,.96,'#356c55','#f2c45f',{legend:6.5,magic:5.8,coin:1.35,save:1}]
 ].map(([name,price,power,speed,luck,control,col,grip,perk={}], i) => ({
   id:'r'+i,i,name,price,
   power:1+(power-1)*.42,speed:1+(speed-1)*.42,luck:1+(luck-1)*.42,control:control*.42,
@@ -3620,7 +3619,7 @@ const tierOf = (c, s) => s >= c.thr[2] ? 2 : s >= c.thr[1] ? 1 : s >= c.thr[0] ?
 const trophyMul = () => 1 + .02*Math.min(25, save.tank.cup.g);
 function prizeFor(c, t, tier){
   const base = Math.max(Math.round(dayBase()*.5), sellPrice(t));
-  return Math.round(base*c.prize*[.4,1,2.2][tier]*1.35);
+  return Math.round(base*c.prize*[.4,1,2.2][tier]*1.35*.5);
 }
 function enterContest(c, t){
   const T = save.tank; tankSettle();
@@ -3643,7 +3642,7 @@ function contestView(body){
   tankSettle(); const T = save.tank, slot = slotNow(), left = (slot+1)*SLOT_MS - Date.now(), now = Date.now();
   $('panelSub').textContent = 'ถ้วย ทอง ' + T.cup.g + ' · เงิน ' + T.cup.s + ' · ทองแดง ' + T.cup.b + ' · ตู้ +' + Math.round((trophyMul()-1)*100) + '%';
   body.append(el('div', {class:'quest info'}, el('small', {}, 'รายการใหม่ทุก 1 ชั่วโมง (อีก ' + Math.floor(left/3600000) + ' ชม. ' + Math.floor(left%3600000/60000) + ' นาที) · ปลาต้องอิ่มอย่างน้อยครึ่งหนึ่ง และจะเหนื่อยหลังประกวด · ถ้วยทองทุกใบเพิ่มรายได้ตู้ 2%')));
-  const medals=[{key:'g',name:'ถ้วยทอง',need:5,reward:12000},{key:'s',name:'ถ้วยเงิน',need:10,reward:8000},{key:'b',name:'ถ้วยทองแดง',need:20,reward:5000}];
+  const medals=[{key:'g',name:'ถ้วยทอง',need:5,reward:6000},{key:'s',name:'ถ้วยเงิน',need:10,reward:4000},{key:'b',name:'ถ้วยทองแดง',need:20,reward:2500}];
   body.append(el('div',{class:'quest'},el('strong',{},'รางวัลสะสมจากการประกวด'),el('small',{},'เก็บถ้วยให้ครบตามเป้าเพื่อรับเงินโบนัสเพิ่มเติม')),
     ...medals.map((m,i)=>{const done=(T.cup.claimed||[]).includes(m.key),n=T.cup[m.key]||0;return el('div',{class:'quest'},el('strong',{},m.name+' · '+n+'/'+m.need),el('div',{class:'qbar'},el('i',{style:'width:'+Math.min(100,n/m.need*100)+'%'})),el('button',{id:'cup-reward-'+m.key,disabled:done||n<m.need,onclick:()=>{if(done||n<m.need)return;T.cup.claimed=[...(T.cup.claimed||[]),m.key];save.coins+=m.reward;done_( {tier:2,coins:m.reward});}},done?'รับแล้ว':n>=m.need?'รับโบนัส '+num(m.reward):'สะสมถ้วยต่อไป'))}));
   for (const c of contestsFor(slot)){
@@ -4807,7 +4806,7 @@ async function keepGameScreenAwake(){
   }
 }
 function start(data){
-  loadSave(data); fillQuests(); dailyCheck(); weatherCheck(); persist(); resize(); buildAmbient(); hud(); toIdle();
+  if(!FORCED_SAVE_RESET) loadSave(data); fillQuests(); dailyCheck(); weatherCheck(); persist(); resize(); buildAmbient(); hud(); toIdle();
 window.addEventListener('pageshow', () => { requestAnimationFrame(resize); keepGameScreenAwake(); });
 window.addEventListener('pagehide', () => { persist(); if (gameWakeLock) { gameWakeLock.release().catch(() => {}); gameWakeLock = null; } });
 document.addEventListener('visibilitychange', () => {
@@ -4820,9 +4819,20 @@ document.addEventListener('visibilitychange', () => {
   new RO(resize).observe($('stage'));
   requestAnimationFrame(frame);
 }
-// Load the primary save first; if it is damaged, recover the last known-good backup.
+// One-time global wipe for v0.1.129: clear every browser's primary and backup save before loading.
+const SAVE_RESET_MARKER = KEY + '-reset-version';
+let FORCED_SAVE_RESET = false;
 try {
-  const primary = localStorage.getItem(KEY);
+  if(localStorage.getItem(SAVE_RESET_MARKER) !== '0.1.129'){
+    localStorage.removeItem(KEY);
+    localStorage.removeItem(BACKUP_KEY);
+    localStorage.setItem(SAVE_RESET_MARKER,'0.1.129');
+    FORCED_SAVE_RESET = true;
+  }
+} catch(e) { console.warn('Could not apply save reset:',e); }
+// Load the primary save only when this browser has not just been reset.
+try {
+  const primary = FORCED_SAVE_RESET ? null : localStorage.getItem(KEY);
   let loaded = false;
   if (primary) {
     try {
@@ -4830,7 +4840,7 @@ try {
       if (data && typeof data === 'object' && !Array.isArray(data)) { loadSave(data); loaded = true; }
     } catch (_) {}
   }
-  if (!loaded) {
+  if (!loaded && !FORCED_SAVE_RESET) {
     const backup = localStorage.getItem(BACKUP_KEY);
     if (backup) {
       try {
